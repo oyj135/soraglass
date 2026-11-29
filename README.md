@@ -4,7 +4,7 @@
 
 > 当前版本 **v1.3.0** · 配套插件 [SoraglassGallery](https://github.com/oyj135/soraglassGallery) v1.3.0 · 作者 oyj135
 >
-> 完整使用文档（安装更新 / 快速上手 / 设置详解 / 数据格式 / 排查手册）见线上使用文档系列：从 [总目录](<https://blog.ouyangjian.com/index.php/archives/77/>) 开始。
+> 完整使用文档（安装更新 / 快速上手 / 设置详解 / 数据格式 / 排查手册）见线上使用文档系列：从 [总目录](https://blog.ouyangjian.com/index.php/archives/77/) 开始。
 
 ## 特性一览
 
@@ -35,28 +35,28 @@
 1. 从 [Releases](https://github.com/oyj135/soraglass/releases) 下载 `soraglass.zip`；
 2. 上传到 `usr/themes/` 解压，保证目录名为 `soraglass`（第一层直接是 `index.php`、`lib/`、`dist/`，不要出现嵌套目录）；
 3. 后台 → 控制台 → 外观，启用 **Soraglass**；
-4. 按[使用文档 · 快速上手](<https://blog.ouyangjian.com/index.php/archives/79/>)完成身份、导航、内容与壁纸配置。
+4. 按[使用文档 · 快速上手](https://blog.ouyangjian.com/index.php/archives/79/)完成身份、导航、内容与壁纸配置。
 
 > 请使用 Release 整包；直接 clone 的源码没有构建产物 `dist/`，不能直接当主题使用。
 
 ## 更新
 
-整包覆盖 `usr/themes/soraglass/` → 重启 PHP（清 OPcache）→ 有 CDN / 页面缓存则一并清除 → 管理员访问 `首页?sg-refresh=1` 强刷统计缓存 → 后台「外观」核对版本号。主题统计缓存位于 `/tmp/soraglass-cache/<站点哈希>/`，排查数字异常时可整个删除，下次访问自动重建。详见[安装与更新](<https://blog.ouyangjian.com/index.php/archives/78/>)。
+整包覆盖 `usr/themes/soraglass/` → 重启 PHP（清 OPcache）→ 有 CDN / 页面缓存则一并清除 → 管理员访问 `首页?sg-refresh=1` 强刷统计缓存 → 后台「外观」核对版本号。主题统计缓存位于 `/tmp/soraglass-cache/<站点哈希>/`，排查数字异常时可整个删除，下次访问自动重建。详见[安装与更新](https://blog.ouyangjian.com/index.php/archives/78/)。
 
 ## 文档
 
 | 文档 | 内容 |
 |---|---|
-| [使用总目录](<https://blog.ouyangjian.com/index.php/archives/77/>) | 使用须知 + 九篇系列目录 |
-| [01 安装与更新](<https://blog.ouyangjian.com/index.php/archives/78/>) | 安装、更新五步法、缓存与备份、异常排查 |
-| [02 快速上手](<https://blog.ouyangjian.com/index.php/archives/79/>) | 五步建站与导航分组 |
-| [03 主题设置详解](<https://blog.ouyangjian.com/index.php/archives/80/>) | 后台全部设置项速查 |
-| [04 独立页面指南](<https://blog.ouyangjian.com/index.php/archives/81/>) | 12 个页面的模板与数据来源 |
-| [05 数据格式与示例](<https://blog.ouyangjian.com/index.php/archives/82/>) | 社交 / 友链 / 项目 / 书签 / 歌单等八类 JSON |
-| [06 内容创作](<https://blog.ouyangjian.com/index.php/archives/83/>) | 文章字段、碎语、图片与阅读量口径 |
-| [07 壁纸与氛围特效](<https://blog.ouyangjian.com/index.php/archives/84/>) | 壁纸组、粒子、弹幕、昼夜切换 |
-| [08 天气与外部能力](<https://blog.ouyangjian.com/index.php/archives/85/>) | 和风天气、定位、AI 日报、Meting、画廊插件 |
-| [09 常见问题与排查](<https://blog.ouyangjian.com/index.php/archives/86/>) | 高频问题对照表 |
+| [使用总目录](https://blog.ouyangjian.com/index.php/archives/77/) | 使用须知 + 九篇系列目录 |
+| [01 安装与更新](https://blog.ouyangjian.com/index.php/archives/78/) | 安装、更新五步法、缓存与备份、异常排查 |
+| [02 快速上手](https://blog.ouyangjian.com/index.php/archives/79/) | 五步建站与导航分组 |
+| [03 主题设置详解](https://blog.ouyangjian.com/index.php/archives/80/) | 后台全部设置项速查 |
+| [04 独立页面指南](https://blog.ouyangjian.com/index.php/archives/81/) | 12 个页面的模板与数据来源 |
+| [05 数据格式与示例](https://blog.ouyangjian.com/index.php/archives/82/) | 社交 / 友链 / 项目 / 书签 / 歌单等八类 JSON |
+| [06 内容创作](https://blog.ouyangjian.com/index.php/archives/83/) | 文章字段、碎语、图片与阅读量口径 |
+| [07 壁纸与氛围特效](https://blog.ouyangjian.com/index.php/archives/84/) | 壁纸组、粒子、弹幕、昼夜切换 |
+| [08 天气与外部能力](https://blog.ouyangjian.com/index.php/archives/85/) | 和风天气、定位、AI 日报、Meting、画廊插件 |
+| [09 常见问题与排查](https://blog.ouyangjian.com/index.php/archives/86/) | 高频问题对照表 |
 
 ## 许可与署名
 
