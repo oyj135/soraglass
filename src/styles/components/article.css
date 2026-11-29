@@ -935,7 +935,13 @@ html.dark .sg-tags span { color: var(--sg-accent-soft); }
 
 .sg-notes-sort button.is-active { color: var(--sg-fg); background: color-mix(in srgb, var(--sg-accent) 16%, transparent); }
 
-/* ---------- 碎语页卡片网格（2026-11-25：行优先，视觉顺序与 DOM 顺序一致） ---------- */
+/* ---------- 碎语页卡片网格（2026-11-29：行优先 → JS 瀑布流） ----------
+   行优先栅格的行高由该行最高卡片决定：一行里只要有一张带大图的卡片，同排
+   两张短卡下方就会空出一大片（用户反馈「一张卡片很大时会撑开整体」）。
+   这里保留行优先作无 JS 兜底；modules/notes.ts 接管后给容器加 .is-masonry，
+   按每条卡片的实测高度跨 4px 细行、dense 自动补洞，列高才真正均衡。
+   为什么不用 CSS columns：Chrome 对「不可拆分的整卡」平衡能力很差，9 条实测
+   列高 953 / 1005 / 1310，末列被拖长近 300px，等于把空洞从行内挪到了页尾。 */
 .sg-moments-section { margin-top: 2rem; }
 .sg-moments-grid {
   display: grid;
@@ -945,6 +951,8 @@ html.dark .sg-tags span { color: var(--sg-accent-soft); }
 }
 @media (max-width: 1023.98px) { .sg-moments-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639.98px) { .sg-moments-grid { grid-template-columns: minmax(0, 1fr); } }
+/* 瀑布流：纵向间距折算进跨行数，所以 row-gap 归零，避免与跨行叠加 */
+.sg-moments-grid.is-masonry { grid-auto-rows: 4px; row-gap: 0; }
 .sg-moment {
   width: 100%;
   min-width: 0;

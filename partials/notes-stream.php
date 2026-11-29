@@ -71,7 +71,9 @@ $sgAvatar = sg_media((string) sg_opt('sgAvatarUrl', ''), sg_theme_url('dist/img/
 
   <?php /* 响应式卡片网格：单一分组承接 notes.ts 契约
      （data-sg-tl-month/items/item），卡片按时间倒序/升序、标签筛选全部照旧。
-     布局用行优先 CSS Grid，视觉顺序与 DOM、键盘及读屏顺序一致。 */ ?>
+     2026-11-29：modules/notes.ts 接管后加 .is-masonry，按实测高度跨行排成
+     瀑布流（见 article.css 同名注释），避免一行里有大图卡就把同排短卡
+     下方撑出空白；无 JS 时退回行优先栅格。排序/筛选仍是 appendChild 重排。 */ ?>
   <section class="sg-moments-section" data-sg-tl-month="all">
     <div class="sg-moments-grid" data-sg-tl-items>
     <?php foreach ($sgNotes as $sgNote) : ?>

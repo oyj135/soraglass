@@ -246,18 +246,6 @@ a.sg-home-cate:hover > svg:last-child { color: #fff; transform: translateX(2px);
 .sg-home-cate > svg:last-child { width: .9rem; height: .9rem; flex: none; margin-left: auto; color: var(--sg-faint); transition: color .35s var(--sg-ease), transform .35s var(--sg-ease); }
 /* 箭头 2026-11-18 换源站 fas fa-angle-right 实心细角（icons.php 的 angle-right），
    fill=currentColor 随文字色走，hover 与计数一样转白并右送。 */
-.sg-home-cates-more {
-  display: block;
-  margin-top: .9rem;
-  text-align: center;
-  font-family: var(--font-sans);
-  font-size: .8125rem;
-  letter-spacing: .1em;
-  color: var(--sg-muted);
-  transition: color .25s var(--sg-ease);
-}
-/* 查看更多 hover：源站 card-more-btn 的左右轻摆（more-btn-move 同款 1s 循环） */
-.sg-home-cates-more:hover { color: var(--sg-accent-ink); animation: sg-more-nudge 1s ease-in-out infinite; }
 @media (max-width: 639.98px) {
   .sg-home-cates { padding: .75rem; }
   .sg-home-cates-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
@@ -266,14 +254,11 @@ a.sg-home-cate:hover > svg:last-child { color: #fff; transform: translateX(2px);
   .sg-home-cate-count { flex: none; }
   .sg-home-cate > svg:last-child { display: none; }
   a.sg-home-cate:hover { padding-left: .5rem; }
-  .sg-home-cates-more { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; margin-top: .25rem; }
 }
-@keyframes sg-more-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
 @media (prefers-reduced-motion: reduce) {
   .sg-home-cate, .sg-home-cate > svg:last-child, .sg-home-cate-count { transition: none; }
   a.sg-home-cate:hover { padding-left: .9rem; }
   a.sg-home-cate:hover > svg:last-child { transform: none; }
-  .sg-home-cates-more:hover { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) and (max-width: 639.98px) {
   a.sg-home-cate:hover { padding-left: .5rem; }

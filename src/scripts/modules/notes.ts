@@ -28,6 +28,58 @@ export function initNotes(): void {
   const items = months.flatMap((month) => month.items);
   if (!items.length) return;
 
+  /* ---------- 瀑布流接管（2026-11-29） ----------
+   * 行优先栅格的行高由该行最高卡片决定：一行里只要有一张带大图的卡片，
+   * 同排两张短卡下方就空出一大片。接管方式是给容器加 .is-masonry（4px 细行），
+   * 再把每条按「当前最矮的那一列」显式落位（grid-column + grid-row 起止），
+   * 列高因此始终贴齐 —— 交给 grid-auto-flow: dense 做不到，它是按行扫描，
+   * 实测三列仍有 193px 落差。
+   * 卡片在 align-items: start 下高度只由内容与列宽决定，不被跨行数影响，
+   * 量到的高度就是最终高度，不会来回跳。 */
+  const grid = root.querySelector<HTMLElement>('[data-sg-tl-items]');
+  const ROW = 4;
+  let lastWidth = 0;
+  let resizeTimer = 0;
+
+  const remeasure = (): void => {
+    if (!grid) return;
+    const style = getComputedStyle(grid);
+    const gap = parseFloat(style.columnGap) || 16;
+    const cols = Math.max(1, style.gridTemplateColumns.split(' ').filter(Boolean).length);
+    const used = new Array<number>(cols).fill(0);
+
+    /* 现查现排：卡片数量不会变，但查询比闭包里的旧数组更抗「结构被外部改动」 */
+    const list = Array.from(grid.querySelectorAll<HTMLElement>('[data-sg-tl-item]'));
+    list.forEach((el) => {
+      /* 被标签筛掉的卡片量不到高度，清掉落位，等它重新出现再排 */
+      if (el.offsetParent === null) {
+        el.style.removeProperty('grid-column');
+        el.style.removeProperty('grid-row');
+        return;
+      }
+      const span = Math.max(1, Math.ceil((el.getBoundingClientRect().height + gap) / ROW));
+      const col = used.indexOf(Math.min(...used));
+      el.style.gridColumn = String(col + 1);
+      el.style.gridRow = `${used[col] + 1} / span ${span}`;
+      used[col] += span;
+    });
+  };
+
+  if (grid) {
+    grid.classList.add('is-masonry');
+    remeasure();
+    lastWidth = grid.clientWidth;
+    /* 列宽变了（换行/旋转屏幕）高度才会变；自身高度变化不重排，免得自激 */
+    new ResizeObserver(() => {
+      if (!grid || Math.abs(grid.clientWidth - lastWidth) < 2) return;
+      lastWidth = grid.clientWidth;
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(remeasure, 80);
+    }).observe(grid);
+    /* 字体换入后行高会变，补量一次 */
+    document.fonts?.ready.then(remeasure).catch(() => undefined);
+  }
+
   const tags = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-sg-notes-tag]'));
   const sorts = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-sg-notes-sort]'));
   const empty = root.querySelector<HTMLElement>('[data-sg-notes-empty]');
@@ -50,6 +102,9 @@ export function initNotes(): void {
     });
 
     if (empty) empty.hidden = shown > 0;
+
+    /* 显隐变化后跨度要重算：刚露出来的卡片此前没量过高 */
+    remeasure();
   };
 
   /* 排序：先排每个月的条目，再按「该月最新的那条」重排月份块 */
@@ -113,6 +168,8 @@ export function initNotes(): void {
       if (!el.classList.contains('is-clampable')) return;
       const open = el.classList.toggle('is-expanded');
       el.setAttribute('title', open ? '收起' : '展开全文');
+      /* 展开/收起会改变卡片高度，跨度不跟着改就会被下一张压住 */
+      remeasure();
     };
     el.addEventListener('click', toggle);
     el.addEventListener('keydown', (event) => {

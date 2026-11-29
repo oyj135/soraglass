@@ -107,8 +107,6 @@ foreach (sg_home_articles($sgHomeListLimit) as $sgHomeCard) {
               <?php echo $sgHomeCate['url'] !== '' ? '</a>' : '</span>'; ?>
             <?php endforeach; ?>
           </div>
-          <?php /* 查看更多 → 分类总览页（与芯片语义一致）；未建 categories 页时回退归档 */ ?>
-          <a class="sg-home-cates-more" href="<?php echo sg_e(sg_page_exists('categories') ? sg_page_url('categories') : sg_page_url('archives')); ?>">查看更多…</a>
         </section>
         <?php endif; ?>
 
