@@ -54,7 +54,7 @@
 .sg-btn svg { width: 1rem; height: 1rem; }
 
 .sg-btn--ghost { background: var(--sg-card); border-color: var(--sg-border); color: var(--sg-text); }
-.sg-btn--ghost:hover { background: var(--sg-card-strong); color: var(--sg-accent-ink); }
+.sg-btn--ghost:hover { background: var(--sg-card-strong); color: var(--sg-link-hot); }
 
 /* ---------- 页脚 / 分页 / 浮层 ----------
    页脚遮罩（2026-11-20 第十二轮）：按用户要求复刻源站形态。
@@ -149,7 +149,7 @@ html.dark .sg-footer-zone::before {
 
 .sg-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; font-size: .85rem; }
 .sg-pager a, .sg-pager span { padding: .35rem .75rem; border: 1px solid var(--sg-border); border-radius: var(--sg-radius-inner); background: var(--sg-card); }
-.sg-pager a:hover { color: var(--sg-accent-ink); }
+.sg-pager a:hover { color: var(--sg-link-hot); }
 .sg-pager .is-current { background: var(--sg-indigo); border-color: var(--sg-accent-ink); color: #fff; }
 
 .sg-toast {
@@ -237,7 +237,7 @@ html.dark .sg-footer-zone::before {
 }
 
 .sg-timeline-link { font-size: .95rem; line-height: 1.6; transition: color .3s, transform .3s; }
-.sg-timeline-item:hover .sg-timeline-link { color: var(--sg-accent-ink); transform: translateX(3px); }
+.sg-timeline-item:hover .sg-timeline-link { color: var(--sg-link-hot); transform: translateX(3px); }
 
 /* 归档列表整块托在卡面上（对齐源站 #archive 卡片）：十几行小字原先直接压在壁纸上，
    花图壁纸下日期 / 月份对比只剩 1.2–2.2:1。竖轴随内边距平移，位置关系不变。 */
@@ -275,9 +275,9 @@ html.dark .sg-footer-zone::before {
 .sg-term-card:hover { border-color: color-mix(in srgb, var(--sg-accent) 42%, var(--sg-card-border)); }
 .sg-term-card-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .sg-term-card-name { font-size: 1.1rem; font-weight: 700; transition: color .3s; }
-.sg-term-card:hover .sg-term-card-name { color: var(--sg-accent-ink); }
+.sg-term-card:hover .sg-term-card-name { color: var(--sg-link-hot); }
 .sg-term-card-arrow { display: flex; color: var(--sg-muted); transition: transform .3s, color .3s; }
-.sg-term-card:hover .sg-term-card-arrow { color: var(--sg-accent-ink); transform: translate(2px, -2px); }
+.sg-term-card:hover .sg-term-card-arrow { color: var(--sg-link-hot); transform: translate(2px, -2px); }
 
 .sg-term-card-desc { min-height: 2.9em; font-size: .85rem; line-height: 1.7; color: var(--sg-muted); }
 
@@ -303,7 +303,7 @@ html.dark .sg-footer-zone::before {
   font-weight: 600;
   transition: color .3s, border-color .3s, transform .3s, background-color .3s;
 }
-.sg-tag-chip:hover { color: var(--sg-accent-ink); border-color: var(--sg-accent-ink); transform: translateY(-1px); }
+.sg-tag-chip:hover { color: var(--sg-link-hot); border-color: var(--sg-link-hot); transform: translateY(-1px); }
 /* 2026-11-22 第五十四轮：标签小卡悬浮底改朱批实底压白字（昼夜一致，
    与导航「更多」下拉条目的朱批 hover 同款；原日间走 --sg-filter-active 玄墨）。 */
 .sg-tag-chip:is(:hover, :focus-visible) {
@@ -839,7 +839,7 @@ html.dark .sg-footer-zone::before {
 .sg-about-projects-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
 .sg-about-projects-title { font-size: .95rem; font-weight: 700; letter-spacing: .06em; }
 .sg-about-projects-more { font-size: .72rem; color: var(--sg-accent-ink); text-decoration: none; transition: color .25s var(--sg-ease); }
-.sg-about-projects-more:is(:hover, :focus-visible) { color: var(--sg-warm); }
+.sg-about-projects-more:is(:hover, :focus-visible) { color: var(--sg-link-hot); }
 /* 精选项目小卡（第一百一十一轮最初版）：紧凑三列、窄屏单列 */
 .sg-about-projects-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
 
@@ -891,7 +891,7 @@ html.dark .sg-footer-zone::before {
   text-decoration: none;
   transition: color .25s var(--sg-ease);
 }
-.sg-timeline-more:is(:hover, :focus-visible) { color: var(--sg-warm); }
+.sg-timeline-more:is(:hover, :focus-visible) { color: var(--sg-link-hot); }
 
 .sg-about-panel { padding-top: 1.5rem; }
 
@@ -975,7 +975,7 @@ html.dark .sg-footer-zone::before {
   transition: color var(--sg-dur-fast) linear;
 }
 
-.sg-timeline-node:hover .sg-timeline-title { color: var(--sg-accent-ink); }
+.sg-timeline-node:hover .sg-timeline-title { color: var(--sg-link-hot); }
 
 .sg-timeline-time {
   flex-shrink: 0;
@@ -1304,7 +1304,7 @@ html.dark .sg-archive-toolbar .sg-archive-tags .sg-filter-btn:not(.is-active) {
 .sg-archive-date time { font-size: .72rem; /* 2026-11-28 P1-3：时间数字，.68rem → .72rem */ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; color: var(--sg-faint); }
 .sg-archive-body h3 { font-size: 1.05rem; line-height: 1.45; }
 .sg-archive-body h3 a { transition: color var(--sg-dur-fast) linear; }
-.sg-archive-body h3 a:hover { color: var(--sg-accent-ink); }
+.sg-archive-body h3 a:hover { color: var(--sg-link-hot); }
 .sg-archive-body p {
   font-size: .85rem;
   line-height: 1.75;

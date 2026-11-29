@@ -202,6 +202,8 @@ html.dark .sg-flink-item:is(:hover, :focus-within) {
   transition: color .3s;
 }
 .sg-flink-item:is(:hover, :focus-within) .sg-flink-desc { color: var(--sg-text); }
+/* 整卡联动（2026-11-29 第七十九轮）：整卡即链接，站名随全站链接转朱砂 */
+.sg-flink-item:is(:hover, :focus-within) .sg-flink-name { color: var(--sg-link-hot); }
 
 @media (prefers-reduced-motion: reduce) {
   .sg-flink-item,

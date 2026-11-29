@@ -204,7 +204,7 @@ html.dark .sg-search .sg-search-input:focus-visible { box-shadow: none; }
   font-weight: 700;
   color: var(--sg-accent-deep);
 }
-.sg-search-all:is(:hover, :focus-visible) { color: var(--sg-warm); }
+.sg-search-all:is(:hover, :focus-visible) { color: var(--sg-link-hot); }
 .sg-search-all svg { width: .9rem; height: .9rem; }
 @media (max-width: 639.98px) {
   .sg-search-keys { display: none; }

@@ -40,7 +40,7 @@
   text-decoration: none;
   transition: color .25s var(--sg-ease), background-color .25s var(--sg-ease);
 }
-.sg-navbox-side-link:hover { color: var(--sg-fg); background: color-mix(in srgb, var(--sg-accent) 10%, transparent); }
+.sg-navbox-side-link:hover { color: var(--sg-link-hot); background: color-mix(in srgb, var(--sg-warm) 9%, transparent); }
 .sg-navbox-side-link.is-active {
   color: #fff;
   background: linear-gradient(120deg, var(--sg-accent), var(--sg-accent-fill-hot));

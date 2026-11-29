@@ -104,6 +104,9 @@ html.dark .sg-post-meta-line { text-shadow: none; animation: sg-post-neon 12s li
 .sg-post-meta-pin svg { color: var(--sg-warm-bright); }
 html:not(.dark) .sg-post-meta-pin { color: var(--sg-wall-white-ink); }
 .sg-post-meta-cate { color: inherit; text-decoration: none; border-bottom: 1px dashed transparent; transition: color .25s, border-color .25s; }
+/* 例外（2026-11-29 第七十九轮）：这条分类链接压在文章头图上，字是壁纸白/浅暖，
+   不是纸面墨字，接 --sg-link-hot（深朱）会糊进图里；hover 仍走「墨淡开 / 青浮起」，
+   与 .sg-post-meta-pin 的暖档同一个处理逻辑。 */
 .sg-post-meta-cate:hover { color: var(--sg-accent-soft); border-bottom-color: currentColor; }
 html:not(.dark) .sg-post-meta-cate:hover { color: var(--sg-accent-deep); }
 html.dark .sg-post-meta-cate:hover { color: var(--sg-accent-ink); }
@@ -292,13 +295,13 @@ html.dark .sg-meta-chip.is-pink { color: var(--sg-warm-bright); }
   transition: color .3s, opacity .3s, border-color .3s;
 }
 
-.sg-back:hover { color: var(--sg-accent-ink); opacity: 1; border-color: var(--sg-accent-ink); }
+.sg-back:hover { color: var(--sg-link-hot); opacity: 1; border-color: currentColor; }
 .sg-back svg { width: 1rem; height: 1rem; transition: transform .3s; }
 .sg-back:hover svg { transform: translateX(-2px); }
 
 .sg-post-nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--sg-line); font-size: .85rem; }
 .sg-post-nav a { color: var(--sg-muted); transition: color .3s; }
-.sg-post-nav a:hover { color: var(--sg-accent-ink); }
+.sg-post-nav a:hover { color: var(--sg-link-hot); }
 
 /* 正文排版 */
 .sg-prose { font-size: 1rem; line-height: 2; overflow-wrap: anywhere; }
@@ -337,14 +340,14 @@ html.dark .sg-prose a { color: var(--sg-indigo-soft); }
 .sg-side-title svg { width: 1.1em; height: 1.1em; flex: none; }
 .sg-side-list { display: flex; flex-direction: column; gap: 1rem; list-style: none; margin: 0; padding: 0; }
 .sg-side-list a { display: block; font-size: .875rem; font-weight: 500; transition: color .3s; }
-.sg-side-list a:hover { color: var(--sg-accent-ink); }
+.sg-side-list a:hover { color: var(--sg-link-hot); }
 .sg-side-list time { display: block; margin-top: .25rem; font-size: 10px; font-weight: 700; color: var(--sg-faint); text-transform: uppercase; }
 
 .sg-toc { position: sticky; top: 7rem; padding: 1.5rem; }
 .sg-toc-rail { position: absolute; left: 1.5rem; top: 3.75rem; bottom: 1.5rem; width: 2px; border-radius: 999px; background: var(--sg-line); }
 .sg-toc-list { position: relative; display: flex; flex-direction: column; gap: .5rem; list-style: none; margin: 0; padding: 0; }
 .sg-toc-list a { position: relative; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-left: 1rem; font-size: .875rem; line-height: 1.5; color: var(--sg-muted); transition: color .3s; }
-.sg-toc-list a:hover { color: var(--sg-accent-ink); }
+.sg-toc-list a:hover { color: var(--sg-link-hot); }
 .sg-toc-list li.is-active a { color: var(--sg-accent-ink); font-weight: 700; }
 .sg-toc-list .sg-toc-lv3 a { padding-left: 1.75rem; font-size: .8125rem; }
 
@@ -456,10 +459,12 @@ html.dark .sg-page-sub { animation: sg-post-neon 12s linear infinite; }
   transition: background-color .3s var(--sg-ease), color .3s var(--sg-ease),
     border-color .3s var(--sg-ease), transform .3s var(--sg-ease-spring);
 }
+/* 筛选胶囊（真 <a>）：hover 走朱砂字 + 朱砂淡描边与淡底
+   （2026-11-29 第七十九轮；原为墨字 + 墨描边） */
 .sg-filter-btn:not(.is-active):hover {
-  color: var(--sg-accent-ink);
-  border-color: color-mix(in srgb, var(--sg-accent) 45%, transparent);
-  background: color-mix(in srgb, var(--sg-accent) 10%, var(--sg-card));
+  color: var(--sg-link-hot);
+  border-color: color-mix(in srgb, var(--sg-warm) 45%, transparent);
+  background: color-mix(in srgb, var(--sg-warm) 8%, var(--sg-card));
 }
 /* 归档/分类/标签页的筛选条跟页头一起居中（2026-11-18 布局调整） */
 .sg-main[data-sg-page="archive"] .sg-filter { justify-content: center; margin-bottom: 2rem; }
@@ -669,7 +674,11 @@ html.dark .sg-project-badge { color: var(--sg-indigo-soft); }
   line-height: 1.35;
   letter-spacing: -.01em;
   overflow-wrap: anywhere;
+  transition: color .3s var(--sg-ease);
 }
+/* 整卡联动（2026-11-29 第七十九轮）：整卡铺的是穿透式主链接，
+   指针落在卡上等同 hover 那条链接，标题随全站链接一起转朱砂。 */
+.sg-project:is(:hover, :focus-within) h3 { color: var(--sg-link-hot); }
 
 /* 描述：源站 .info .desc —— 常显两行、#888，悬停不变高只换色 */
 .sg-project-desc {
@@ -898,7 +907,7 @@ html.dark .sg-tags span { color: var(--sg-accent-soft); }
   opacity: .78;
 }
 
-.sg-notes-tag:hover { color: var(--sg-fg); transform: translateY(-1px); }
+.sg-notes-tag:hover { color: var(--sg-link-hot); transform: translateY(-1px); }
 
 /* 微光只给当前筛选胶囊（与首页筛选同一套语言） */
 .sg-notes-tag.is-active {
@@ -1115,7 +1124,7 @@ html.dark .sg-tags span { color: var(--sg-accent-soft); }
 .sg-card-date { font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .05em; color: var(--sg-faint); }
 .sg-card-title { font-size: 1.1rem; line-height: 1.5; }
 .sg-card-title a { transition: color .3s; }
-.sg-card-title a:hover { color: var(--sg-accent-ink); }
+.sg-card-title a:hover { color: var(--sg-link-hot); }
 
 .sg-card-desc {
   font-size: .875rem;
@@ -1263,7 +1272,7 @@ html.dark .sg-feature-card:hover { box-shadow: 0 25px 50px -12px rgb(0 0 0 / .6)
   overflow: hidden;
 }
 .sg-feature-title a { transition: color var(--sg-dur-fast) linear; }
-.sg-feature-title a:hover { color: var(--sg-accent-ink); }
+.sg-feature-title a:hover { color: var(--sg-link-hot); }
 
 .sg-feature-meta,
 .sg-feature-tags {
@@ -1294,7 +1303,7 @@ html.dark .sg-feature-card:hover { box-shadow: 0 25px 50px -12px rgb(0 0 0 / .6)
 /* 元信息图标为源站 iconfont 真彩色 sprite（sg_icon_color，2026-11-21）：色内嵌在 path 里，
    日期独占一行，分类与标签在细线下自然换行，不产生行首竖线。 */
 .sg-feature-meta .sg-meta-link { color: inherit; transition: color .25s var(--sg-ease); }
-.sg-feature-meta .sg-meta-link:hover { color: var(--sg-accent-ink); }
+.sg-feature-meta .sg-meta-link:hover { color: var(--sg-link-hot); }
 .sg-feature-meta .sg-meta-sep { font-style: normal; opacity: .7; margin-inline: .15rem; }
 /* 减少动效：摘要仍可显隐（瞬时切换），但去掉位移/缩放与过渡；
    封面边界本身没有动画。 */

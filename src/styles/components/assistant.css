@@ -232,7 +232,7 @@ html.dark .sg-ai-text pre { background: rgba(255, 255, 255, .08); }
   transition: color var(--sg-dur-fast) var(--sg-ease), border-color var(--sg-dur-fast) var(--sg-ease);
 }
 .sg-ai-ref:is(:hover, :focus-visible) {
-  color: var(--sg-accent-ink);
+  color: var(--sg-link-hot);
   border-color: currentColor;
 }
 .sg-ai-fail { margin: 0; font-size: .8rem; color: var(--sg-muted); }

@@ -1571,7 +1571,7 @@ html.dark .sg-season {
 }
 .sg-hseason-text span { font-size: .74rem; letter-spacing: .1em; color: var(--sg-muted); }
 .sg-hseason-meta { flex: 0 0 auto; font-family: var(--sg-num); font-size: .7rem; letter-spacing: .04em; color: var(--sg-muted); }
-.sg-hseason:hover .sg-hseason-text b { color: var(--sg-accent-deep); }
+.sg-hseason:hover .sg-hseason-text b { color: var(--sg-link-hot); }
 
 /* ---------- 夜间 ---------- */
 html.dark .sg-seal {

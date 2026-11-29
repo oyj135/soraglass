@@ -430,8 +430,11 @@ html.dark .sg-home-aside .sg-profile::after {
   html.dark .sg-home-aside .sg-profile::after { animation: none; opacity: 1; }
 }
 
-/* ② 正文链接 hover 波浪下划线 */
-.sg-prose a:hover { text-decoration-style: wavy; text-decoration-color: var(--sg-accent-ink); text-underline-offset: 4px; }
+/* ② 正文链接 hover：字色转朱砂 + 波浪下划线（2026-11-29 第七十九轮）
+   夜间必须单独写一条：article.css 的 `html.dark .sg-prose a`（0,2,2）比
+   `.sg-prose a:hover`（0,2,1）特异性高，不补这一条夜间 hover 不会变色。 */
+.sg-prose a:hover { color: var(--sg-link-hot); text-decoration-style: wavy; text-decoration-color: currentColor; text-underline-offset: 4px; }
+html.dark .sg-prose a:hover { color: var(--sg-link-hot); }
 
 /* ---------- 触摸命中区（P1-5，2026-11-19）----------
    下列控件的视觉尺寸保持原样（裸图标按钮、窄翻页键），用透明 ::before 向外

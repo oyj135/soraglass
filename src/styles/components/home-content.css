@@ -323,7 +323,7 @@ html.dark .sg-poster-wide .sg-veil { background: linear-gradient(to top, rgba(0,
   transition: color .3s;
 }
 
-.sg-chatter:hover .sg-chatter-body h3 { color: var(--sg-accent-soft); }
+.sg-chatter:hover .sg-chatter-body h3 { color: var(--sg-warm-bright); }
 
 .sg-chatter-body p {
   font-size: .875rem;
@@ -723,7 +723,7 @@ html.dark :not([data-sg-theme-toggle]) > .sg-i-moon { display: inline-flex; }
 .sg-briefing-item-main { flex: 1; min-width: 0; display: block; }
 
 .sg-briefing-item-title { display: block; font-size: .82rem; font-weight: 700; line-height: 1.6; transition: color var(--sg-dur-fast) linear; }
-.sg-briefing-item:hover .sg-briefing-item-title { color: var(--sg-accent-ink); }
+.sg-briefing-item:hover .sg-briefing-item-title { color: var(--sg-link-hot); }
 
 .sg-briefing-item-sum {
   display: block;
@@ -740,7 +740,7 @@ html.dark :not([data-sg-theme-toggle]) > .sg-i-moon { display: inline-flex; }
 .sg-briefing-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--sg-accent-2); }
 
 .sg-briefing-item-arrow { flex-shrink: 0; margin-top: .15rem; color: var(--sg-faint); opacity: 0; transition: opacity var(--sg-dur-fast) linear, color var(--sg-dur-fast) linear; }
-.sg-briefing-item:hover .sg-briefing-item-arrow { opacity: 1; color: var(--sg-accent-ink); }
+.sg-briefing-item:hover .sg-briefing-item-arrow { opacity: 1; color: var(--sg-link-hot); }
 .sg-briefing-item-arrow svg { width: .9rem; height: .9rem; }
 
 .sg-briefing-none { padding: 1.4rem 0; font-size: .75rem; color: var(--sg-faint); }

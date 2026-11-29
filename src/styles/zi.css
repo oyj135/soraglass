@@ -33,8 +33,8 @@
 .sg-zi-hl-badge b { color: var(--sg-warm); }
 
 .sg-zi-hl-badge:hover {
-  border-color: var(--sg-warm);
-  color: var(--sg-warm);
+  border-color: var(--sg-link-hot);
+  color: var(--sg-link-hot);
 }
 
 /* ---------- 首页挂件 · 今日一字（纯展示，不跳转） ---------- */
