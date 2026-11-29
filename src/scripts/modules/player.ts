@@ -546,7 +546,13 @@ export function initPlayer(): void {
   const armResume = (): void => {
     if (armed) return;
     armed = true;
-    roots.forEach((root) => { root.classList.add('is-blocked'); });
+    roots.forEach((root) => {
+      root.classList.add('is-blocked');
+      /* 浏览器拦下自动播放时，音频确实是暂停的 —— 但直接显示「已暂停」会被读成
+         「音乐断了」。这里把状态改成一句可执行的提示，并给播放键加呼吸提示（CSS）。 */
+      const status = q(root, '[data-sg-playback-status]');
+      if (status) status.textContent = '点一下继续播放';
+    });
     const resume = (): void => {
       document.removeEventListener('pointerdown', resume, true);
       armed = false;
@@ -686,6 +692,36 @@ export function initPlayer(): void {
     });
   });
 
+  /* 音量：只有音乐页有滑条，首页卡没有。节点必须**现查**，不能闭包住首次那枚 ——
+     mountPlayer 每次换页都会调 paintVolume()，闭包旧节点会让 PJAX 进音乐页后
+     滑条停在旧值、百分比也不再更新。
+     注意：这两支必须留在 bindControls **外面**，mountPlayer 也要调它们。 */
+  const paintVolume = (): void => {
+    const bar = q<HTMLInputElement>(music, '[data-sg-volume]');
+    const value = q<HTMLElement>(music, '[data-sg-volume-value]');
+    const pct = Math.round(audio.volume * 100);
+    if (bar) {
+      bar.value = String(pct);
+      /* 音量条复用 .sg-progress 皮肤，轨道填充读 --sg-p；它跟播放进度不是一回事。 */
+      bar.style.setProperty('--sg-p', `${Math.max(0, Math.min(1, audio.volume)) * 100}%`);
+    }
+    if (value) value.textContent = `${pct}%`;
+  };
+
+  /* 静音 UI 只读同一个 audio.muted；音量输入解除静音时也必须同步图标/高亮/ARIA。 */
+  const paintMute = (): void => {
+    roots.forEach((root) => {
+      const btn = q(root, '[data-sg-mute]');
+      if (!btn) return;
+      btn.classList.toggle('is-active', audio.muted);
+      btn.setAttribute('aria-label', audio.muted ? '取消静音' : '静音');
+      // volume / volume-x 沿用原图标，尺寸仍由既有 CSS 控制。
+      btn.innerHTML = audio.muted
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m23 9-6 6"/><path d="m17 9 6 6"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+    });
+  };
+
   const bindControls = (): void => {
   roots.forEach((root) => {
     q(root, '[data-sg-play]')?.addEventListener('click', (event) => {
@@ -713,40 +749,7 @@ export function initPlayer(): void {
     });
   });
 
-  /* 静音 UI 只读同一个 audio.muted；音量输入解除静音时也必须同步图标/高亮/ARIA。 */
-  const paintMute = (): void => {
-    roots.forEach((root) => {
-      const btn = q(root, '[data-sg-mute]');
-      if (!btn) return;
-      btn.classList.toggle('is-active', audio.muted);
-      btn.setAttribute('aria-label', audio.muted ? '取消静音' : '静音');
-      // volume / volume-x 沿用原图标，尺寸仍由既有 CSS 控制。
-      btn.innerHTML = audio.muted
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m23 9-6 6"/><path d="m17 9 6 6"/></svg>'
-        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
-    });
-  };
-
-  const volumeBar = q<HTMLInputElement>(music, '[data-sg-volume]');
-  if (volumeBar) {
-    volumeBar.value = String(Math.round(audio.volume * 100));
-    /* 音量条复用 .sg-progress 皮肤，轨道填充也读 --sg-p。
-       它跟播放进度不是一回事，所以自己写一份。 */
-    const paintVolume = (): void => {
-      volumeBar.style.setProperty('--sg-p', `${Math.max(0, Math.min(1, audio.volume)) * 100}%`);
-      const value = q(music, '[data-sg-volume-value]');
-      if (value) value.textContent = `${Math.round(audio.volume * 100)}%`;
-    };
-    paintVolume();
-    volumeBar.addEventListener('input', () => {
-      audio.volume = Math.max(0, Math.min(1, Number(volumeBar.value) / 100));
-      audio.muted = false;
-      paintVolume();
-      paintMute();
-      persist();
-    });
-  }
-
+  // 静音键（首页卡与音乐页都有）
   roots.forEach((root) => {
     q(root, '[data-sg-mute]')?.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -754,7 +757,23 @@ export function initPlayer(): void {
       paintMute();
     });
   });
+
+  // 音量滑条（只有音乐页有；首页卡查不到就跳过）
+  const volumeBar = q<HTMLInputElement>(music, '[data-sg-volume]');
+  volumeBar?.addEventListener('input', () => {
+    audio.volume = Math.max(0, Math.min(1, Number(volumeBar.value) / 100));
+    audio.muted = false;
+    paintVolume();
+    paintMute();
+    persist();
+  });
+
+  /* 绑完监听就地重画一次图标与数字：这样 bindControls 既是「重绑」也是「重画」，
+     mountPlayer 换页后只要调它一次就够。
+     ⚠️ 这里千万不要再写 bindControls() —— 本函数体一直延伸到下面的整卡跳转 /
+     歌单点歌 / 进度拖动，自己调自己会立刻爆栈（2026-11-29 踩过）。 */
   paintMute();
+  paintVolume();
 
   // 整张卡可点跳音乐页（按钮/进度条/链接上不跳）
   roots.forEach((root) => {
@@ -793,6 +812,11 @@ export function initPlayer(): void {
   });
   };
   bindControls();
+  /* 换页后按 <audio> 的真实状态**整块重画**。
+     2026-11-29：原来只刷了进度与 is-playing，静音图标、音量数字、歌词当前行、
+     歌单高亮都留在新 DOM 的初始值上，看起来就是「音乐在放，卡片没在放」。
+     顺序有讲究：apply 会把标题/封面/时间清零，所以它必须排在最前，
+     后面几支 paint 再依次把真实状态盖回去。 */
   mountPlayer = (): void => {
     roots = Array.from(document.querySelectorAll<HTMLElement>('[data-sg-player], [data-sg-music]'));
     home = document.querySelector<HTMLElement>('[data-sg-player]'); music = document.querySelector<HTMLElement>('[data-sg-music]');
@@ -800,7 +824,14 @@ export function initPlayer(): void {
     lyricBar = document.querySelector<HTMLElement>('[data-sg-lyric-bar]'); lyricBox = document.querySelector<HTMLElement>('[data-sg-lyrics]'); lyricEmpty = document.querySelector<HTMLElement>('[data-sg-lyrics-empty]');
     trackEls = Array.from(document.querySelectorAll<HTMLElement>('[data-sg-track]')); songEls = Array.from(document.querySelectorAll<HTMLElement>('.sg-song[data-sg-track]'));
     document.querySelectorAll<HTMLImageElement>('[data-sg-track-cover], [data-sg-cover]').forEach(watchCover);
-    bindControls(); apply(index, true); setPlaying(!audio.paused); paintMode(); syncTime();
+    bindControls();
+    apply(index, true);      // 保留正在播的音频，只重刷文字与封面
+    paintMode();
+    paintMute();
+    paintVolume();
+    syncTime();
+    syncLyricLine();         // 歌词停在当前这一句，而不是 apply 铺下的第一句
+    setPlaying(!audio.paused);
     visuals.mount(); onPageDispose(visuals.unmount);
   };
 

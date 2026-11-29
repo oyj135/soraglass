@@ -196,9 +196,10 @@ input.sg-progress::-moz-range-thumb {
 
 .sg-player-transport { display: flex; align-items: center; gap: .55rem; }
 
-/* 前后键与静音键是**裸图标**：没有圆底、没有描边。
-   华为那一排里只有播放键和一枚说明性胶囊有实体，其余都是浮在版面上的线；
-   给每个键都套圆底，反而把主键的分量压平了。 */
+/* 这里是**兜底**按钮样式（模式胶囊与主键各自有独立规则）。
+   前后键 / 静音键的最终形态在 player-art.css：「细描边圆钮」，
+   2026-11-29 起首页卡与音乐页统一 —— 旧注释写的「辅键一律裸图标」
+   只对首页成立，音乐页那套 42px 描边圆钮与它互相矛盾，已合并。 */
 .sg-player-controls button {
   display: grid;
   place-items: center;
@@ -289,19 +290,22 @@ input.sg-progress::-moz-range-thumb {
 .sg-player.is-playing .sg-player-play .sg-i-play { display: none; }
 .sg-player.is-playing .sg-player-play .sg-i-pause { display: grid; }
 
-/* 暗色下 --sg-accent 仍是 #35616b（它要恒压白字），压在 #1e2f33 的卡面上
-   对比只有 1.9:1，那颗主键会「沉」进去。提亮到 accent-2（#55868f）才跳得出来。
+/* 暗色下 --sg-accent 是 #36333b（它要恒压白字），压在 #12161a 的底上对比只有 1.6:1，
+   那颗主键会「沉」进去。所以暗色改成「纸白实底 + 墨色图标」的反转：
+   accent-2（#b9bec4）打底，图标用 --sg-accent（7.5:1）。
+   ⚠️ 2026-11-29 之前图标一直是 #fff —— 白压 #b9bec4 只有 1.9:1，
+   夜间主键只剩一团浅灰，播放符号基本看不见。
    ⚠️ hover 那条必须把 background 重新写一遍：上面普通态的选择器带 :hover 时
-   特定性更高（0,4,0 > 0,3,1），不补就会被亮色那条 --sg-accent 抢回去，
-   暗色下鼠标一移上去主键反而变暗。 */
-html.dark .sg-player-controls .sg-player-play { background: var(--sg-accent-2); }
+   特定性更高（0,4,0 > 0,3,1），不补就会被亮色那条 --sg-accent 抢回去。 */
+html.dark .sg-player-controls .sg-player-play { background: var(--sg-accent-2); color: var(--sg-accent); }
 html.dark .sg-player-controls .sg-player-play:hover {
   background: var(--sg-accent-2);
+  color: var(--sg-accent);
   box-shadow: 0 12px 24px -10px var(--sg-accent-2);
 }
 
 /* 静音键：按下（muted）走实心态，和主键区分开但不抢主键的位置。
-   裸图标没有描边了，所以这里只有底与色，不再写 border-color。 */
+   圆钮的描边/底色在 player-art.css，这里只叠「已静音」这一层。 */
 .sg-player-controls .sg-player-mute.is-active {
   background: color-mix(in srgb, var(--sg-accent) 18%, transparent);
   color: var(--sg-accent-deep);
@@ -359,8 +363,8 @@ html.dark .sg-player-controls .sg-player-play:hover {
 .sg-music-meta p { margin-top: .35rem; font-size: .85rem; font-weight: 700; letter-spacing: .12em; color: var(--sg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* 底部控制条（第三阶段 · 完整音乐页统一）：与首页 .sg-player-controls 同一套语言 ——
-   辅键是裸图标，主键是四角半径不等的「豆形」，模式是唯一的说明性胶囊；
-   尺寸按大卡放大，但不再给每个键套玻璃圆钮（那会把主键的分量压平）。
+   传输辅键（上一首/下一首/静音）是细描边圆钮，主键是四角半径不等的「豆形」，
+   模式是唯一的说明性胶囊；尺寸按大卡放大（2.75rem / 3.5rem）。
    通用规则用 :where(:not(…)) 排除 mode / play 且不抬权重：旧写法靠一堆 !important 兜，
    hover 的 transform 其实一直被后代选择器压着没生效。 */
 .sg-music-controls {
@@ -457,9 +461,11 @@ html.dark .sg-player-controls .sg-player-play:hover {
   box-shadow: 0 14px 28px -12px var(--sg-accent);
 }
 
-html.dark .sg-music-controls .sg-music-play { background: var(--sg-accent-2); }
+/* 与首页主键同一套夜间反转：纸白实底 + 墨色图标（白压 #b9bec4 只有 1.9:1）。 */
+html.dark .sg-music-controls .sg-music-play { background: var(--sg-accent-2); color: var(--sg-accent); }
 html.dark .sg-music-controls .sg-music-play:hover {
   background: var(--sg-accent-2);
+  color: var(--sg-accent);
   box-shadow: 0 14px 28px -12px var(--sg-accent-2);
 }
 

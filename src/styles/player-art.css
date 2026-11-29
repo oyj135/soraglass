@@ -89,20 +89,92 @@
 .sg-music-stage .sg-album-art { height:100%;width:auto;max-height:17rem;max-width:100%; }
 .sg-music-panel .sg-player-top { position:relative; }
 .sg-music-meta p { font-family:var(--font-sans);font-size:.75rem;font-weight:500;letter-spacing:.02em; }
-/* 音量组（2026-11-17 第七轮修订）：与静音键合并成一组 .sg-music-sound。
-   悬停体验：扩大感应区（负 margin + 内 padding，不占布局），
-   收起加 .35s 延迟 —— 鼠标从图标滑向滑条、或短暂移出时不会抖动消失；
-   悬停/聚焦组内任意位置时立即展开。 */
-.sg-music-sound { display:flex; align-items:center; gap:.55rem; padding:.45rem; margin:-.45rem; border-radius:999px; }
-.sg-music-volume { position:relative; display:flex; align-items:center; gap:0; max-width:0; opacity:0; overflow:hidden; white-space:nowrap; font:11px var(--font-sans); color:var(--sg-muted); transition:max-width var(--sg-dur-card) var(--sg-ease), opacity var(--sg-dur-card) var(--sg-ease); transition-delay:.35s; }
-.sg-music-volume input { flex:none; width:5.5rem; max-width:5.5rem; }
-.sg-music-sound:is(:hover,:focus-within) .sg-music-volume { max-width:6rem; opacity:1; transition-delay:0s; }
-/* 切换按钮重设计（2026-11-17）：上一首/下一首改为圆形描边按钮，hover 填充主题色 */
-.sg-music-controls button[data-sg-prev],.sg-music-controls button[data-sg-next]{width:42px;height:42px;border-radius:50%;border:1px solid color-mix(in srgb,var(--sg-accent) 35%,transparent);background:color-mix(in srgb,var(--sg-accent) 10%,transparent);color:var(--sg-accent-ink);transition:background .18s ease,transform .18s var(--sg-ease),border-color .18s ease}
-.sg-music-controls button[data-sg-prev]:hover,.sg-music-controls button[data-sg-next]:hover{background:color-mix(in srgb,var(--sg-accent) 22%,transparent);border-color:var(--sg-accent);transform:translateY(-1px)}
-html.dark .sg-music-controls button[data-sg-prev],html.dark .sg-music-controls button[data-sg-next]{border-color:color-mix(in srgb,var(--sg-accent-soft) 40%,transparent);background:color-mix(in srgb,var(--sg-accent-soft) 12%,transparent);color:var(--sg-accent-soft)}
-html.dark .sg-music-controls button[data-sg-prev]:hover,html.dark .sg-music-controls button[data-sg-next]:hover{background:color-mix(in srgb,var(--sg-accent-soft) 24%,transparent);border-color:var(--sg-accent-soft)}
-@media(prefers-reduced-motion:reduce){.sg-music-controls button[data-sg-prev],.sg-music-controls button[data-sg-next]{transition:none}}
+/* 音量组（2026-11-29 第一百二十六轮重做）：静音键 + 向上浮出的玻璃胶囊。
+   旧做法是 max-width 0 → 6rem 把滑条「拉」出来：它占布局，整条控制行会被挤动，
+   而且只是宽度变化，没有位移也没有形变，读起来就是一条线在伸长。
+   现在改成绝对定位浮层：尺寸固定，只动 opacity / transform，从图标上方「推」出来，
+   不占布局，行内其它键一动不动。
+   ⚠️ 为什么是向上而不是向左：控制行是 space-between 三段，静音键左侧的空档在
+   1510px 下只有 101px、1180px → 55px、1024px → 26px，而胶囊要 140px，
+   向左展开必然压住「下一首」。向上浮起不动任何键，也是播放器里最常见的做法。 */
+.sg-music-sound { position:relative; display:flex; align-items:center; padding:.45rem; margin:-.45rem; border-radius:999px; }
+.sg-music-volume {
+  /* 停靠在进度行之上：36px 的胶囊压在装饰声波上，不遮时间与滑杆 —— 
+     量过：控件顶 887、进度行 855~883，胶囊底边必须 ≤855（空档只有 4px，
+     所以只能让装饰让位，功能元素一律不动）。 */
+  position:absolute; right:0; bottom:calc(100% + 2rem);
+  display:flex; align-items:center; gap:.5rem;
+  padding:.3rem .55rem .3rem .7rem;
+  border:1px solid var(--sg-border); border-radius:999px;
+  background:color-mix(in srgb, var(--sg-card-strong) 97%, transparent);
+  box-shadow:0 16px 30px -22px rgba(20,32,37,.7), 0 2px 10px -6px rgba(20,32,37,.25), inset 0 1px 0 rgba(255,255,255,.45);
+  -webkit-backdrop-filter:blur(10px) saturate(1.14); backdrop-filter:blur(10px) saturate(1.14);
+  opacity:0; transform:translateY(.45rem) scale(.94); transform-origin:right bottom;
+  pointer-events:none;
+  transition:opacity .18s linear, transform .34s cubic-bezier(.22,1,.28,1);
+  transition-delay:.26s;   /* 收起留一点缓冲：划过边界不会闪一下就没 */
+}
+/* 隐形桥：icon 与浮层之间那段空隙也算组内感应区 */
+.sg-music-volume::before { content:''; position:absolute; top:100%; left:0; right:-.2rem; height:1.25rem; }
+.sg-music-volume input { flex:none; width:5.4rem; max-width:none; }
+.sg-music-volume-value { flex:none; min-width:2.1em; text-align:right; font:700 10.5px/1 var(--font-sans); font-variant-numeric:tabular-nums; letter-spacing:.02em; color:var(--sg-muted); }
+.sg-music-sound:is(:hover,:focus-within) .sg-music-volume {
+  opacity:1; transform:translateY(0) scale(1); pointer-events:auto;
+  transition-delay:0s,.02s;
+}
+@media(hover:none) { .sg-music-volume { display:none; } }
+
+/* 传输辅键（2026-11-29 第一百二十六轮统一）：首页卡与音乐页同款「细描边圆钮」。
+   旧版是两套语言 —— 首页 30px 裸三角（静态下只是两个图形，看不出能点），
+   音乐页 42px 主题色描边圆钮（2026-11-17 那套只挂在 .sg-music-controls 上）。
+   现在统一：中性墨青细描边 + 5% 底，尺寸按容器分档（首页 2.15rem / 音乐页 2.75rem），
+   hover 描边收紧、底色加深、上浮 1px。主键（实底豆形）靠实心与尺寸独占焦点。
+   静音键并入同一套 —— 一行里两枚圆钮夹一枚裸图标，读起来像漏了样式。 */
+.sg-player-controls button[data-sg-prev], .sg-player-controls button[data-sg-next], .sg-player-controls button[data-sg-mute],
+.sg-music-controls button[data-sg-prev], .sg-music-controls button[data-sg-next], .sg-music-controls button[data-sg-mute] {
+  width:2.15rem; height:2.15rem;
+  border:1px solid color-mix(in srgb,var(--sg-accent-ink) 26%,transparent);
+  background:color-mix(in srgb,var(--sg-accent-ink) 5%,transparent);
+  color:var(--sg-accent-ink); opacity:1;
+  transition:background-color var(--sg-dur-fast) linear, border-color var(--sg-dur-fast) linear,
+             color var(--sg-dur-fast) linear, transform var(--sg-dur-fast) var(--sg-ease);
+}
+.sg-music-controls button[data-sg-prev], .sg-music-controls button[data-sg-next], .sg-music-controls button[data-sg-mute] { width:2.75rem; height:2.75rem; }
+.sg-player-controls button[data-sg-prev]:hover, .sg-player-controls button[data-sg-next]:hover, .sg-player-controls button[data-sg-mute]:hover,
+.sg-music-controls button[data-sg-prev]:hover, .sg-music-controls button[data-sg-next]:hover, .sg-music-controls button[data-sg-mute]:hover {
+  color:var(--sg-accent-ink);
+  border-color:color-mix(in srgb,var(--sg-accent-ink) 55%,transparent);
+  background:color-mix(in srgb,var(--sg-accent-ink) 11%,transparent);
+  transform:translateY(-1px);
+}
+.sg-player-controls button[data-sg-prev]:active, .sg-player-controls button[data-sg-next]:active, .sg-player-controls button[data-sg-mute]:active,
+.sg-music-controls button[data-sg-prev]:active, .sg-music-controls button[data-sg-next]:active, .sg-music-controls button[data-sg-mute]:active { transform:scale(.94); }
+html.dark .sg-player-controls button[data-sg-prev], html.dark .sg-player-controls button[data-sg-next], html.dark .sg-player-controls button[data-sg-mute],
+html.dark .sg-music-controls button[data-sg-prev], html.dark .sg-music-controls button[data-sg-next], html.dark .sg-music-controls button[data-sg-mute] {
+  border-color:color-mix(in srgb,var(--sg-accent-soft) 34%,transparent);
+  background:color-mix(in srgb,var(--sg-accent-soft) 8%,transparent);
+  color:var(--sg-accent-soft);
+}
+html.dark .sg-player-controls button[data-sg-prev]:hover, html.dark .sg-player-controls button[data-sg-next]:hover, html.dark .sg-player-controls button[data-sg-mute]:hover,
+html.dark .sg-music-controls button[data-sg-prev]:hover, html.dark .sg-music-controls button[data-sg-next]:hover, html.dark .sg-music-controls button[data-sg-mute]:hover {
+  border-color:color-mix(in srgb,var(--sg-accent-soft) 62%,transparent);
+  background:color-mix(in srgb,var(--sg-accent-soft) 14%,transparent);
+  color:var(--sg-accent-soft);
+}
+/* 自动播放被拦：状态文案已改成「点一下继续播放」，这里再给主键一圈呼吸外环，
+   把「看起来停了」变成「等你点一下」。 */
+.sg-player.is-blocked .sg-player-play, .sg-music.is-blocked .sg-music-play { animation:sg-blocked 1.9s var(--sg-ease) infinite; }
+@keyframes sg-blocked {
+  0%, 100% { box-shadow:0 0 0 0 color-mix(in srgb,var(--sg-accent) 42%,transparent), 0 8px 18px -8px color-mix(in srgb,var(--sg-accent) 80%,transparent); }
+  60% { box-shadow:0 0 0 .42rem transparent, 0 8px 18px -8px color-mix(in srgb,var(--sg-accent) 80%,transparent); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .sg-music-volume { transition:opacity .12s linear; transform:translateY(0) scale(1); }
+  .sg-music-sound:is(:hover,:focus-within) .sg-music-volume { transform:translateY(0) scale(1); }
+  .sg-player-controls button[data-sg-prev], .sg-player-controls button[data-sg-next], .sg-player-controls button[data-sg-mute],
+  .sg-music-controls button[data-sg-prev], .sg-music-controls button[data-sg-next], .sg-music-controls button[data-sg-mute] { transition:none; }
+  .sg-player.is-blocked .sg-player-play, .sg-music.is-blocked .sg-music-play { animation:none; }
+}
 .sg-player input[data-sg-progress],.sg-music input[data-sg-progress] { flex:1;min-width:0; }
 .sg-player-progress span { flex:none; }
 .sg-player-card::after { background:none; }
@@ -118,6 +190,8 @@ html.dark .sg-music-controls button[data-sg-prev]:hover,html.dark .sg-music-cont
 @media(max-width:399.98px) {
   .sg-music-controls .sg-music-mode [data-sg-mode-label] { display:none; }
   .sg-music-controls .sg-music-mode { width:2rem;justify-content:center; }
+  /* 传输键的圆钮尺寸比 :where 那条兜底规则更明确，窄屏要单独收一档，否则 44px 挤爆一行 */
+  .sg-music-controls button[data-sg-prev], .sg-music-controls button[data-sg-next], .sg-music-controls button[data-sg-mute] { width:2.4rem; height:2.4rem; }
   .sg-player-controls button:where(:not(.sg-player-play):not(.sg-player-mode)),.sg-music-controls button:where(:not(.sg-music-play):not(.sg-music-mode)) { width:34px;height:36px; }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -134,5 +208,11 @@ html.dark .sg-music-controls button[data-sg-prev]:hover,html.dark .sg-music-cont
 .sg-home-aside .sg-player-title { font-size: 1rem; }
 .sg-home-aside .sg-player-lyric { min-height: .95rem; font-size: .72rem; } /* 2026-11-28 P1-3：歌词是中文，.66rem → .72rem */
 .sg-home-aside .sg-player-progress { font-size: 11px; gap: .25rem; }
-.sg-home-aside .sg-player-controls button { width: 1.9rem; height: 1.9rem; }
-.sg-home-aside .sg-player-controls button svg { width: 1.05rem; height: 1.05rem; }
+/* 首页卡控制行：辅键缩到 1.85rem、主键保持 2.4rem，主次靠「实心 + 尺寸」拉开。
+   原来这里把所有键统一压成 1.9rem，主键只剩一个黑点，切换键更是看不出是按钮。 */
+.sg-home-aside .sg-player-controls button[data-sg-prev],
+.sg-home-aside .sg-player-controls button[data-sg-next],
+.sg-home-aside .sg-player-controls button[data-sg-mute] { width: 1.85rem; height: 1.85rem; }
+.sg-home-aside .sg-player-controls .sg-player-play { width: 2.4rem; height: 2.2rem; }
+.sg-home-aside .sg-player-controls button svg { width: 1rem; height: 1rem; }
+.sg-home-aside .sg-player-controls .sg-player-play svg { width: .92rem; height: .92rem; }
