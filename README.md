@@ -57,7 +57,3 @@
 | [07 壁纸与氛围特效](https://blog.ouyangjian.com/index.php/archives/84/) | 壁纸组、粒子、弹幕、昼夜切换 |
 | [08 天气与外部能力](https://blog.ouyangjian.com/index.php/archives/85/) | 和风天气、定位、AI 日报、Meting、画廊插件 |
 | [09 常见问题与排查](https://blog.ouyangjian.com/index.php/archives/86/) | 高频问题对照表 |
-
-## 许可与署名
-
-版权所有 © 2026 oyj135。本仓库暂未附带开源许可证，默认保留所有权利；使用、转载或二次分发请保留作者署名 oyj135 与本项目链接。如需开源协议，欢迎提 issue 讨论。
