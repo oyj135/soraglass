@@ -16,6 +16,9 @@ require_once __DIR__ . '/lib/github.php';
 require_once __DIR__ . '/lib/ai.php';
 require_once __DIR__ . '/lib/ai-daily.php';
 require_once __DIR__ . '/lib/icons.php';
+require_once __DIR__ . '/lib/search.php';
+/* 依赖 ai.php（Key/接口）与 search.php（站内检索），必须排在两者之后 */
+require_once __DIR__ . '/lib/assistant.php';
 require_once __DIR__ . '/lib/admin.php';
 
 function themeInit($archive): void
@@ -28,6 +31,9 @@ function themeInit($archive): void
 
     sg_sidebar_dispatch();
     sg_sidebar_geo_dispatch();
+    sg_search_dispatch();
+    /* 助手是长连接：必须在任何 HTML 输出前接管，否则 SSE 会被页面内容污染 */
+    sg_assistant_dispatch();
 
     // 模板不输出分页条；0 表示沿用 Typecho 阅读设置的每页文章数。
     $size = (int) sg_opt('sgPageSize', '200');

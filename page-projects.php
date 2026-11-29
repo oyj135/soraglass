@@ -48,6 +48,25 @@ $sgHead = [
         $sgName = (string) sg_value($sgProject, 'name', '');
         $sgDesc = (string) sg_value($sgProject, 'description', '');
         $sgUrl = (string) sg_value($sgProject, 'githubUrl', '');
+        /* 项目网站（2026-11-29 第八十轮）：GitHub 层给 homepage（仓库 About 的 Website），
+           手填 JSON 可用 homepage / site / demo 任一键；都没有就整枚「网站」入口不渲染。
+           GitHub 的 homepage 允许写成不带协议的 `example.com`，这里补 https://；
+           与仓库地址同向时视为没有，避免脚部出现两枚去同一处的链接。 */
+        $sgSite = '';
+        foreach (['homepage', 'site', 'demo'] as $sgSiteKey) {
+            if (isset($sgProject[$sgSiteKey]) && is_scalar($sgProject[$sgSiteKey])) {
+                $sgSite = trim((string) $sgProject[$sgSiteKey]);
+            }
+            if ($sgSite !== '') {
+                break;
+            }
+        }
+        if ($sgSite !== '' && preg_match('#^https?://#i', $sgSite) !== 1) {
+            $sgSite = 'https://' . ltrim($sgSite, '/');
+        }
+        if ($sgSite !== '' && $sgUrl !== '' && rtrim($sgSite, '/') === rtrim($sgUrl, '/')) {
+            $sgSite = '';
+        }
         $sgTags = (array) ($sgProject['tags'] ?? []);
         $sgMeta = (array) ($sgProject['meta'] ?? []);
         /* GitHub 层给的是字符串（'' / Fork / 已归档），手填 JSON 可能给数组，两种都收 */
@@ -107,8 +126,10 @@ $sgHead = [
     <?php /* 第四十二轮回到源站形态：整卡一个 article，内部只有「16:10 封面 + 内容面板」，
                简介常显两行；不再有壳层、浮层抽屉与整卡长高。 */ ?>
     <article class="sg-project<?php echo $sgCover !== '' ? ' sg-project--cover' : ''; ?>"<?php if ($sgLang !== '') : ?> style="--sg-lang: <?php echo sg_e(sg_lang_color($sgLang)); ?>"<?php endif; ?>>
-      <?php if ($sgUrl !== '') : ?>
-      <a class="sg-project-link" href="<?php echo sg_e($sgUrl); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo sg_e($sgName); ?>"></a>
+      <?php /* 整卡主链接：优先源码仓库；没有仓库地址（纯作品）时退到项目网站。 */ ?>
+      <?php $sgMainUrl = $sgUrl !== '' ? $sgUrl : $sgSite; ?>
+      <?php if ($sgMainUrl !== '') : ?>
+      <a class="sg-project-link" href="<?php echo sg_e($sgMainUrl); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo sg_e($sgName); ?>"></a>
       <?php endif; ?>
       <?php /* 封面区：有 cover 就放图，没有就用语言色渐变 + 首字母水印；
                16:10 比例由 CSS 撑住，图加载失败时 onerror 摘掉节点，水印与渐变顶上来。 */ ?>
@@ -151,11 +172,19 @@ $sgHead = [
         <?php foreach ($sgTags as $sgTag) : ?><span><?php echo sg_e((string) $sgTag); ?></span><?php endforeach; ?>
       </div>
       <?php endif; ?>
-      <?php if ($sgUpdated !== '' || $sgUrl !== '') : ?>
+      <?php if ($sgUpdated !== '' || $sgUrl !== '' || $sgSite !== '') : ?>
       <div class="sg-project-foot">
         <span class="sg-project-meta"><?php echo $sgUpdated !== '' ? '更新于 ' . sg_e($sgUpdated) : ''; ?></span>
-        <?php if ($sgUrl !== '') : ?>
-        <span class="sg-project-src">源码 <?php echo sg_icon_color('chevron-right'); ?></span>
+        <?php /* 两枚都是真实链接：整卡遮罩是 z-index:3，这里靠 CSS 提到 4 才点得到 */ ?>
+        <?php if ($sgSite !== '' || $sgUrl !== '') : ?>
+        <span class="sg-project-acts">
+          <?php if ($sgSite !== '') : ?>
+          <a class="sg-project-site" href="<?php echo sg_e($sgSite); ?>" target="_blank" rel="noopener noreferrer">网站 <?php echo sg_icon_color('arrow-up-right'); ?></a>
+          <?php endif; ?>
+          <?php if ($sgUrl !== '') : ?>
+          <a class="sg-project-src" href="<?php echo sg_e($sgUrl); ?>" target="_blank" rel="noopener noreferrer">源码 <?php echo sg_icon_color('chevron-right'); ?></a>
+          <?php endif; ?>
+        </span>
         <?php endif; ?>
       </div>
       <?php endif; ?>

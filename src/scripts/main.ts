@@ -25,6 +25,8 @@ import { initTimeMachine } from './modules/time-machine';
 import { pageSignal } from './modules/lifecycle';
 import { initSeasonWheel } from './modules/season';
 import { initSeasonSky } from './modules/season-sky';
+import { initSearch } from './modules/search';
+import { initAssistant } from './modules/assistant';
 
 /**
  * 单独兜住每个模块的异常。
@@ -95,6 +97,10 @@ function boot(): void {
   /* 图片显影/图标占位是 document 级监听：只注册一次，PJAX 换页天然生效 */
   safe('images', initImages);
   safe('icons', initIcons);
+  /* 搜索面板节点在 PJAX 替换范围之外，监听同为 document 级、只绑一次 */
+  safe('search', initSearch);
+  /* 助手面板同样常驻（footer.php），入口按钮用事件委托，换页不需要重绑 */
+  safe('assistant', initAssistant);
   mountPage(); safe('effects', initEffects); initNavigation(mountPage);
 }
 

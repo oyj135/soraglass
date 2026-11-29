@@ -111,14 +111,14 @@ if (manifest) {
 // ---------- 4) 目录结构与职责隔离 ----------
 const sourceRequired = [
   'index.php', 'header.php', 'footer.php', 'post.php', 'page.php',
-  'archive.php', '404.php', 'functions.php', 'sidebar.php', 'screenshot.png',
+  'archive.php', 'search.php', '404.php', 'functions.php', 'sidebar.php', 'screenshot.png',
   'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', '.gitignore',
   'scripts/check.mjs', 'scripts/release.mjs', 'scripts/zip.mjs',
   'src/styles/main.css', 'src/scripts/main.ts',
   'lib/config.php', 'lib/assets.php', 'lib/fields.php', 'lib/admin.php',
-  'lib/http.php', 'lib/playlist.php', 'lib/stats.php',
-  // P0 拆分后 components/ 的 9 个子文件（聚合入口不得缺失任一）
-  ...['base', 'nav', 'floating', 'profile', 'player', 'home-content', 'article', 'pages', 'interactions']
+  'lib/http.php', 'lib/playlist.php', 'lib/stats.php', 'lib/search.php',
+  // P0 拆分后 components/ 的子文件（聚合入口不得缺失任一；search 为 2026-11-29 新增，assistant 同批）
+  ...['base', 'nav', 'floating', 'profile', 'player', 'home-content', 'article', 'pages', 'interactions', 'search', 'assistant']
     .map(n => `src/styles/components/${n}.css`),
 ];
 for (const rel of sourceRequired) {
@@ -154,12 +154,12 @@ if (phpFiles.length === 0) errors.push('[源码缺失] 未发现任何 PHP 模�
 {
   const entry = path.join(root, 'src/styles/components.css');
   if (fs.existsSync(entry)) {
-    const expected = ['base', 'nav', 'floating', 'profile', 'player', 'home-content', 'article', 'pages', 'nav-box', 'interactions']
+    const expected = ['base', 'nav', 'floating', 'profile', 'player', 'home-content', 'article', 'pages', 'nav-box', 'interactions', 'search', 'assistant']
       .map(n => `@import "./components/${n}.css";`);
     const src = fs.readFileSync(entry, 'utf8');
     const actual = src.split(/\r?\n/).map(l => l.trim()).filter(l => l.startsWith('@import "./components/'));
     if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-      errors.push('[样式顺序] components.css 的 9 条 @import 顺序与约定不符，层叠会改变');
+      errors.push('[样式顺序] components.css 的 @import 顺序与约定不符，层叠会改变');
     }
   }
 }

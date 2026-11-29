@@ -203,10 +203,11 @@ function sg_github_parse_selection(string $raw): array
  * 优先读后台「项目清单 · JSON」sgProjectList —— 数组 JSON，一项一个仓库：
  *   [{"name":"soraglass","cover":"usr/uploads/cover.webp","note":"Typecho 主题"}]
  * name 可写仓库名或 owner/repo（归属账号错了无所谓，以末段仓库名为准）；
- * cover / note 都可省略。解析不出有效项时，回落到旧的两栏配置：
+ * cover / note / site 都可省略。site 用来覆盖 GitHub 仓库 About 里的 Website
+ * （2026-11-29 第八十轮）。解析不出有效项时，回落到旧的两栏配置：
  *   sgGithubRepos（逐行仓库清单）+ sgProjectCovers（仓库名 => 封面地址）。
  *
- * @return array<int,array{name:string,note:string,cover:string}>
+ * @return array<int,array{name:string,note:string,cover:string,site:string}>
  */
 function sg_project_list(): array
 {
@@ -235,10 +236,16 @@ function sg_project_list(): array
                 if ($name === '') {
                     continue;
                 }
+                /* 项目网站覆盖：优先 site，其次 homepage（与 GitHub API 字段同名，便于混用）。 */
+                $site = trim((string) ($item['site'] ?? ''));
+                if ($site === '') {
+                    $site = trim((string) ($item['homepage'] ?? ''));
+                }
                 $list[] = [
                     'name'  => $name,
                     'note'  => trim((string) ($item['note'] ?? '')),
                     'cover' => trim((string) ($item['cover'] ?? '')),
+                    'site'  => $site,
                 ];
             }
         }
@@ -255,6 +262,7 @@ function sg_project_list(): array
             'name'  => $item['name'],
             'note'  => $item['note'],
             'cover' => $covers[$key] ?? '',
+            'site'  => '',
         ];
     }
     return $cache = $list;
@@ -346,7 +354,7 @@ function sg_github_date(string $iso): string
 /**
  * 归一化成项目卡片数组。
  *
- * 输出字段与「项目 JSON」完全对齐（name / description / icon / tags / githubUrl），
+ * 输出字段与「项目 JSON」完全对齐（name / description / icon / tags / githubUrl / homepage），
  * 另外多给 meta（星标、更新时间）与 badge（Fork / 已归档）。
  *
  * @param int|null $limit 覆盖设置里的条数（null = 用 sgGithubLimit）
@@ -389,7 +397,7 @@ function sg_github_projects(?int $limit = null): array
                 $missing[] = $item['name'];
                 continue;
             }
-            $picked[] = ['repo' => $byName[$key], 'note' => $item['note'], 'cover' => $item['cover']];
+            $picked[] = ['repo' => $byName[$key], 'note' => $item['note'], 'cover' => $item['cover'], 'site' => $item['site']];
         }
         $GLOBALS['SG_GITHUB_MISSING'] = $missing;
         if ($cap > 0) {
@@ -411,7 +419,7 @@ function sg_github_projects(?int $limit = null): array
             $auto = array_slice($auto, 0, $cap);
         }
         foreach ($auto as $repo) {
-            $picked[] = ['repo' => $repo, 'note' => '', 'cover' => ''];
+            $picked[] = ['repo' => $repo, 'note' => '', 'cover' => '', 'site' => ''];
         }
     }
 
@@ -454,6 +462,15 @@ function sg_github_projects(?int $limit = null): array
 
         $name = (string) $repo['name'];
 
+        /* 项目网站（2026-11-29 第八十轮）：GitHub 仓库 About 里的 Website 就是 API 的
+           `homepage` 字段，此前一直没读，卡片只能跳仓库页。
+           清单 JSON 的 site 优先覆盖；两处都空则留空，模板不渲染「网站」入口。
+           GitHub 允许把 Website 写成 `example.com`（不带协议），归一化交给模板层做。 */
+        $homepage = trim((string) ($entry['site'] ?? ''));
+        if ($homepage === '') {
+            $homepage = trim((string) ($repo['homepage'] ?? ''));
+        }
+
         $projects[] = [
             'name'        => $name,
             /* 2026-11-21：新清单里直接给封面时优先用它（模板会对 cover 做 sg_bg_url 归一化）；
@@ -463,6 +480,8 @@ function sg_github_projects(?int $limit = null): array
             'icon'        => sg_github_icon($language),
             'tags'        => $tags,
             'githubUrl'   => (string) ($repo['html_url'] ?? ('https://github.com/' . $cfg['user'] . '/' . $name)),
+            /* 第八十轮：仓库 About 里的 Website，卡片脚部「网站」入口用。 */
+            'homepage'    => $homepage,
             'meta'        => array_values(array_filter([
                 $stars > 0 ? '★ ' . $stars : '',
                 $updated !== '' ? '更新于 ' . $updated : '',
@@ -610,7 +629,7 @@ function sg_project_cover(array $project): string
     $url = isset($project['githubUrl']) && is_scalar($project['githubUrl']) ? trim((string) $project['githubUrl']) : '';
     if ($url !== '') {
         $keys[] = basename(rtrim($url, '/'));
-        if (preg_match('#github\.com/([^/]+)/([^/?#]+)#i', $url, $hit) === 1) {
+        if (preg_match('~github\.com/([^/]+)/([^/?#]+)~i', $url, $hit) === 1) {
             $keys[] = $hit[1] . '/' . $hit[2];
         }
     }

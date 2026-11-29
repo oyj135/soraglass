@@ -23,7 +23,6 @@ function sg_admin_json_tools(): string
         'sgProjectList',
         'sgPoster',
         'sgFrontTyping',
-        'sgNavGroups',
     ], JSON_UNESCAPED_SLASHES);
 
     return <<<HTML
@@ -681,67 +680,45 @@ function themeConfig($form): void
         : '<span style="color:#d63638">✗ 缺少 dist 构建产物：请本地 npm run release 后上传 soraglass.zip（含 dist），勿只传源码目录</span>';
     echo '<p class="description">' . $sgBuildState . '</p>';
     /* ---------------- 身份与导航 ---------------- */
-    $form->addInput(new Text('sgAuthorName', null, '博主', _t('博主昵称'), _t('显示在首页个人卡片')));
-    $form->addInput(new Text('sgAuthorStatus', null, '', _t('作者状态气泡'), _t('显示在作者卡头像右下角，可带 emoji；留空不显示')));
-    $form->addInput(new Text('sgAvatarUrl', null, '', _t('头像地址'), _t('留空使用主题内置 SVG 头像')));
-    $form->addInput(new Text('sgAboutSignature', null, '', _t('关于页 · 短签名'), _t('显示在关于页标题下方，用一句话介绍自己；留空不显示。关于页自定义字段 aboutSignature 可单独覆盖。')));
-    $form->addInput(new Text('sgAboutStatus', null, '', _t('关于页 · 状态标签'), _t('逗号分隔，最多显示 4 个，例如：写代码, 调颜色, 记录日常；留空不显示。关于页自定义字段 aboutStatus 可单独覆盖。')));
-    $form->addInput(new Textarea('sgAboutDoing', null, '', _t('关于页 · 正在做'), _t('自我介绍区的「正在做」卡片内容，可写当前项目、学习方向或近期计划；留空不显示。关于页自定义字段 aboutDoing 可单独覆盖。')));
-    $form->addInput(new Textarea('sgAboutLikes', null, '', _t('关于页 · 喜欢的事'), _t('自我介绍区的「喜欢的事」卡片内容；留空不显示。关于页自定义字段 aboutLikes 可单独覆盖。')));
-    $form->addInput(new Textarea('sgAboutContact', null, '', _t('关于页 · 联系说明'), _t('自我介绍区的「联系方式」卡片说明；图标来自下方「社交链接 JSON」。留空时只显示社交图标。关于页自定义字段 aboutContact 可单独覆盖。')));
+    $form->addInput(new Text('sgAuthorName', null, '博主', _t('博主昵称'), _t('首页个人卡片昵称')));
+    $form->addInput(new Text('sgAuthorStatus', null, '', _t('作者状态气泡'), _t('头像右下角气泡，可带 emoji；留空不显示')));
+    $form->addInput(new Text('sgAvatarUrl', null, '', _t('头像地址'), _t('留空用内置 SVG 头像')));
+    $form->addInput(new Text('sgAboutSignature', null, '', _t('关于页 · 短签名'), _t('标题下一句话签名；留空不显示。可用自定义字段 aboutSignature 覆盖。')));
+    $form->addInput(new Text('sgAboutStatus', null, '', _t('关于页 · 状态标签'), _t('逗号分隔，最多 4 个，如：写代码, 调颜色；留空不显示。可用 aboutStatus 覆盖。')));
+    $form->addInput(new Textarea('sgAboutDoing', null, '', _t('关于页 · 正在做'), _t('「正在做」卡片内容；留空不显示。可用 aboutDoing 覆盖。')));
+    $form->addInput(new Textarea('sgAboutLikes', null, '', _t('关于页 · 喜欢的事'), _t('「喜欢的事」卡片内容；留空不显示。可用 aboutLikes 覆盖。')));
+    $form->addInput(new Textarea('sgAboutContact', null, '', _t('关于页 · 联系说明'), _t('「联系方式」卡片说明；留空只显示社交图标。可用 aboutContact 覆盖。')));
     $form->addInput(new Text('sgFavicon', null, '', _t('网站图标'), _t(
-        '浏览器标签页 / 收藏夹里那个小图标。<b>支持 https/http 外链</b>：'
-        . '<code>https://cdn.example.com/icon.png</code>（可直接用对象存储或 CDN 地址，带查询串也行）；'
-        . '也可以填 <code>usr/uploads/icon.png</code> 或主题内相对路径（如 <code>dist/favicon.svg</code>）。<br>'
-        . '留空则使用主题自带的 <code>dist/favicon.svg</code>（2026-11-25 第八十五轮重绘：玄墨方 + 纸白太极「岁候轮盘」，主题核心二色）。建议正方形、不小于 64×64，格式 PNG / SVG / ICO。'
+        '支持 https 外链或 <code>usr/uploads/…</code> 站内路径；留空用内置 <code>dist/favicon.svg</code>。建议正方形 ≥64×64，PNG / SVG / ICO。'
     )));
-    $form->addInput(new Text('sgNavTitle', null, '', _t('导航前缀'), _t('留空则使用站点名称')));
-    $form->addInput(new Textarea('sgNavGroups', null, '', _t('导航分组 · JSON（可选）'), _t(
-        '<b>显示位置</b>：顶栏分组导航（2026-11-22，参考 miraii.cn）。<b>推荐用 Typecho 原生父子页面</b>：'
-        . '后台「独立页面」编辑页选父级页面 —— 父页 = 顶栏组按钮（组名即父页标题），子页收进下拉面板，零配置。<br>'
-        . '本栏是<b>可选覆盖</b>（不想建父页、或想把无父子关系的页面强行归组时用）。<br>'
-        . '<b>格式</b>：<code>[{"name":"拾遗","icon":"🍃","pages":["archives","timeline","time"]},…]</code><br>'
-        . '<code>icon</code> 填 emoji（渲染成彩色图标块）或 iconfont symbol 名（如 <code>icon-yinle</code>），留空回落组内第一个页面自己的图标；'
-        . '<code>pages</code> 填页面 slug，顺序即面板内顺序。未列入的页面保持直链，超出顶栏宽度自动收进「更多」。<br>'
-        . '留空且无父子页面 → 完全回落现行单层导航。「首页」恒为独立直链。'
-    ) . sg_admin_json_tools()));
+    $form->addInput(new Text('sgNavTitle', null, '', _t('导航前缀'), _t('留空用站点名称')));
     $form->addInput(new Text('sgNavSuffix', null, 'の', _t('导航分隔符'), _t('例：の')));
     $form->addInput(new Text('sgNavAfter', null, '空璃', _t('导航后缀'), _t('例：空璃')));
-    $form->addInput(new Text('sgFrontTitle', null, '', _t('首屏大标题'), _t('2026-11-21 新增：填了就作为首页首屏大标题整段显示（例：<code>OJ\'s Tech Stack · 空璃</code>）；留空则沿用「导航前缀 + 后缀」的拼法。下方小字不受影响')));
+    $form->addInput(new Text('sgFrontTitle', null, '', _t('首屏大标题'), _t('首页首屏大标题整段显示；留空用「导航前缀 + 后缀」拼法。')));
     $form->addInput(new Textarea('sgFrontTyping', null, '', _t('首屏打字机 · JSON'), _t(
-        '<b>显示位置</b>：首页首屏副标题，逐字打出 → 整句停留 → 逐字删除 → 下一条。<br>'
-        . '<b>格式</b>：<code>{"lines":["把喜欢的文字留在夜里 🎐","第二句"],"loop":true,"speed":90,"hold":2200,"erase":40}</code><br>'
-        . '也可以只填一个字符串数组：<code>["第一句","第二句"]</code>。<br>'
-        . '<code>lines</code> 最多 6 条、每条 120 字，支持 emoji；<code>loop</code> 循环开关（默认开）；'
-        . '<code>speed</code> 每字毫秒 30–400；<code>hold</code> 整句停留毫秒 400–20000；<code>erase</code> 删除每字毫秒 10–300。<br>'
-        . '留空或 JSON 解析失败时回落到「站点副标题」，多行仍按条循环。'
+        '首屏副标题打字机。<code>{"lines":["第一句","第二句"],"loop":true,"speed":90,"hold":2200,"erase":40}</code>，也可只填字符串数组。'
+        . 'lines ≤6 条、每条 ≤120 字；speed 30–400、hold 400–20000、erase 10–300（毫秒）。留空回落站点副标题。'
     ) . sg_admin_json_tools()));
 
     /* 背景：日间组、夜间组与可暂停轮播（旧通用壁纸 sgBg 已移除）。
        2026-11-20：壁纸与内容之间的背景遮罩整层下线（用户要求内容直接叠在壁纸上），
        `sgBgVeil` 设置项移除，旧值留在库里不再读取。 */
     foreach (['sgBgLight' => '日间', 'sgBgDark' => '夜间'] as $sgBgKey => $sgBgMode) {
-        $form->addInput(new Textarea($sgBgKey, null, '', _t('背景壁纸 · ' . $sgBgMode . '（一行一张，可轮播）'), _t('分别设置' . $sgBgMode . '模式的全站壁纸；最多 4 张，一行一个图片地址（超出部分不生效）。留空使用主题内置渐变壁纸。') . sg_admin_upload_tools($sgBgKey)));
+        $form->addInput(new Textarea($sgBgKey, null, '', _t('背景壁纸 · ' . $sgBgMode . '（一行一张，可轮播）'), _t('一行一个图片地址，最多 4 张；留空用内置渐变壁纸。') . sg_admin_upload_tools($sgBgKey)));
     }
     /* 首屏独立图设置已移除（2026-11-17）：首页 100vh 首屏与正文壁纸共用同一张
        （壁纸组第一张），视觉连续、少一次请求；旧 sgFrontImg / sgFrontImgDark
        配置值留在库里不再读取。 */
-    $form->addInput(new Text('sgBgInterval', null, '9', _t('背景壁纸 · 轮播间隔（秒）'), _t('默认 9 秒，3–120 秒；0 停止轮播。单张图保持静止，标签页隐藏或系统要求减少动效时暂停。')));
+    $form->addInput(new Text('sgBgInterval', null, '9', _t('背景壁纸 · 轮播间隔（秒）'), _t('3–120 秒，默认 9；0 停止轮播。')));
     $form->addInput(new Text('sgWallQuality', null, '82', _t('壁纸上传 · WebP 质量'), _t(
-        '<b>作用范围</b>：本页所有「选择图片并上传」按钮。上传前在浏览器里转成 WebP 并压到该质量，'
-        . '长边超过 2560 会等比缩到 2560。<br>'
-        . '<b>怎么选</b>：50–95，默认 82。壁纸是全屏大图，低于 70 在暗部会出现色带；'
-        . '85 以上文件明显变大而肉眼几乎无差别。<br>'
-        . 'GIF 与小于 64KB 的图片原样上传；浏览器不支持 WebP 编码时自动回退原图。'
+        '上传按钮转 WebP 的质量，50–95，默认 82；长边超 2560 自动等比缩放。GIF 与小于 64KB 的图原样上传。'
     )));
     $blurOptions = ['none' => _t('不模糊'), 'soft' => _t('轻度模糊'), 'strong' => _t('重度模糊')];
     $form->addInput(new Select('sgBgBlur', $blurOptions, 'none', _t('背景模糊（只糊壁纸）'), _t(
-        '<b>显示位置</b>：同样作用于全站壁纸层，卡片与文字不受影响。<br>'
-        . '<b>怎么选</b>：照片类壁纸建议「轻度模糊」，避免细节抢正文；渐变壁纸不需要模糊。移动端会自动降低模糊强度。'
+        '只糊壁纸层，卡片与文字不受影响。照片壁纸建议轻度，渐变无需模糊。'
     )));
     $form->addInput(new Text('sgThemeColors', null, '#252229,#919795,#d5d2c6,#f9f2e0', _t('呼吸渐变色（壁纸之上的光晕）'), _t(
-        '<b>显示位置</b>：壁纸最上层缓慢流动的渐变光晕，全站生效。<br>'
-        . '英文逗号分隔的十六进制色值，至少两个。'
+        '壁纸上层流动光晕；英文逗号分隔十六进制色值，至少两个。'
     )));
     /* 季节粒子：一次只能选一种；2026-11-21 墨分五色整改后，流星与所有「+ 流星」组合
        已整体下线（effects.ts 的 Season 白名单为四种），旧值由 JS 静默忽略。
@@ -754,56 +731,43 @@ function themeConfig($form): void
         'leaf' => _t('落叶'),
     ];
     $form->addInput(new Select('sgSeason', $seasonOptions, 'none', _t('季节粒子'), _t(
-        '<b>配色</b>：粒子统一为东方美低饱和档（墨粉 / 宣纸白 / 灰青 / 枯叶赭），不再有流星与星空。<br>'
-        . '移动端与系统「减少动效」下自动关闭。'
+        '移动端与系统「减少动效」下自动关闭。'
     )));
     $effectOptions = ['on' => _t('开启'), 'off' => _t('关闭')];
     $form->addInput(new Radio('sgEffects', $effectOptions, 'on', _t('全局粒子特效'), _t('低配设备或移动端自动降级')));
     $form->addInput(new Radio('sgClickEffect', $effectOptions, 'on', _t('点击涟漪'), _t('点击页面时的粒子反馈')));
-    $form->addInput(new Radio('sgSplash', $effectOptions, 'on', _t('开屏动画'), _t('每个会话首次进入时约 0.6 秒的品牌遮罩，站内切页不再重放')));
+    $form->addInput(new Radio('sgSplash', $effectOptions, 'on', _t('开屏动画'), _t('每会话首次进入约 0.6 秒品牌遮罩，站内切页不重放。')));
 
     /* ---------------- 文章页与侧栏 ---------------- */
-    $form->addInput(new Radio('sgCalendarDetail', $effectOptions, 'on', _t('首页详细日期'), _t('显示大日期、农历、生肖与年内第几天。公历月历和春节倒计时始终保留。')));
-    $form->addInput(new Text('sgCalendarTimezone', null, 'Asia/Shanghai', _t('日历时区'), _t('公历、农历、春节与进度条共同使用的时区，例如 Asia/Shanghai；无效值回退上海时区。')));
-    $form->addInput(new Select('sgSidebarLocation', ['off' => _t('关闭欢迎卡'), 'site' => _t('站长城市'), 'visitor' => _t('访客 IP 归属地')], 'site', _t('首页欢迎信息'), _t('站长城市模式不查询访客位置；访客模式通过服务端定位，默认不显示 IP 地址。定位失败时显示通用欢迎，天气回退站长城市。')));
-    $form->addInput(new Text('sgSiteCity', null, '', _t('站长城市'), _t('用于欢迎、天气回退和距离基点。留空不输出虚构城市，例如填写自己的城市名称。可填到区县，如「杭州市西湖区」，坐标按该区县解析。填好后可点下面按钮用和风 GeoAPI 反查坐标与时区。') . sg_admin_geo_lookup()));
-    $form->addInput(new Text('sgSiteLatitude', null, '', _t('站长城市纬度'), _t('十进制度数，范围 -90 到 90；使用城市代表位置的 WGS84 坐标，不需要精确住址。留空时按「站长城市」用和风 GeoAPI 自动解析（需配好 API Host 与凭据）。')));
-    $form->addInput(new Text('sgSiteLongitude', null, '', _t('站长城市经度'), _t('十进制度数，范围 -180 到 180；与纬度共同填写，用于估算距离及日出日落。留空时同纬度一样自动解析。')));
-    $form->addInput(new Text('sgSiteTimezone', null, 'Asia/Shanghai', _t('站长城市时区'), _t('例如 Asia/Shanghai。日出日落按对应城市时区显示，独立于日历时区。清空后采用 GeoAPI 返回的时区。')));
-    $sgGeoDescription = '腾讯位置服务 WebService Key，仅用于访客模式，密钥留服务端。可在腾讯控制台限制到服务器出口 IP；代理部署须由 Nginx real_ip 还原 REMOTE_ADDR，主题不信任客户端转发头。';
+    $form->addInput(new Radio('sgCalendarDetail', $effectOptions, 'on', _t('首页详细日期'), _t('显示大日期、农历、生肖与年内第几天；月历与春节倒计时始终保留。')));
+    $form->addInput(new Text('sgCalendarTimezone', null, 'Asia/Shanghai', _t('日历时区'), _t('如 Asia/Shanghai；无效值回退上海。')));
+    $form->addInput(new Select('sgSidebarLocation', ['off' => _t('关闭欢迎卡'), 'site' => _t('站长城市'), 'visitor' => _t('访客 IP 归属地')], 'site', _t('首页欢迎信息'), _t('访客模式经服务端定位，默认不显示 IP；定位失败显示通用欢迎。')));
+    $form->addInput(new Text('sgSiteCity', null, '', _t('站长城市'), _t('用于欢迎、天气与距离基点，可填到区县如「杭州市西湖区」；留空不输出。可点按钮反查坐标与时区。') . sg_admin_geo_lookup()));
+    $form->addInput(new Text('sgSiteLatitude', null, '', _t('站长城市纬度'), _t('-90–90；留空按站长城市自动解析（需配好和风 Host 与凭据）。')));
+    $form->addInput(new Text('sgSiteLongitude', null, '', _t('站长城市经度'), _t('-180–180；与纬度同填，留空自动解析。')));
+    $form->addInput(new Text('sgSiteTimezone', null, 'Asia/Shanghai', _t('站长城市时区'), _t('如 Asia/Shanghai；清空采用 GeoAPI 返回时区。')));
+    $sgGeoDescription = '腾讯位置服务 WebService Key，仅访客模式用，密钥留服务端。';
     if (sg_opt('sgSidebarLocation', 'site') === 'visitor' && sg_sidebar_private_dir() === '') $sgGeoDescription .= ' 当前无法使用站点之外的私有临时缓存目录，访客定位将停用；请放行 PHP 临时目录写入，不使用公开 dist 目录。';
     $form->addInput(new Text('sgGeoKey', null, '', _t('访客定位密钥'), _t($sgGeoDescription)));
-    $form->addInput(new Radio('sgWeather', $effectOptions, 'off', _t('首页天气'), _t('开启后在日历底部显示城市天气、温度、湿度与更新时间；需填写下面的和风 Host 和密钥。未配置或失败时显示「天气暂不可用」。')));
-    $form->addInput(new Text('sgWeatherHost', null, '', _t('和风 API Host'), _t('和风控制台「设置 → API Host」里那串专属域名，形如 abc1234xyz.re.qweatherapi.com（可含 .re 等子段）；只填域名，不含 https:// 或路径，不要填 console.qweather.com。使用当前实时天气产品和 GeoAPI 城市查询。')));
-    $form->addInput(new Text('sgWeatherKey', null, '', _t('和风 API Key'), _t('可选。控制台「项目 → 凭据 → 添加凭据（API KEY）」生成，只显示一次，服务端用 X-QW-Api-Key 请求头认证。与下面的 JWT 四项目二选一：JWT 填齐时优先 JWT。和风将自 2027-01-01 起限制 API KEY 的每日请求量。')));
+    $form->addInput(new Radio('sgWeather', $effectOptions, 'off', _t('首页天气'), _t('日历底部显示天气；需配好和风 Host 与密钥，未配置或失败显示「天气暂不可用」。')));
+    $form->addInput(new Text('sgWeatherHost', null, '', _t('和风 API Host'), _t('和风控制台「设置 → API Host」的专属域名，如 abc1234xyz.re.qweatherapi.com；只填域名，不含 https:// 或路径。')));
+    $form->addInput(new Text('sgWeatherKey', null, '', _t('和风 API Key'), _t('控制台「项目 → 凭据」生成的 API KEY。与下方 JWT 四项目二选一，JWT 填齐优先。')));
     $sgJwtHint = sg_sidebar_jwt_supported()
         ? '当前服务器已支持 Ed25519 签名（sodium）。'
         : '当前 PHP 未启用 sodium 扩展，无法生成 Ed25519 签名；请在 PHP 扩展里启用 sodium（或升级到 PHP 8.4）后再用 JWT。';
-    $form->addInput(new Text('sgWeatherJwtKid', null, '', _t('和风 JWT 凭据 ID'), _t('控制台「项目 → 凭据」里 JWT 凭据的 ID，即 JWT header 的 kid。与下面三项填齐后自动改用 JWT，API KEY 可留空。')));
-    $form->addInput(new Text('sgWeatherDevId', null, '', _t('和风开发者 ID'), _t('控制台「设置」里的开发者 ID，Q 开头 10 位，即 JWT payload 的 iss。')));
-    $form->addInput(new Text('sgWeatherProjectId', null, '', _t('和风项目 ID'), _t('控制台「项目管理」里该凭据所属项目的 ID，即 JWT payload 的 sub（不是项目名称）。')));
-    $form->addInput(new Textarea('sgWeatherJwtKey', null, '', _t('和风 JWT 私钥'), _t('Ed25519 私钥全文，含 -----BEGIN PRIVATE KEY----- 与 -----END PRIVATE KEY-----；只存服务端，不下发浏览器。令牌由服务端每次签发（有效期 15 分钟，和风上限 24 小时）。' . $sgJwtHint)));
+    $form->addInput(new Text('sgWeatherJwtKid', null, '', _t('和风 JWT 凭据 ID'), _t('JWT 凭据 ID（header 的 kid）；与下三项填齐自动改用 JWT，API KEY 可留空。')));
+    $form->addInput(new Text('sgWeatherDevId', null, '', _t('和风开发者 ID'), _t('开发者 ID，Q 开头 10 位（payload 的 iss）。')));
+    $form->addInput(new Text('sgWeatherProjectId', null, '', _t('和风项目 ID'), _t('凭据所属项目 ID（payload 的 sub，非项目名称）。')));
+    $form->addInput(new Textarea('sgWeatherJwtKey', null, '', _t('和风 JWT 私钥'), _t('Ed25519 私钥全文，含 BEGIN/END PRIVATE KEY 行；只存服务端。' . $sgJwtHint)));
     /* ---------------- 首页三张卡 ---------------- */
     $form->addInput(new Text('sgDefaultCover', null, '', _t('默认文章封面'), _t(
-        '<b>显示位置</b>：文章封面兜底图 —— 首页封面轮播、文章列表卡、文章详情页顶部大图、知识档案卡片缩略图；'
-        . '首页宽幅卡切到「最新文章」模式时也用它。<br>'
-        . '<b>优先级</b>：文章自定义字段 <code>cover</code> &gt; 这里的地址 &gt; 内置 dist/img/cover-default.svg。<br>'
-        . '<b>建议</b>：填 16:9 左右的横图。'
+        '封面兜底图。优先级：文章 <code>cover</code> 字段 &gt; 本栏 &gt; 内置默认。建议 16:9 横图。'
     )));
     $posterModes = ['album' => _t('光影画廊（最新相册）'), 'post' => _t('最新文章'), 'custom' => _t('自定义')];
-    $form->addInput(new Select('sgPosterMode', $posterModes, 'album', _t('首页宽幅卡（右侧大海报）'), _t('决定首页右侧那张宽幅海报取什么内容；默认放「光影画廊」最新相册（照片按上传年月自动成册）。它的背景图就是相册 cover / 文章 cover / 下一项 JSON 里的 cover。')));
-    $form->addInput(new Textarea('sgPoster', null, '', _t('宽幅卡 JSON'), _t('<b>显示位置</b>：仅上面选「自定义」时生效，替换首页右上那张海报。<br>格式：<code>{"title":"…","desc":"…","cover":"…","url":"…","kicker":"PHOTO WALL"}</code><br>其中 <code>cover</code> 就是这张卡的背景图，支持 https 外链与 <code>usr/uploads/…</code> 相对路径。')));
+    $form->addInput(new Select('sgPosterMode', $posterModes, 'album', _t('首页宽幅卡（右侧大海报）'), _t('首页右侧宽幅海报的内容源；背景图取相册 / 文章 cover 或下方 JSON 的 cover。')));
+    $form->addInput(new Textarea('sgPoster', null, '', _t('宽幅卡 JSON'), _t('仅「自定义」模式生效。<code>{"title":"…","desc":"…","cover":"…","url":"…","kicker":"PHOTO WALL"}</code>，cover 支持外链与站内路径。')));
     $form->addInput(new Textarea('sgBriefingBg', null, '', _t('AI 日报 · 背景图（一行一个，可轮播）'), _t(
-        '<b>显示位置</b>：首页最下方「AI 日报」卡片顶部的横幅背景，展开目录后仍是这张。<br>'
-        . '<b>多张轮播</b>：一行贴一个图片地址。两张及以上自动循环播放 —— 每 7 秒一张，'
-        . '0.9 秒交叉淡入 + 缓慢推镜；只填一行就是一张静态图，行为和以前一致。最多 12 张。<br>'
-        . '<b>与主题切换</b>：日间/夜间模式共用这一组图；切换主题时轮播进度保持不变，'
-        . '不会跳回第 1 张，本张的停留时间重新计 7 秒。<br>'
-        . '<b>与模型封面的关系</b>：填了就以这里为准；留空则依次取每期选刊的封面，'
-        . '点「‹ 2/3 ›」翻期时背景跟着换，并暂停自动轮播 12 秒。<br>'
-        . '<b>怎么填</b>：直接贴图片地址 —— <code>https://…</code> 外链、<code>/</code> 开头的站内绝对路径，'
-        . '或 <code>usr/uploads/2026/11/bg.jpg</code> 这种相对路径。<br>'
-        . '<b>建议</b>：1200×700 左右的横图，深色构图更耐看（横幅上压着白色标题）。'
+        'AI 日报卡顶部横幅，一行一个图片地址，最多 12 张，两张以上每 7 秒轮播。留空用每期选刊封面。建议 1200×700 深色横图。'
     )));
 
     /* ---------------- AI 日报 ---------------- */
@@ -812,85 +776,61 @@ function themeConfig($form): void
         $aiProviders[$sgAiKey] = _t($sgAiRow['label']);
     }
     $form->addInput(new Select('sgAiProvider', $aiProviders, 'openai', _t('AI 日报 · 服务商'), _t(
-        '选一个预设即可：<b>接口地址与模型名留空就用该服务商的默认值</b>，要换模型/中转站时在下面两栏覆盖。<br>'
-        . 'OpenAI / DeepSeek / 智谱 / Kimi / 通义 / 豆包 / MiniMax 走同一套 <code>chat/completions</code> 协议；'
-        . 'Claude 与 Gemini 由主题自动切换成各自的请求格式。<br>'
-        . '<b>留空 Key 即关闭 AI 日报</b>；默认由模型每天自动生成 3–5 个主题。'
+        '接口地址与模型留空即用该服务商默认值，可在下面两栏覆盖。<b>留空 Key 即关闭 AI 日报。</b>'
     )));
-    $form->addInput(new Select('sgAiTopicMode', ['auto' => _t('AI 每日自动生成 3–5 个主题'), 'manual' => _t('使用手填主题')], 'auto', _t('AI 日报 · 主题来源'), _t('自动模式每天批量生成一次主题与选刊，首页读取缓存；失败保留最近成功结果。可用宝塔计划任务每日调用主题 ai-daily.php，无访问时也生成。')));
-    $form->addInput(new Textarea('sgAiTopics', null, '', _t('AI 日报 · 主题 / 兴趣参考（一行一个）'), _t('自动模式可留空，也可填写兴趣供模型参考；手动模式每行一个主题，最多 6 个。首页箭头切换同一天的主题，“往期查看”按真实日期分组。')));
+    $form->addInput(new Select('sgAiTopicMode', ['auto' => _t('AI 每日自动生成 3–5 个主题'), 'manual' => _t('使用手填主题')], 'auto', _t('AI 日报 · 主题来源'), _t('自动模式每日生成一次并缓存；可用宝塔计划任务调用 ai-daily.php。')));
+    $form->addInput(new Textarea('sgAiTopics', null, '', _t('AI 日报 · 主题 / 兴趣参考（一行一个）'), _t('自动模式可填兴趣供参考；手动模式每行一个主题，最多 6 个。')));
     $form->addInput(new Text('sgAiEndpoint', null, '', _t('AI 日报 · 接口地址'), _t(
-        '留空即用所选服务商的默认地址。<br>'
-        . '要覆盖时填完整路径，例如 <code>https://api.deepseek.com/v1/chat/completions</code>；'
-        . 'Gemini 的地址里可以写 <code>{model}</code> 占位，主题会替换成模型名。<br>'
-        . 'OpenAI 兼容接口会带 <code>messages</code> 与 <code>response_format={"type":"json_object"}</code>，'
-        . '接口不支持后者时模型返回可能带代码块，主题会自动剥掉。'
+        '留空用服务商默认地址。覆盖时填完整路径，如 <code>https://api.deepseek.com/v1/chat/completions</code>；Gemini 可用 <code>{model}</code> 占位。'
     )));
-    $form->addInput(new Text('sgAiKey', null, '', _t('AI 日报 · API Key'), _t('只存在 options 表、只在服务端请求头里用，不会出现在页面里。留空则关闭 AI 日报')));
-    $form->addInput(new Text('sgAiModel', null, '', _t('AI 日报 · 模型'), _t('留空用服务商默认模型。要指定就填该服务商的模型名，例如 <code>gpt-4o-mini</code>、<code>deepseek-chat</code>、<code>glm-4-flash</code>、<code>claude-3-5-sonnet-latest</code>、<code>gemini-1.5-flash</code>')));
-    $form->addInput(new Text('sgAiCount', null, '6', _t('AI 日报 · 每日条数'), _t('模型最多挑几条，1–12，默认 6')));
+    $form->addInput(new Text('sgAiKey', null, '', _t('AI 日报 · API Key'), _t('只存服务端，不下发页面。留空关闭 AI 日报。')));
+    $form->addInput(new Text('sgAiModel', null, '', _t('AI 日报 · 模型'), _t('留空用默认模型，如 <code>deepseek-chat</code>、<code>glm-4-flash</code>。')));
+    $form->addInput(new Text('sgAiCount', null, '6', _t('AI 日报 · 每日条数'), _t('1–12，默认 6。')));
     $form->addInput(new Textarea('sgAiFeedsAi', null, '', _t('AI 日报 · 模型与应用源（RSS）'), _t(
-        '这一栏喂给日报的<b>「模型与应用」</b>栏目，一行一个 RSS / Atom 地址。<br>'
-        . '例：<code>https://www.ruanyifeng.com/blog/atom.xml</code>、<code>https://hnrss.org/frontpage</code>。<br>'
-        . '标题与链接都回原文，模型只写摘要与理由，不会编造。'
+        '「模型与应用」栏目 RSS，一行一个，如 <code>https://hnrss.org/frontpage</code>。'
     )));
     $form->addInput(new Textarea('sgAiFeedsPaper', null, '', _t('AI 日报 · 研究与探索源（RSS）'), _t(
-        '这一栏喂给<b>「研究与探索」</b>栏目（论文、评测、研究进展），一行一个地址。<br>'
-        . '例：<code>https://export.arxiv.org/rss/cs.AI</code>、<code>https://blog.google/technology/ai/rss/</code>。<br>'
-        . '两组都留空就没有候选，首页这一块不会输出；只配一组时另一栏自动隐藏。<br>'
-        . '<b>缓存</b>：每个主题一天一份；首页先显示最近成功的缓存，凌晨由 PHP-FPM 在页面响应后逐个更新主题，外部源失败不会阻塞页面。'
+        '「研究与探索」栏目 RSS，一行一个，如 <code>https://export.arxiv.org/rss/cs.AI</code>。两组都留空则该块不输出。'
     )));
-    $form->addInput(new Textarea('sgDanmaku', null, '', _t('背景弹幕'), _t('每行一条，留空使用 dist/data/danmaku.json')));
+    /* 第一百二十三轮：AI 助手复用上面这套 Key / 接口 / 模型，不另开凭据栏。 */
+    $form->addInput(new Select('sgAiChat', ['on' => _t('开启'), 'off' => _t('关闭')], 'on', _t('AI 助手'), _t(
+        '右侧悬浮按钮里的站内问答面板，<b>与日报共用同一套 Key / 接口 / 模型</b>，不额外填写。关闭后入口整体不渲染。'
+    )));
+    $form->addInput(new Text('sgAiChatDaily', null, '80', _t('AI 助手 · 每日上限'), _t(
+        '全站每天最多问答次数，1–100。免费接口一天 100 次时建议留 80，给日报留 20 次。超出后访客会看到「今日额度已用完」。'
+    )));
+    $form->addInput(new Textarea('sgDanmaku', null, '', _t('背景弹幕'), _t('每行一条；留空用内置弹幕。')));
 
     $form->addInput(new Textarea('sgSocial', null, '', _t('社交链接 JSON'), _t('格式：[{"name":"GitHub","url":"...","icon":"github"}]') . sg_admin_json_tools()));
     /* 友链 JSON（兜底）与导航书签盒 · JSON（兜底）已于第一百零六轮移除：
        两个页面都支持正文直接粘 JSON，后台设置不再参与取数（连读取逻辑一起删）。 */
     $form->addInput(new Textarea('sgProjects', null, '', _t('项目 JSON（兜底）'), _t(
-        '<b>优先级</b>：项目页面的<b>正文直接粘 JSON</b>（以 <code>[</code> 开头的数组）优先于本栏；本栏仍优先于 GitHub 与主题示例。<br>'
-        . '<b>格式</b>：数组 JSON，一项一个项目：<code>[{"name":"soraglass","description":"Typecho 主题","githubUrl":"https://github.com/oyj135/soraglass","cover":"","tags":["Typecho"]}]</code>。<br>'
-        . '留空时先试下面的 GitHub 账号自动列仓库，再回落主题示例；<b>本栏与 GitHub 都有时以本栏为准</b>（想完全交给 GitHub 就清空本栏）。'
+        '优先级：项目页正文粘 JSON &gt; 本栏 &gt; GitHub &gt; 示例。格式：<code>[{"name":"soraglass","description":"…","githubUrl":"…","cover":"","tags":["Typecho"]}]</code>。'
     ) . sg_admin_json_tools()));
     $form->addInput(new Textarea('sgProjectList', null, '', _t('项目清单 · JSON'), _t(
-        '2026-11-21 起「仓库清单 + 项目封面 + 简介覆盖」合并为一栏：<b>数组 JSON，一项一个仓库</b>，顺序即展示顺序。<br>'
-        . '<code>[{"name":"soraglass","cover":"https://bucket.cos.ap-guangzhou.myqcloud.com/cover.webp?x=1","note":"Typecho 主题"},{"name":"oyj135/AiForge","cover":"usr/uploads/cover.webp"}]</code><br>'
-        . '<code>name</code> 写仓库名或 <code>owner/repo</code>（省略归属账号时用下面的 GitHub 账号）；'
-        . '<code>cover</code> 封面图支持 <b>http:// / https:// 完整外链（如腾讯云 COS，含签名查询串也可）</b>、<code>usr/uploads/…</code> 与主题内相对路径，留空退化为语言色渐变 + 首字母水印；'
-        . '<code>note</code> 覆盖仓库简介。<br>'
-        . '留空这项时自动沿用旧的「仓库清单 + 项目封面」配置，迁移不会丢数据；'
-        . '「项目 JSON」里单个项目的 <code>cover</code> 优先级仍最高。<br>'
-        . '也可以用下面的按钮拉取账号仓库勾选写入。'
+        '数组 JSON，一项一仓库，顺序即展示：<code>[{"name":"soraglass","cover":"https://…/cover.webp","note":"Typecho 主题"}]</code>。'
+        . '<code>name</code> 填仓库名或 <code>owner/repo</code>；<code>cover</code> 支持外链与站内路径，留空用语言色渐变；<code>note</code> 覆盖简介。可用按钮拉取仓库勾选。'
     ) . sg_admin_json_tools() . sg_admin_github_picker('sgProjectList', 'oyj135')));
     /* 导航书签盒 · JSON（兜底）已于第一百零六轮移除：书签盒页正文直接粘 JSON，后台设置不再参与取数。 */
     $form->addInput(new Radio('sgZi', ['on' => _t('开启（默认）'), 'off' => _t('关闭')], 'on', _t('字海 · 今日一字挂件'), _t(
-        '<b>显示位置</b>：首页右栏「今日一字」挂件与文章页 <code>?hl=字</code> 回链高亮。<br>'
-        . '字海独立页已退役（2026-11-24 岁轮回归），本开关只控制挂件与回链；'
-        . '字表按内容指纹自动失效（发文/改文后首个访问自动重建），无需手动干预。'
+        '首页右栏「今日一字」挂件与文章页 <code>?hl=字</code> 回链高亮。'
     )));
     $form->addInput(new Radio('sgGongRing', ['gong' => _t('显示（默认）'), 'off' => _t('关闭')], 'gong', _t('岁候 · 宫内环'), _t(
-        '<b>显示位置</b>：「岁候」页轮盘内侧那一圈黄道十二宫。<br>'
-        . '关闭后内环不渲染，宫名只在对照表与首页挂件出现，节气环、展陈与对照表不受影响。<br>'
-        . '640px 以下轮盘换为拖盘，宫改由 12 格小条表示，仍然可见。'
+        '「岁候」页轮盘内侧黄道十二宫环；关闭后内环不渲染，对照表与挂件不受影响。'
     )));
-    $form->addInput(new Text('sgGithubUser', null, 'oyj135', _t('GitHub 账号'), _t('「项目」页从这里列仓库。填用户名即可，例如 <code>oyj135</code>；留空则不启用 GitHub 数据源')));    $form->addInput(new Text('sgGithubLimit', null, '12', _t('仓库上限（个）'), _t('只在「项目清单」留空（自动模式）时生效，默认 12；想全量显示填 0。手填的清单不受此限')));
+    $form->addInput(new Text('sgGithubUser', null, 'oyj135', _t('GitHub 账号'), _t('项目页列仓库的账号，如 <code>oyj135</code>；留空不启用 GitHub 源。')));
+    $form->addInput(new Text('sgGithubLimit', null, '12', _t('仓库上限（个）'), _t('仅自动模式生效，默认 12；0 为全量。手填清单不受限。')));
     $form->addInput(new Textarea('sgTimeMilestones', null, '', _t('时光机 · 站史里程碑'), _t(
-        '<b>显示位置</b>：「时光机」页顶部的大事时间线。<br>'
-        . '<b>格式</b>：每行一条「日期|标题|说明」，竖线分隔，说明可省略。<br>'
-        . '留空时显示内置三条：2023-11-02 WordPress 建站（主题 Astra）、2025-12-18 迁移 Typecho（Butterfly 移植版）、2026-11-06 决定开发自己的主题 Soraglass。'
+        '每行「日期|标题|说明」，说明可省；留空用内置三条。'
     )));
     $form->addInput(new Textarea('sgTimeModels', null, '', _t('时光机 · 使用过的模型与占比'), _t(
-        '<b>显示位置</b>：「时光机」页顶部「使用过的模型」面板。<br>'
-        . '<b>格式</b>：每行一条「模型名|占比」，占比为 0–100 的数字（可带 %），按占比从高到低显示；名称里不要带竖线。<br>'
-        . '留空时整个面板不输出。'
+        '每行「模型名|占比」，占比 0–100 可带 %；留空不输出该面板。'
     )));
     $form->addInput(new Text('sgPlaylist', null, '', _t('Meting 歌单接口地址'), _t(
-        '填写一条完整的 Meting 接口地址，例如本主题默认可用的 '
-        . '<code>https://api.injahow.cn/meting/?server=netease&amp;type=playlist&amp;id=13257994678</code>'
-        . '（或换成你自己的网易云歌单 ID），'
-        . '歌曲、封面和歌词由接口提供；留空不展示歌单。<br>'
-        . '保存新地址后使用新接口。相同地址缓存 1 小时；管理员需要重新拉取时，在音乐页地址后加 <code>?sg-refresh=1</code>。'
+        '完整 Meting 接口地址，如 <code>https://api.injahow.cn/meting/?server=netease&amp;type=playlist&amp;id=13257994678</code>；留空不展示。管理员加 <code>?sg-refresh=1</code> 强刷缓存。'
     )));
-    $form->addInput(new Text('sgPlaylistLimit', null, '50', _t('歌单上限（条）'), _t('最多展示的曲目数量，默认 50；填 0 不限制。较大的歌单会增加页面加载时间。')));
-    $form->addInput(new Text('sgIcp', null, '', _t('备案号'), _t('显示位置：页脚第一行「系统已稳定运行」的右侧。填阿里云备案下来的完整号（例：湘ICP备2023030699号）；留空则整段不输出，不留空位')));
-    $form->addInput(new Text('sgUptimeSince', null, '', _t('建站日期'), _t('显示位置：页脚第一行「系统已稳定运行：N 天 N 小时」。格式 2024-01-01（也可写 2024/01/01）。不满一年显示天数，满一年显示「1 年 12 天 12 小时」；留空则自动取最早一篇已发布文章的时间')));
-    $form->addInput(new Text('sgPageSize', null, '200', _t('每页条数上限'), _t('列表一次取数上限，默认 200；填 0 则沿用「设置 → 阅读」的每页文章数目。模板不输出分页条')));
+    $form->addInput(new Text('sgPlaylistLimit', null, '50', _t('歌单上限（条）'), _t('默认 50；0 不限。')));
+    $form->addInput(new Text('sgIcp', null, '', _t('备案号'), _t('页脚备案号，如 湘ICP备2023030699号；留空不输出。')));
+    $form->addInput(new Text('sgUptimeSince', null, '', _t('建站日期'), _t('格式 2024-01-01；留空取最早已发布文章时间。')));
+    $form->addInput(new Text('sgPageSize', null, '200', _t('每页条数上限'), _t('默认 200；0 沿用「设置 → 阅读」每页数。')));
 }

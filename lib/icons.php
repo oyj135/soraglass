@@ -40,6 +40,7 @@ function sg_icon(string $name, string $class = ''): string
         'bilibili'    => '<rect x="2" y="6" width="20" height="14" rx="4"/><path d="M7 6 5 3M17 6l2-3"/><path d="M9 11v4M15 11v4"/>',
         'twitter'     => '<path d="M4 4l7.5 9.5L4.5 20h2.3l5.8-6.3L17.5 20H20l-7.8-10L19.4 4h-2.3l-5.3 5.8L7.3 4z"/>',
         'close'       => '<path d="M6 6l12 12M18 6 6 18"/>',
+        'search'      => '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
         /* 页脚心跳（2026-11-19 第二十二轮 A4，对齐源站 #heartbeat）：实心心形 */
         'heart'       => '<path d="M12 20.6C7.2 17 3.5 13.6 3.5 9.7 3.5 7 5.5 5 8 5c1.6 0 3.1.8 4 2.1C13 5.8 14.5 5 16 5c2.5 0 4.5 2 4.5 4.7 0 3.9-3.7 7.3-8.5 10.9z" fill="currentColor" stroke="none"/>',
         'map-pin'     => '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>',
@@ -65,6 +66,8 @@ function sg_icon(string $name, string $class = ''): string
         'share'       => '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/>',
         'copy'        => '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
         'book-open'   => '<path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/>',
+        /* 助手入口（第一百二十三轮）：三枚四角星，线性描边与其余功能图标同套 */
+        'sparkles'    => '<path d="M12 3.4 13.7 8 18.3 9.7 13.7 11.4 12 16 10.3 11.4 5.7 9.7 10.3 8z"/><path d="M18.6 15.2 19.4 17.4 21.6 18.2 19.4 19 18.6 21.2 17.8 19 15.6 18.2 17.8 17.4z"/><path d="M5.4 3 5.9 4.5 7.4 5 5.9 5.5 5.4 7 4.9 5.5 3.4 5 4.9 4.5z"/>',
         'user'        => '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
         /* 导航条目图标（2026-11-17，对齐 Fomalhaut 菜单带图标的形态） */
         'home'        => '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',

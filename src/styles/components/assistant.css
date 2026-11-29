@@ -1,0 +1,330 @@
+/* AI 助手（2026-11-29 第一百二十三轮）：右侧停靠的问答卡片 + 竖排入口按钮。
+   骨架与 .sg-search 同源（全屏 scrim dialog + 实色纸面板），差异在落位：
+   搜索是居中置顶的一次性检索，助手是右下角常驻对话，所以靠右下、限高、可滚动。
+   夜间毛玻璃沿用抽屉/搜索的同配方（墨底 .78 + blur 18），不另立透明度档。 */
+
+/* ---------- 入口：右侧竖排按钮组里的一枚 ---------- */
+.sg-rightside-ai {
+  position: relative;
+}
+.sg-rightside-ai::after {
+  content: "";
+  position: absolute;
+  top: .42rem;
+  right: .42rem;
+  width: .3rem;
+  height: .3rem;
+  border-radius: 50%;
+  background: var(--sg-accent-ink);
+  opacity: .75;
+  transition: opacity var(--sg-dur-fast) var(--sg-ease);
+}
+.sg-rightside-ai:hover::after { opacity: 0; }
+html.dark .sg-rightside-ai::after { background: var(--sg-accent-soft); }
+
+/* ---------- 弹层 ---------- */
+.sg-assistant {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.sg-assistant:not([open]) { display: none; }
+.sg-assistant[open] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 1rem calc(1.25rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) 1rem;
+  background: rgba(2, 6, 23, .38);
+  animation: sg-assistant-fade .2s var(--sg-ease);
+}
+.sg-assistant::backdrop { background: transparent; }
+/* 打开动画只做一次性淡入：流式追加内容时不做位移，避免整块面板抖动 */
+@keyframes sg-assistant-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sg-assistant-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sg-assistant[open] { animation: none; }
+  .sg-assistant-panel { animation: none; }
+}
+
+.sg-assistant-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(25rem, 100%);
+  height: min(32rem, calc(100vh - 5rem));
+  overflow: hidden;
+  background: var(--sg-card-strong);
+  border: 1px solid var(--sg-border-strong);
+  border-radius: var(--sg-radius-outer);
+  box-shadow: var(--sg-shadow-strong);
+  animation: sg-assistant-rise .24s var(--sg-ease);
+}
+html.dark .sg-assistant-panel {
+  background: rgba(40, 37, 45, .78);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-color: rgba(255, 255, 255, .16);
+}
+
+/* ---------- 头部 ---------- */
+.sg-assistant-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: .4rem;
+  padding: .7rem .85rem;
+  border-bottom: 1px solid var(--sg-border);
+}
+.sg-assistant-mark {
+  display: inline-flex;
+  align-items: center;
+  color: var(--sg-accent-ink);
+}
+.sg-assistant-mark svg { width: 1rem; height: 1rem; }
+.sg-assistant-title {
+  font-family: var(--font-serif);
+  font-size: .9rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--sg-text);
+}
+.sg-assistant-left {
+  margin-left: auto;
+  font-size: .72rem;
+  color: var(--sg-muted);
+  white-space: nowrap;
+}
+.sg-assistant-left.is-empty { color: var(--sg-warm-fill); }
+.sg-assistant-clear,
+.sg-assistant-close {
+  flex: none;
+  padding: .12rem .38rem;
+  border: 0;
+  border-radius: .3rem;
+  background: transparent;
+  font-size: .72rem;
+  color: var(--sg-muted);
+  transition: color var(--sg-dur-fast) var(--sg-ease), background var(--sg-dur-fast) var(--sg-ease);
+}
+.sg-assistant-clear:is(:hover, :focus-visible),
+.sg-assistant-close:is(:hover, :focus-visible) {
+  color: var(--sg-text);
+  background: var(--sg-chip);
+}
+.sg-assistant-close { margin-left: .1rem; }
+
+/* ---------- 对话流 ---------- */
+.sg-assistant-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: .7rem;
+  min-height: 0;
+  padding: .85rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.sg-ai-msg { display: flex; }
+.sg-ai-msg.is-user { justify-content: flex-end; }
+.sg-ai-msg.is-bot { justify-content: flex-start; }
+
+.sg-ai-bubble {
+  max-width: 86%;
+  padding: .55rem .75rem;
+  border-radius: .9rem;
+  font-size: .85rem;
+  line-height: 1.75;
+  color: var(--sg-text);
+  word-break: break-word;
+}
+.sg-ai-msg.is-user .sg-ai-bubble {
+  background: var(--sg-warm-fill);
+  color: #fff;
+  border-bottom-right-radius: .3rem;
+}
+.sg-ai-msg.is-bot .sg-ai-bubble {
+  background: var(--sg-chip);
+  border-bottom-left-radius: .3rem;
+}
+html.dark .sg-ai-msg.is-bot .sg-ai-bubble { background: rgba(255, 255, 255, .07); }
+.sg-ai-msg.is-bot.is-failed .sg-ai-bubble { background: transparent; border: 1px dashed var(--sg-border); }
+
+.sg-ai-text { white-space: pre-wrap; }
+.sg-ai-text:empty { display: none; }
+.sg-ai-text.is-streaming::after {
+  content: "";
+  display: inline-block;
+  width: .4rem;
+  height: .9em;
+  margin-left: .18rem;
+  vertical-align: -.12em;
+  background: var(--sg-accent-ink);
+  opacity: .8;
+  animation: sg-ai-caret 1s steps(2, start) infinite;
+}
+html.dark .sg-ai-text.is-streaming::after { background: var(--sg-accent-soft); }
+@keyframes sg-ai-caret { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .sg-ai-text.is-streaming::after { animation: none; } }
+
+/* 轻量 Markdown 的排版：段落之间留一行，列表缩进，代码块横向可滚。
+   Tailwind preflight 会把 ul/ol 的 list-style 清成 none，这里必须显式还原，
+   否则模型给的分点只剩缩进、没有圆点（第一版踩过）。 */
+.sg-ai-text :is(p, ul, ol, pre, h4) { margin: 0; }
+.sg-ai-text :is(p, ul, ol, pre, h4) + :is(p, ul, ol, pre, h4) { margin-top: .45rem; }
+.sg-ai-text ul { list-style: disc outside; padding-left: 1.1rem; }
+.sg-ai-text ol { list-style: decimal outside; padding-left: 1.35rem; }
+.sg-ai-text li { padding-left: .1rem; }
+.sg-ai-text li::marker { color: var(--sg-muted); }
+.sg-ai-text li + li { margin-top: .15rem; }
+.sg-ai-text h4 {
+  font-family: var(--font-serif);
+  font-size: .85rem;
+  font-weight: 700;
+}
+.sg-ai-text code {
+  padding: .05rem .3rem;
+  border-radius: .25rem;
+  background: rgba(37, 34, 41, .08);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .8em;
+}
+html.dark .sg-ai-text code { background: rgba(255, 255, 255, .1); }
+.sg-ai-text pre {
+  padding: .55rem .65rem;
+  overflow-x: auto;
+  border-radius: .5rem;
+  background: rgba(37, 34, 41, .08);
+}
+.sg-ai-text pre code { padding: 0; background: none; font-size: .78rem; }
+html.dark .sg-ai-text pre { background: rgba(255, 255, 255, .08); }
+
+/* 欢迎语与引用 */
+.sg-ai-welcome-head {
+  margin: 0 0 .25rem;
+  font-family: var(--font-serif);
+  font-weight: 700;
+}
+.sg-ai-msg.is-welcome .sg-ai-bubble p { margin: 0; }
+.sg-ai-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin-top: .5rem;
+}
+.sg-ai-ref {
+  max-width: min(100%, 13rem);
+  padding: .05rem .45rem;
+  overflow: hidden;
+  border: 1px solid var(--sg-border);
+  border-radius: 999px;
+  font-size: .72rem;
+  color: var(--sg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--sg-dur-fast) var(--sg-ease), border-color var(--sg-dur-fast) var(--sg-ease);
+}
+.sg-ai-ref:is(:hover, :focus-visible) {
+  color: var(--sg-accent-ink);
+  border-color: currentColor;
+}
+.sg-ai-fail { margin: 0; font-size: .8rem; color: var(--sg-muted); }
+
+/* ---------- 状态行 / 输入区 ---------- */
+.sg-assistant-status {
+  flex: none;
+  margin: 0;
+  padding: 0 .85rem;
+  font-size: .72rem;
+  color: var(--sg-muted);
+}
+.sg-assistant-status:not([hidden]) { padding-bottom: .5rem; }
+.sg-assistant-status.is-error { color: var(--sg-warm-fill); }
+
+.sg-assistant-form {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: .45rem;
+  padding: .7rem .85rem .4rem;
+  border-top: 1px solid var(--sg-border);
+}
+.sg-assistant-input {
+  flex: 1;
+  min-height: 2.3rem;
+  max-height: 8.25rem;
+  padding: .5rem .6rem;
+  border: 1px solid var(--sg-border);
+  border-radius: var(--sg-radius-inner);
+  background: transparent;
+  font-family: inherit;
+  font-size: .84rem;
+  line-height: 1.6;
+  color: var(--sg-text);
+  resize: none;
+  overflow-y: auto;
+}
+.sg-assistant-input::placeholder { color: var(--sg-muted); opacity: .85; }
+.sg-assistant-input:focus-visible {
+  outline: none;
+  border-color: var(--sg-accent-ink);
+}
+
+.sg-assistant-send,
+.sg-assistant-stop {
+  flex: none;
+  height: 2.3rem;
+  padding: 0 .8rem;
+  border: 1px solid var(--sg-border-strong);
+  border-radius: var(--sg-radius-inner);
+  background: var(--sg-accent-ink);
+  font-size: .78rem;
+  font-weight: 700;
+  color: #fff;
+  transition: opacity var(--sg-dur-fast) var(--sg-ease), background var(--sg-dur-fast) var(--sg-ease);
+}
+.sg-assistant-send:is(:hover, :focus-visible) { background: var(--sg-text); }
+.sg-assistant-send:disabled { opacity: .45; cursor: not-allowed; }
+/* 夜间 --sg-accent-ink 提亮成雾青（#a8aeb2），白字会掉到 1.9:1，
+   所以暗色下按钮反过来用深墨字 —— 与主题「同一色分前景/填充两档」一致。 */
+html.dark .sg-assistant-send { color: #1d1a21; }
+html.dark .sg-assistant-send:is(:hover, :focus-visible) {
+  background: var(--sg-accent-ink);
+  opacity: .85;
+}
+.sg-assistant-stop {
+  background: transparent;
+  color: var(--sg-muted);
+  border-color: var(--sg-border);
+}
+.sg-assistant-stop:is(:hover, :focus-visible) { color: var(--sg-text); }
+
+.sg-assistant-tip {
+  flex: none;
+  margin: 0;
+  padding: 0 .85rem .6rem;
+  font-size: .68rem;
+  color: var(--sg-muted);
+  opacity: .8;
+}
+
+/* ---------- 移动端：贴底整宽 ---------- */
+@media (max-width: 640px) {
+  .sg-assistant[open] { padding: 0; align-items: flex-end; }
+  .sg-assistant-panel {
+    width: 100%;
+    height: 84vh;
+    max-height: 84vh;
+    border-radius: var(--sg-radius-outer) var(--sg-radius-outer) 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .sg-ai-bubble { max-width: 92%; }
+}

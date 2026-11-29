@@ -1,7 +1,8 @@
 /**
  * 组件层汇总入口（2026-11-19 P0 拆分）。
  *
- * 原单文件 5299 行按功能分区拆为 components/ 下 9 个子文件，此处按**原顺序**
+ * 原单文件 5299 行按功能分区拆为 components/ 下的子文件（2026-11-29 起 11 个），
+ * 此处按**原顺序**
  * @import，保证构建后 CSS 层叠顺序与拆分前逐字节一致（构建产物 sha256 校验）。
  * 子文件的切分点、分区归属见 docs/IMPLEMENTATION.md「样式文件结构」。
  *
@@ -20,3 +21,5 @@
 @import "./components/pages.css";
 @import "./components/nav-box.css";
 @import "./components/interactions.css";
+@import "./components/search.css";
+@import "./components/assistant.css";

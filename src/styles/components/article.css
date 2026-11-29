@@ -759,7 +759,20 @@ html.dark .sg-project-lang i { filter: brightness(1.55) saturate(1.15); }
 
 .sg-project-meta { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
-.sg-project-src {
+/* 脚部链接组（2026-11-29 第八十轮：「网站」+「源码」并列）。
+   整卡主链接是 z-index:3 的全尺寸遮罩，脚部这两枚必须各自提一层，
+   否则点上去命中的仍是遮罩、永远走仓库页。 */
+.sg-project-acts {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: .75rem;
+}
+
+.sg-project-src,
+.sg-project-site {
+  position: relative;
+  z-index: 4;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -771,14 +784,20 @@ html.dark .sg-project-lang i { filter: brightness(1.55) saturate(1.15); }
   color: var(--sg-indigo-deep);
   transition: color var(--sg-dur-fast) var(--sg-ease);
 }
-html.dark .sg-project-src { color: var(--sg-indigo-soft); }
+html.dark .sg-project-src,
+html.dark .sg-project-site { color: var(--sg-indigo-soft); }
 
-.sg-project-src svg {
+/* 两枚同色、同字号：靠文字与图标（↗ / ›）分辨去向，不再叠第三种强调色
+   —— 印朱是全站稀缺档（≤3 处），不该花在这里。 */
+
+.sg-project-src svg,
+.sg-project-site svg {
   width: .85rem;
   height: .85rem;
   transition: transform var(--sg-dur-fast) var(--sg-ease);
 }
 .sg-project:hover .sg-project-src svg { transform: translateX(3px); }
+.sg-project:hover .sg-project-site svg { transform: translate(2px, -2px); }
 
 /* 数据源标注（GitHub 账号填了才出现） */
 .sg-projects-source {
