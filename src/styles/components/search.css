@@ -1,0 +1,239 @@
+/* 站内搜索（2026-11-29）：顶栏入口 + 常驻 dialog 面板 + 结果页再搜表单。
+   面板骨架对齐 .sg-sheet（全屏 scrim + 实色纸面板，夜间毛玻璃同配方），
+   但居中置顶、不锁页面滚动 —— 滚动抑制交给 dialog:modal 的 overscroll contain。 */
+
+/* ---------- 顶栏入口（桌面；≤1023.98px 整个 .sg-nav 隐藏，入口在抽屉里） ---------- */
+.sg-nav-search {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .3rem .65rem;
+  border: 0;
+  border-radius: var(--sg-radius-inner);
+  background: transparent;
+  color: var(--sg-text);
+  opacity: .85;
+  transition: color .3s, opacity .3s;
+}
+.sg-nav-search:is(:hover, :focus-visible) { color: var(--sg-accent-ink); opacity: 1; }
+.sg-nav-search:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.sg-nav-search svg { width: 1.05rem; height: 1.05rem; }
+.sg-nav-search kbd {
+  padding: 0 .35rem;
+  border: 1px solid var(--sg-border);
+  border-radius: .3rem;
+  background: var(--sg-chip);
+  font-family: var(--font-sans);
+  font-size: .72rem;
+  line-height: 1.5;
+  color: var(--sg-muted);
+}
+@media (max-width: 1279.98px) { .sg-nav-search kbd { display: none; } }
+
+/* ---------- 面板 ---------- */
+.sg-search {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(2, 6, 23, .55);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .22s var(--sg-ease), visibility .22s var(--sg-ease);
+}
+.sg-search.is-open { display: block; opacity: 1; visibility: visible; }
+.sg-search::backdrop { background: transparent; overflow: hidden; overscroll-behavior: contain; }
+.sg-search:modal { overscroll-behavior: contain; }
+
+.sg-search-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(40rem, 92vw);
+  max-height: min(70vh, 34rem);
+  margin: min(14vh, 8rem) auto 0;
+  overflow: hidden;
+  background: var(--sg-card-strong);
+  border: 1px solid var(--sg-border-strong);
+  border-radius: var(--sg-radius-outer);
+  box-shadow: var(--sg-shadow-strong);
+  transform: translateY(-12px);
+  transition: transform .28s var(--sg-ease);
+}
+.sg-search.is-open .sg-search-panel { transform: none; }
+@starting-style {
+  .sg-search.is-open { opacity: 0; }
+  .sg-search.is-open .sg-search-panel { transform: translateY(-12px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-search, .sg-search-panel { transition: none; transform: none; }
+}
+
+/* 夜间毛玻璃：与抽屉同配方同透明度档（墨底 .78 + blur 18），打开时采样一次 */
+html.dark .sg-search-panel {
+  background: rgba(40, 37, 45, .78);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  backdrop-filter: blur(18px) saturate(1.1);
+  border-color: rgba(249, 242, 224, .22);
+}
+
+.sg-search-form {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .85rem 1.1rem;
+  border-bottom: 1px solid var(--sg-border);
+}
+.sg-search-form > svg { flex: none; width: 1.15rem; height: 1.15rem; color: var(--sg-muted); }
+.sg-search-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sg-text);
+  font-size: 1.05rem;
+}
+.sg-search-input::placeholder { color: var(--sg-muted); }
+/* 焦点语境是整个面板（showModal 已圈定），输入框不再单独画环 */
+.sg-search-input:focus-visible { outline: none; }
+/* main.css 尾部的夜间焦点环（html.dark :is(…input…):focus-visible）会给输入框
+   加 4px 暗描边，开面板即焦点常驻、看着像多余的黑框 —— 特异性压过那条规则去掉 */
+html.dark .sg-search .sg-search-input:focus-visible { box-shadow: none; }
+.sg-search-close {
+  flex: none;
+  padding: .15rem .5rem;
+  border: 1px solid var(--sg-border);
+  border-radius: .3rem;
+  background: var(--sg-chip);
+  color: var(--sg-muted);
+  font-family: var(--font-sans);
+  font-size: .75rem;
+  line-height: 1.6;
+}
+.sg-search-close:is(:hover, :focus-visible) { color: var(--sg-text); }
+
+.sg-search-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: .4rem;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sg-search-item {
+  display: block;
+  padding: .55rem .7rem;
+  border-radius: var(--sg-radius-inner);
+  transition: background-color .2s linear, color .2s linear;
+}
+.sg-search-list [role="option"].is-active .sg-search-item,
+.sg-search-item:is(:hover, :focus-visible) { background: var(--sg-warm-fill); color: #fff; }
+.sg-search-item-head { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.sg-search-item-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: .95rem;
+}
+.sg-search-item-type {
+  flex: none;
+  padding: 0 .45rem;
+  border-radius: 999px;
+  background: var(--sg-chip);
+  color: var(--sg-muted);
+  font-size: .75rem;
+  line-height: 1.7;
+}
+.sg-search-item-sub { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
+.sg-search-item-excerpt {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sg-muted);
+  font-size: .85rem;
+}
+.sg-search-item-date { flex: none; margin-left: auto; color: var(--sg-muted); font-size: .75rem; }
+.sg-search-list [role="option"].is-active :is(.sg-search-item-excerpt, .sg-search-item-date),
+.sg-search-item:is(:hover, :focus-visible) :is(.sg-search-item-excerpt, .sg-search-item-date) { color: rgba(255, 255, 255, .82); }
+.sg-search-list [role="option"].is-active .sg-search-item-type,
+.sg-search-item:is(:hover, :focus-visible) .sg-search-item-type { background: rgba(255, 255, 255, .18); color: #fff; }
+
+/* 命中词：印朱强调（稀缺色只落在命中处）；选中/hover 深朱底上翻白 + 下划线 */
+.sg-search-item mark { background: transparent; color: var(--sg-warm); font-weight: 700; }
+.sg-search-list [role="option"].is-active mark,
+.sg-search-item:is(:hover, :focus-visible) mark { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+
+.sg-search-status { padding: .9rem 1.1rem; color: var(--sg-muted); font-size: .9rem; }
+
+.sg-search-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .55rem 1.1rem;
+  border-top: 1px solid var(--sg-border);
+  font-size: .78rem;
+  color: var(--sg-muted);
+}
+.sg-search-keys { display: inline-flex; align-items: center; gap: .3rem; }
+.sg-search-keys kbd {
+  padding: 0 .3rem;
+  border: 1px solid var(--sg-border);
+  border-radius: .3rem;
+  background: var(--sg-chip);
+  font-family: var(--font-sans);
+  font-size: .72rem;
+  line-height: 1.6;
+}
+.sg-search-all {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  font-weight: 700;
+  color: var(--sg-accent-deep);
+}
+.sg-search-all:is(:hover, :focus-visible) { color: var(--sg-warm); }
+.sg-search-all svg { width: .9rem; height: .9rem; }
+@media (max-width: 639.98px) {
+  .sg-search-keys { display: none; }
+  .sg-search-panel { margin-top: 10vh; max-height: 74vh; }
+}
+
+/* ---------- 结果页再搜表单（search.php，无 JS 也可用的原生 GET） ---------- */
+.sg-search-page-form {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  width: min(40rem, 100%);
+  margin: 0 auto var(--sg-space-section);
+  padding: .6rem .8rem .6rem 1.1rem;
+  background: var(--sg-card-strong);
+  border: 1px solid var(--sg-border-strong);
+  border-radius: var(--sg-radius-outer);
+  box-shadow: var(--sg-shadow);
+}
+.sg-search-page-form > svg { flex: none; width: 1.1rem; height: 1.1rem; color: var(--sg-muted); }
+.sg-search-page-form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sg-text);
+  font-size: 1rem;
+}
+.sg-search-page-form input::placeholder { color: var(--sg-muted); }
+.sg-search-page-form input:focus-visible { outline: none; }
+html.dark .sg-search-page-form input:focus-visible { box-shadow: none; }
+.sg-search-page-form:focus-within { border-color: var(--sg-accent-ink); }

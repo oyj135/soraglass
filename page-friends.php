@@ -22,8 +22,9 @@ $sgHead = [
 ];
 /* 友链卡（2026-11-19 第六轮，改按源站 volantis 形态：_config flink_style: volantis
    + custom.css 的覆盖）—— 16:10 站点截图在上，下面是圆头像 / 站名（1 行）/ 简介（2 行）。
-   截图字段 siteShot 可选，未填时与源站同款走 thum.io 在线截屏；截图与头像均走
-   IO 懒加载（data-lazy-src），未到位 / 失败时留玻璃模糊占位，卡片不会塌；
+   截图字段 siteShot 可选，未填时走 thum.io 在线截屏：wait/5（渲染等待 5s，
+   旧 wait/20 让首屏玻璃占位停太久）+ maxAge/168（缓存 7 天内直接命中 CDN，复访秒回）；
+   截图与头像均走 IO 懒加载（data-lazy-src），未到位 / 失败时留玻璃模糊占位，卡片不会塌；
    兼容旧JSON，输出时统一转义。 */
 $sgString = static function (array $row, string $key, string $fallback = ''): string {
     return isset($row[$key]) && is_scalar($row[$key]) && (string) $row[$key] !== ''
@@ -43,11 +44,14 @@ $sgFriends = array_map(static function (array $row) use ($sgString): array {
         'host' => $sgHost,
         'description' => $sgString($row, 'description'),
         'avatar' => sg_media($sgString($row, 'avatar'), ''),
-        'siteshot' => $sgShot !== '' ? $sgShot : 'https://image.thum.io/get/allowJPG/wait/20/width/600/crop/950/' . $sgUrl,
+        'siteshot' => $sgShot !== '' ? $sgShot : 'https://image.thum.io/get/allowJPG/wait/5/maxAge/168/width/600/crop/950/' . $sgUrl,
     ];
 }, $sgFriends);
 ?>
 <main id="sg-main" tabindex="-1" class="sg-main sg-main--pad" data-sg-page="friends">
+  <?php /* 截图源提前握手：首张截图请求发起时 DNS+TLS 已就绪，玻璃占位少停一轮握手。
+           rel=preconnect 属 body-ok，放 main 里 PJAX 换页插入时同样生效（head 不会重渲染）。 */ ?>
+  <link rel="preconnect" href="https://image.thum.io">
   <?php sg_page_head($sgHead); ?>
 
   <?php if ($sgFriendProse !== '') : ?>

@@ -51,7 +51,22 @@ $sgAboutDoing = trim(sg_field($this, 'aboutDoing', sg_opt('sgAboutDoing', '')));
 $sgAboutLikes = trim(sg_field($this, 'aboutLikes', sg_opt('sgAboutLikes', '')));
 $sgAboutContact = trim(sg_field($this, 'aboutContact', sg_opt('sgAboutContact', '')));
 $sgAboutHasContact = $sgAboutContact !== '' || $sgAboutSocial !== [];
-$sgAboutPair = $sgAboutDoing !== '' && $sgAboutLikes !== '';
+
+/* 第一百一十九轮：竖排格言签 + 便当状态卡组。格言与新增四格（在读/在听/坐标/工具箱）
+   只读页面自定义字段，不加后台设置项；留空整块/整格不渲染。正在做/喜欢的事沿用旧字段与主题设置兜底。 */
+$sgAboutMotto     = trim(sg_field($this, 'aboutMotto', ''));
+$sgAboutReading   = trim(sg_field($this, 'aboutReading', ''));
+$sgAboutListening = trim(sg_field($this, 'aboutListening', ''));
+$sgAboutPlace     = trim(sg_field($this, 'aboutPlace', ''));
+$sgAboutTools     = trim(sg_field($this, 'aboutTools', ''));
+$sgBento = array_values(array_filter([
+    ['mod' => 'doing',     'icon' => 'code',      'label' => '正在做',   'text' => $sgAboutDoing,     'now' => true],
+    ['mod' => 'likes',     'icon' => 'heart',     'label' => '喜欢的事', 'text' => $sgAboutLikes,     'now' => false],
+    ['mod' => 'reading',   'icon' => 'book-open', 'label' => '在读',     'text' => $sgAboutReading,   'now' => false],
+    ['mod' => 'listening', 'icon' => 'music',     'label' => '在听',     'text' => $sgAboutListening, 'now' => false],
+    ['mod' => 'place',     'icon' => 'map-pin',   'label' => '坐标',     'text' => $sgAboutPlace,     'now' => false],
+    ['mod' => 'tools',     'icon' => 'settings',  'label' => '工具箱',   'text' => $sgAboutTools,     'now' => false],
+], static fn (array $t): bool => $t['text'] !== ''));
 
 $sgHeat = sg_post_heatmap();
 $sgFeed = sg_activity_feed(12);
@@ -120,45 +135,59 @@ if ($sgWeek) {
           <?php endif; ?>
         </section>
 
-        <?php if ($sgAboutDoing !== '' || $sgAboutLikes !== '') : ?>
-        <div class="sg-about-duo<?php echo $sgAboutPair ? ' is-pair' : ''; ?>">
-          <?php if ($sgAboutDoing !== '') : ?>
-          <article class="sg-about-tile sg-about-tile--doing">
-            <span class="sg-about-tile-mark" aria-hidden="true"><?php echo sg_icon_color('code'); ?></span>
-            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true"><?php echo sg_icon_color('code'); ?></span>正在做<span class="sg-about-now" aria-hidden="true"></span></h2>
-            <p><?php echo nl2br(sg_e($sgAboutDoing)); ?></p>
-          </article>
-          <?php endif; ?>
+        <?php if ($sgAboutMotto !== '') : ?>
+        <section class="sg-about-motto" aria-label="座右铭">
+          <span class="sg-about-motto-note" aria-hidden="true">座右铭</span>
+          <p class="sg-about-motto-text"><?php echo sg_e($sgAboutMotto); ?></p>
+          <span class="sg-about-motto-seal" aria-hidden="true">印</span>
+        </section>
+        <?php endif; ?>
 
-          <?php if ($sgAboutLikes !== '') : ?>
-          <article class="sg-about-tile sg-about-tile--likes">
-            <span class="sg-about-tile-mark" aria-hidden="true"><?php echo sg_icon_color('heart'); ?></span>
-            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true"><?php echo sg_icon_color('heart'); ?></span>喜欢的事</h2>
-            <p><?php echo nl2br(sg_e($sgAboutLikes)); ?></p>
+        <?php if ($sgBento) : ?>
+        <div class="sg-about-bento">
+          <?php foreach ($sgBento as $sgCell) : ?>
+          <article class="sg-about-tile sg-about-tile--<?php echo sg_e($sgCell['mod']); ?>">
+            <span class="sg-about-tile-mark" aria-hidden="true"><?php echo sg_icon_color($sgCell['icon']); ?></span>
+            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true"><?php echo sg_icon_color($sgCell['icon']); ?></span><?php echo sg_e($sgCell['label']); ?><?php if ($sgCell['now']) : ?><span class="sg-about-now" aria-hidden="true"></span><?php endif; ?></h2>
+            <p><?php echo nl2br(sg_e($sgCell['text'])); ?></p>
           </article>
-          <?php endif; ?>
+          <?php endforeach; ?>
         </div>
         <?php endif; ?>
 
         <?php if ($sgAboutHasContact) : ?>
-        <section class="sg-about-contact">
-          <div class="sg-about-contact-copy">
-            <h2 class="sg-about-block-title"><span class="sg-about-seal sg-about-seal--quiet" aria-hidden="true">信</span>联系方式</h2>
-            <?php if ($sgAboutContact !== '') : ?>
-            <p><?php echo nl2br(sg_e($sgAboutContact)); ?></p>
-            <?php endif; ?>
+        <?php /* 翻面名片（119 轮起，120 轮改 hover 前后翻转）：正面身份、背面联系方式 + 社交。
+                 悬停 / 聚焦（键盘 Tab、触屏点按）绕 X 轴翻面，纯 CSS 驱动；
+                 非活跃面 visibility:hidden 移出 Tab 顺序与无障碍树；reduced-motion 直接换面。 */ ?>
+        <section class="sg-about-flip" tabindex="0" aria-label="作者名片，悬停或聚焦翻面查看联系方式">
+          <div class="sg-about-flip-inner">
+            <div class="sg-about-flip-face sg-about-flip-face--front">
+              <h2 class="sg-about-flip-name"><span class="sg-about-seal" aria-hidden="true">信</span><?php echo sg_e($sgAuthor); ?></h2>
+              <?php if ($sgAboutSignature !== '') : ?>
+              <p class="sg-about-signature"><?php echo sg_e($sgAboutSignature); ?></p>
+              <?php endif; ?>
+              <p class="sg-about-flip-hint">悬停 / 点按翻面 · 联系方式</p>
+            </div>
+            <div class="sg-about-flip-face sg-about-flip-face--back">
+              <div class="sg-about-contact-copy">
+                <h2 class="sg-about-block-title"><span class="sg-about-seal sg-about-seal--quiet" aria-hidden="true">信</span>联系方式</h2>
+                <?php if ($sgAboutContact !== '') : ?>
+                <p><?php echo nl2br(sg_e($sgAboutContact)); ?></p>
+                <?php endif; ?>
+              </div>
+              <?php if ($sgAboutSocial) : ?>
+              <div class="sg-about-pills">
+                <?php foreach ($sgAboutSocial as $sgSocialItem) : ?>
+                <?php if (!is_array($sgSocialItem)) { continue; } ?>
+                <a class="sg-about-pill <?php echo sg_e(sg_social_brand_class($sgSocialItem)); ?>" href="<?php echo sg_e(sg_value($sgSocialItem, 'url', '#')); ?>" target="_blank" rel="noopener noreferrer" title="<?php echo sg_e(sg_value($sgSocialItem, 'name', '链接')); ?>" aria-label="<?php echo sg_e(sg_value($sgSocialItem, 'name', '链接')); ?>">
+                  <?php echo sg_social_svg(sg_social_icon($sgSocialItem)); ?>
+                  <span><?php echo sg_e(sg_value($sgSocialItem, 'name', '链接')); ?></span>
+                </a>
+                <?php endforeach; ?>
+              </div>
+              <?php endif; ?>
+            </div>
           </div>
-          <?php if ($sgAboutSocial) : ?>
-          <div class="sg-about-pills">
-            <?php foreach ($sgAboutSocial as $sgSocialItem) : ?>
-            <?php if (!is_array($sgSocialItem)) { continue; } ?>
-            <a class="sg-about-pill <?php echo sg_e(sg_social_brand_class($sgSocialItem)); ?>" href="<?php echo sg_e(sg_value($sgSocialItem, 'url', '#')); ?>" target="_blank" rel="noopener noreferrer" title="<?php echo sg_e(sg_value($sgSocialItem, 'name', '链接')); ?>" aria-label="<?php echo sg_e(sg_value($sgSocialItem, 'name', '链接')); ?>">
-              <?php echo sg_social_svg(sg_social_icon($sgSocialItem)); ?>
-              <span><?php echo sg_e(sg_value($sgSocialItem, 'name', '链接')); ?></span>
-            </a>
-            <?php endforeach; ?>
-          </div>
-          <?php endif; ?>
         </section>
         <?php endif; ?>
 

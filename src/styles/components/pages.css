@@ -594,19 +594,16 @@ html.dark .sg-footer-zone::before {
 .sg-about-prose li::marker { color: var(--sg-accent-ink); }
 .sg-about-empty { padding: .5rem 0; color: var(--sg-muted); font-size: .9rem; }
 
-/* 双特色卡：默认单列，两张并存时由 :has() 升为双列（SSR 另注入 is-pair 作旧浏览器兜底） */
-.sg-about-duo {
+/* 便当状态卡组（第一百一十九轮）：正在做/喜欢/在读/在听/坐标/工具箱，至多六格，
+   桌面三列、平板两列、手机单列；每格由页面字段驱动，留空不渲染。格卡复用 .sg-about-tile。 */
+.sg-about-bento {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: .85rem;
   margin-bottom: 1.6rem;
 }
-
-.sg-about-duo:has(> .sg-about-tile + .sg-about-tile) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-@supports not selector(:has(*)) {
-  .sg-about-duo.is-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+@media (max-width: 1000px) { .sg-about-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .sg-about-bento { grid-template-columns: minmax(0, 1fr); } }
 
 .sg-about-tile {
   position: relative;
@@ -635,6 +632,20 @@ html.dark .sg-footer-zone::before {
 
 .sg-about-tile--likes::before {
   background: linear-gradient(330deg, color-mix(in srgb, var(--sg-accent-soft) 18%, transparent), transparent 58%);
+}
+
+/* 新增四格的墨晕方向各异，避免六格同色同向（第一百一十九轮） */
+.sg-about-tile--reading::before {
+  background: linear-gradient(200deg, color-mix(in srgb, var(--sg-accent-soft) 16%, transparent), transparent 58%);
+}
+.sg-about-tile--listening::before {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--sg-accent-2) 15%, transparent), transparent 58%);
+}
+.sg-about-tile--place::before {
+  background: linear-gradient(300deg, color-mix(in srgb, var(--sg-warm) 12%, transparent), transparent 58%);
+}
+.sg-about-tile--tools::before {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--sg-accent) 15%, transparent), transparent 58%);
 }
 
 .sg-about-tile-mark {
@@ -705,19 +716,100 @@ html.dark .sg-footer-zone::before {
   }
 }
 
-/* 联系横幅：左文案右胶囊，整条收在玻璃大卡底部 */
-.sg-about-contact {
+/* 竖排格言签（第一百一十九轮）：正文与便当之间的一道竖排墨签，writing-mode 直排，
+   左小注「座右铭」、右朱印「印」。字段 aboutMotto 留空整块不渲染。 */
+.sg-about-motto {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.1rem 1.25rem;
-  border: 1px solid var(--sg-card-border);
-  border-radius: var(--sg-radius-outer);
-  background: var(--sg-chip);
+  gap: 1.1rem;
+  margin: 0 0 1.6rem;
+  padding: 1.4rem 1rem;
+  border-block: 1px solid var(--sg-line);
+}
+.sg-about-motto-text {
+  writing-mode: vertical-rl;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: .34em;
+  line-height: 2;
+  color: var(--sg-text);
+  max-block-size: 13rem;
+}
+.sg-about-motto-note {
+  writing-mode: vertical-rl;
+  align-self: flex-start;
+  font-size: .68rem;
+  letter-spacing: .3em;
+  color: var(--sg-muted);
+}
+.sg-about-motto-seal {
+  writing-mode: vertical-rl;
+  align-self: flex-end;
+  padding: .5rem .28rem;
+  border-radius: .3rem;
+  background: var(--sg-warm-fill);
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .18em;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28);
 }
 
+/* 翻面名片（119 轮起，120 轮改 hover 前后翻转）：正面身份、背面联系方式 + 社交。
+   悬停 / 聚焦绕 X 轴翻面；非活跃面 visibility:hidden 移出 Tab 顺序与无障碍树，
+   露出的面立即可见、藏的面延迟半拍出树。reduced-motion 下去掉过渡直接换面。 */
+.sg-about-flip { position: relative; perspective: 1200px; margin-bottom: 1.6rem; border-radius: var(--sg-radius-outer); }
+.sg-about-flip:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 3px; }
+.sg-about-flip-inner {
+  position: relative;
+  min-block-size: 11rem;
+  transform-style: preserve-3d;
+  transition: transform .65s cubic-bezier(.35, .1, .25, 1);
+}
+/* 前后翻转（绕 X 轴）：悬停或聚焦（键盘 Tab / 触屏点按）触发，纯 CSS */
+.sg-about-flip:is(:hover, :focus-within) .sg-about-flip-inner { transform: rotateX(180deg); }
+.sg-about-flip-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .7rem;
+  padding: 1.3rem 1.5rem;
+  border: 1px solid var(--sg-card-border);
+  border-radius: var(--sg-radius-outer);
+  background: var(--sg-card);
+  background-image: var(--sg-card-image);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: visibility 0s linear .32s;
+}
+/* 要露出的面立即可见（backface 裁剪保证转正前不穿帮），要藏的面延迟半拍再出焦点树：
+   键盘聚焦后下一次 Tab 就能落在背面链接上，不用等翻转动画 */
+.sg-about-flip-face--front { visibility: visible; transition-delay: 0s; }
+.sg-about-flip-face--back { transform: rotateX(180deg); visibility: hidden; }
+.sg-about-flip:is(:hover, :focus-within) .sg-about-flip-face--front { visibility: hidden; transition-delay: .32s; }
+.sg-about-flip:is(:hover, :focus-within) .sg-about-flip-face--back { visibility: visible; transition-delay: 0s; }
+.sg-about-flip-name {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+.sg-about-flip-name .sg-about-seal { inline-size: 1.6rem; block-size: 1.6rem; }
+.sg-about-flip .sg-about-signature { margin: 0; }
+.sg-about-flip-hint { margin: 0; font-size: .72rem; letter-spacing: .22em; color: var(--sg-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .sg-about-flip-inner, .sg-about-flip-face { transition: none; }
+}
+
+/* 联系文案与胶囊：翻面名片背面复用（原联系横幅容器已由翻面卡取代） */
 .sg-about-contact-copy { display: grid; gap: .5rem; min-inline-size: 0; }
 .sg-about-contact-copy .sg-about-block-title { margin: 0; }
 .sg-about-contact-copy .sg-about-block-title::after { display: none; }

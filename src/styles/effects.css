@@ -427,6 +427,9 @@ img {
 img.sg-img-loaded,
 img.sg-img-error {
   filter: none;
+  /* 占位底只在「未显影」期存在；加载后必须清掉，否则透明图（龙挂件/头像/图标）
+     会把这层浅灰底从透明像素透出来，夜间深底上成了一块亮矩形。 */
+  background: transparent;
 }
 
 /* 图标占位：iconfont symbol（#icon-*）未注入/CDN 不可达时 <use> 渲染为空，
@@ -554,12 +557,13 @@ html.sg-dawn::view-transition-new(root) { animation: sg-dawn 1s cubic-bezier(.45
   100% { clip-path: circle(150% at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%)); }
 }
 
-/* ---------- 揭幕边缘光 + 文案（2026-11-28 方向一、五）----------
-   theme.ts 在 VT 开始前创建一个真实的 .sg-dawn-halo 挂在 body 下，不走 VT 快照，
-   所以不受上面那条 transition:none 限制。一个与扩圆同圆心、略大半拍的 radial-gradient，
-   日→夜是暖橙余晖，夜→日是青白晨光；1.3s 后自删。
-   z-index 要压在 ::view-transition 之下（VT 伪元素默认在顶层），所以 halo 放在 VT 快照之下、内容之上，
-   圆边从扩圆边缘「溢出」一点，形成柔光。 */
+/* ---------- 揭幕边缘光 + 文案（2026-11-28 方向一、五；119 轮抬升）----------
+   theme.ts 在 VT 开始前创建一个真实的 .sg-dawn-halo 挂在 body 下。
+   一个与扩圆同圆心、略大半拍的 radial-gradient，日→夜是暖橙余晖，夜→日是青白晨光。
+   119 轮起挂 view-transition-name：命名分组渲染在 root 快照之上，揭幕全程可见。
+   注意：真实元素不能自己跑 opacity 动画 —— 快照在动画起步（opacity≈0）时抓取，
+   拍出来是空图，分组再淡入也看不见。所以淡入淡出交给分组伪元素的 sg-halo，
+   真实元素保持满透明度；揭幕结束后 theme.ts 补 .is-dawn-out 跑尾段淡出再自删。 */
 .sg-dawn-halo {
   position: fixed;
   inset: 0;
@@ -567,23 +571,31 @@ html.sg-dawn::view-transition-new(root) { animation: sg-dawn 1s cubic-bezier(.45
   pointer-events: none;
   display: grid;
   place-items: center;
+  view-transition-name: sg-dawn-halo;
   /* 圆心与扩圆一致：径向渐变以 --sg-dawn-x/y 为中心 */
   background: radial-gradient(circle at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%),
     color-mix(in srgb, var(--sg-halo-c) 55%, transparent) 0%,
     color-mix(in srgb, var(--sg-halo-c) 18%, transparent) 38%,
     transparent 68%);
-  opacity: 0;
-  animation: sg-halo 1.3s cubic-bezier(.45, 0, .25, 1) both;
   --sg-halo-c: #ffb877;
 }
 .sg-dawn-halo--dark { --sg-halo-c: #ffb877; }   /* 日→夜：余晖暖橙 */
 .sg-dawn-halo--light { --sg-halo-c: #bfe9ff; }  /* 夜→日：晨光青白 */
+.sg-dawn-halo.is-dawn-out { animation: sg-halo-out .34s ease-out both; }
 @keyframes sg-halo {
   0%   { opacity: 0; }
   18%  { opacity: .55; }
   60%  { opacity: .28; }
   100% { opacity: 0; }
 }
+/* 尾段起点 ≈ sg-halo 在 1s/1.3s 处的取值，接上分组动画的进度 */
+@keyframes sg-halo-out { from { opacity: .16; } to { opacity: 0; } }
+::view-transition-group(sg-dawn-halo) {
+  animation: sg-halo 1.3s cubic-bezier(.45, 0, .25, 1) both;
+  z-index: 2147483000;
+}
+::view-transition-old(sg-dawn-halo),
+::view-transition-new(sg-dawn-halo) { animation: none; height: 100%; }
 /* 文案：衬线小字，在圆心附近浮现再散去。文案与扩圆同源，所以也跟圆心走。 */
 .sg-dawn-halo-copy {
   position: absolute;
@@ -607,7 +619,80 @@ html.sg-dawn::view-transition-new(root) { animation: sg-dawn 1s cubic-bezier(.45
   100% { opacity: 0; transform: translate(-50%, -.35rem); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sg-dawn-halo { display: none; }
+  .sg-dawn-halo, .sg-orb { display: none; }
   html.sg-dawn::view-transition-old(root),
   html.sg-dawn::view-transition-new(root) { animation: none; }
+}
+
+/* ---------- 天体升落（第一百一十九轮）----------
+   太阳/月亮各挂独立 view-transition-name，揭幕期间浮在 root 快照之上：
+   入夜日沉月升，破晓月沉日升。theme.ts 在 VT 开始前铺好、结束后摘除。
+   关键坑：给 ::view-transition-group 自定义 animation-name 会顶掉 UA 的定位变换，
+   分组基准回到视口 (0,0) —— 关键帧必须写「绝对视口坐标」而非相对位移，
+   否则升起的天体会飞出屏幕。坐标按方向类注入分组伪元素（f=起点 m=弧顶 t=终点）。
+   元素 left/top 只决定快照捕获位置；升起方起点露出视口一截（94vh），
+   完全在视口外的元素可能不被绘制捕获。 */
+.sg-orb {
+  position: fixed;
+  width: 4.6rem;
+  height: 4.6rem;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2147483001;
+}
+.sg-orb--sun {
+  view-transition-name: sg-orb-sun;
+  left: var(--sun-x);
+  top: var(--sun-y);
+  background: radial-gradient(circle at 38% 34%, #fff7d6, #ffd98a 46%, #ff9d4d 100%);
+  box-shadow: 0 0 3.4rem 1.1rem rgba(255, 180, 90, .55), 0 0 9rem 3rem rgba(255, 150, 80, .22);
+}
+.sg-orb--moon {
+  view-transition-name: sg-orb-moon;
+  left: var(--moon-x);
+  top: var(--moon-y);
+  background:
+    radial-gradient(circle at 62% 58%, rgba(160, 155, 140, .5) 0 .42rem, transparent .46rem),
+    radial-gradient(circle at 40% 70%, rgba(160, 155, 140, .4) 0 .3rem, transparent .34rem),
+    radial-gradient(circle at 36% 32%, #fdfbf4, #e8e3d5 58%, #cfc9ba 100%);
+  box-shadow: 0 0 3rem .9rem rgba(214, 226, 255, .4), 0 0 8rem 2.6rem rgba(180, 200, 255, .16);
+}
+html.sg-dawn--to-dark  { --sun-x: 14vw; --sun-y: 12vh; --moon-x: 82vw; --moon-y: 94vh; }
+html.sg-dawn--to-light { --sun-x: 78vw; --sun-y: 94vh; --moon-x: 18vw; --moon-y: 10vh; }
+
+::view-transition-group(sg-orb-sun),
+::view-transition-group(sg-orb-moon) {
+  animation-duration: 1s;
+  animation-fill-mode: both;
+  z-index: 2147483001;
+}
+::view-transition-old(sg-orb-sun), ::view-transition-new(sg-orb-sun),
+::view-transition-old(sg-orb-moon), ::view-transition-new(sg-orb-moon) { animation: none; height: 100%; }
+
+html.sg-dawn--to-dark::view-transition-group(sg-orb-sun) {
+  --fx: 14vw; --fy: 12vh; --mx: 50vw; --my: 56vh; --tx: 78vw; --ty: 108vh;
+  animation-name: sg-orb-set; animation-timing-function: cubic-bezier(.5, 0, .8, .4);
+}
+html.sg-dawn--to-dark::view-transition-group(sg-orb-moon) {
+  --fx: 82vw; --fy: 94vh; --mx: 46vw; --my: 48vh; --tx: 20vw; --ty: 12vh;
+  animation-name: sg-orb-rise; animation-timing-function: cubic-bezier(.2, .6, .4, 1);
+}
+html.sg-dawn--to-light::view-transition-group(sg-orb-moon) {
+  --fx: 18vw; --fy: 10vh; --mx: 52vw; --my: 56vh; --tx: 82vw; --ty: 108vh;
+  animation-name: sg-orb-set; animation-timing-function: cubic-bezier(.5, 0, .8, .4);
+}
+html.sg-dawn--to-light::view-transition-group(sg-orb-sun) {
+  --fx: 78vw; --fy: 94vh; --mx: 44vw; --my: 48vh; --tx: 14vw; --ty: 12vh;
+  animation-name: sg-orb-rise; animation-timing-function: cubic-bezier(.2, .6, .4, 1);
+}
+@keyframes sg-orb-set {
+  0%   { transform: translate(var(--fx), var(--fy)); opacity: 1; }
+  55%  { transform: translate(var(--mx), var(--my)); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)); opacity: 0; }
+}
+@keyframes sg-orb-rise {
+  0%   { transform: translate(var(--fx), var(--fy)); opacity: 0; }
+  30%  { opacity: 1; }
+  55%  { transform: translate(var(--mx), var(--my)); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)); opacity: 1; }
 }

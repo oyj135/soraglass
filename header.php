@@ -46,6 +46,9 @@ ob_start();
         echo sg_e($sgDocOverride) . ' - ';
     } elseif (in_array($sgDocSlug, ['chatter', 'moments'], true)) {
         echo '碎语 - ';
+    } elseif ($this->is('search')) {
+        /* archiveTitle() 对搜索关键词原样输出（核心不转义），必须过 sg_e() */
+        echo '搜索：' . sg_e((string) $this->getKeywords()) . ' - ';
     } elseif ($this->is('post') || $this->is('page') || $this->is('category') || $this->is('tag')) {
         $this->archiveTitle('', '', ' - ');
     }

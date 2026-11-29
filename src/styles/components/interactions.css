@@ -79,13 +79,24 @@ html.dark .sg-about-title h1 {
   color: var(--sg-wall-white-ink);
   text-shadow: none;
 }
-/* 2026-11-21 用户回调：日间页头标题保留白字，并恢复四向深硬影（大字档）。 */
-html:not(.dark) :is(.sg-page-title, .sg-about-title h1) {
+/* 2026-11-21 用户回调：日间页头标题保留白字，并恢复四向深硬影（大字档）。
+   只适用于压在壁纸上的 .sg-page-title；关于页标题在纸白玻璃卡上，见下方墨色规则。 */
+html:not(.dark) .sg-page-title {
   background-image: none;
   -webkit-text-fill-color: currentColor;
   -webkit-text-stroke: 0;
   color: var(--sg-wall-white-ink);
   text-shadow: var(--sg-wall-white-edge);
+  filter: none;
+}
+/* 关于页标题落在纸白卡上而非壁纸：日间用墨色（第一百一十九轮修复——
+   原先跟页头共用奶白字 + 已归零的阴影 token，纸白上几乎不可见）。 */
+html:not(.dark) .sg-about-title h1 {
+  background-image: none;
+  -webkit-text-fill-color: currentColor;
+  -webkit-text-stroke: 0;
+  color: var(--sg-text);
+  text-shadow: none;
   filter: none;
 }
 

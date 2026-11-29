@@ -11,8 +11,7 @@
  * 分组导航（2026-11-22，参考 miraii.cn 的分组顶栏）：
  *   主路径 = Typecho 原生父子页面 —— 后台独立页选择父级后，父页自动变成
  *   顶栏「组按钮」（组名 = 父页标题），子页收进横排下拉面板，父页自身作为面板首项；
- *   可选覆盖 = 后台 sgNavGroups JSON（组名 / 图标 emoji 或 iconfont / slug 列表），
- *   填了以 JSON 分组优先；两者都未配置 → 回落现行单层导航（+「更多」兜底）。
+ *   未配置父子关系 → 回落现行单层导航（+「更多」兜底）。
  *   「首页」恒为独立直链；顶栏超限时尾部直链自动收进「更多」组。
  */
 $sgActive = sg_current_slug($this);
@@ -137,16 +136,6 @@ $sgNavIcon = static function (array $sgPage) use ($sgNavIconMap): string {
 
 /* ---------- 分组导航（2026-11-22） ---------- */
 
-/* 可选覆盖配置：sgNavGroups JSON（组名 / 图标 / slug 列表），解析失败按未配置处理 */
-$sgNavCfgRaw = trim(sg_opt('sgNavGroups', ''));
-$sgNavCfg = [];
-if ($sgNavCfgRaw !== '') {
-    $sgNavCfgDecoded = json_decode($sgNavCfgRaw, true);
-    if (is_array($sgNavCfgDecoded)) {
-        $sgNavCfg = $sgNavCfgDecoded;
-    }
-}
-
 /* cid 索引：原生父子聚合用 */
 $sgByCid = [];
 foreach ($sgPages as $sgPage) {
@@ -161,54 +150,20 @@ foreach ($sgPages as $sgPage) {
     }
 }
 
-/* 组装顶栏渲染序列：条目 = ['type' => link|group, ...]
-   JSON 配置优先（组序 = 配置序）；否则按原生父子页聚合（组出现在父页的排序位置）。 */
-$sgAssignedSlugs = [];
+/* 组装顶栏渲染序列：条目 = ['type' => link|group, ...]，按原生父子页聚合（组出现在父页的排序位置）。 */
 $sgNavSeq = [];
-if ($sgNavCfg) {
-    foreach ($sgNavCfg as $sgCfgGroup) {
-        if (!is_array($sgCfgGroup)) {
-            continue;
-        }
-        $sgCfgName = trim((string) ($sgCfgGroup['name'] ?? ''));
-        $sgCfgItems = [];
-        foreach ((array) ($sgCfgGroup['pages'] ?? []) as $sgCfgSlug) {
-            foreach ($sgNavItems as $sgItem) {
-                if ($sgItem['slug'] === (string) $sgCfgSlug) {
-                    $sgCfgItems[] = $sgItem;
-                    $sgAssignedSlugs[$sgItem['slug']] = true;
-                    break;
-                }
-            }
-        }
-        if ($sgCfgName === '' || !$sgCfgItems) {
-            continue;
-        }
-        $sgNavSeq[] = ['type' => 'group', 'name' => $sgCfgName, 'icon' => trim((string) ($sgCfgGroup['icon'] ?? '')), 'items' => $sgCfgItems];
+foreach ($sgNavItems as $sgItem) {
+    /* 唯一的合成条目「碎语」没有 cid/parent 键，全部用 ?? 归零防 PHP 8 未定义键告警 */
+    if ((int) ($sgItem['cid'] ?? 0) > 0 && isset($sgChildrenOf[(int) $sgItem['cid']])) {
+        /* 父页 → 组按钮；子页收进面板（父页自身不再重复列出，组按钮已是它的入口）。
+           组图标回落第一个子页的彩色图标。 */
+        $sgNavSeq[] = ['type' => 'group', 'name' => $sgItem['title'], 'items' => $sgChildrenOf[(int) $sgItem['cid']]];
+        continue;
     }
-    foreach ($sgNavItems as $sgItem) {
-        if (!isset($sgAssignedSlugs[$sgItem['slug']])) {
-            $sgNavSeq[] = ['type' => 'link', 'item' => $sgItem];
-        }
+    if ((int) ($sgItem['parent'] ?? 0) > 0 && isset($sgByCid[(int) $sgItem['parent']])) {
+        continue; // 子页已归组，顶层不再输出
     }
-} else {
-    foreach ($sgNavItems as $sgItem) {
-        /* 唯一的合成条目「碎语」没有 cid/parent 键，全部用 ?? 归零防 PHP 8 未定义键告警 */
-        if ((int) ($sgItem['cid'] ?? 0) > 0 && isset($sgChildrenOf[(int) $sgItem['cid']])) {
-            /* 父页 → 组按钮；子页收进面板（父页自身不再重复列出，组按钮已是它的入口）。
-               组图标回落第一个子页的彩色图标。 */
-            $sgGroupChildren = $sgChildrenOf[(int) $sgItem['cid']];
-            foreach ($sgGroupChildren as $sgChild) {
-                $sgAssignedSlugs[$sgChild['slug']] = true;
-            }
-            $sgNavSeq[] = ['type' => 'group', 'name' => $sgItem['title'], 'icon' => '', 'items' => $sgGroupChildren];
-            continue;
-        }
-        if ((int) ($sgItem['parent'] ?? 0) > 0 && isset($sgByCid[(int) $sgItem['parent']])) {
-            continue; // 子页已归组，顶层不再输出
-        }
-        $sgNavSeq[] = ['type' => 'link', 'item' => $sgItem];
-    }
+    $sgNavSeq[] = ['type' => 'link', 'item' => $sgItem];
 }
 
 /* 顶栏超限兜底：首页 + 序列 > 8 个位置时，从尾部摘直链进「更多」组（组按钮不动） */
@@ -237,16 +192,9 @@ foreach ($sgNavMoreItems as $sgMorePage) {
     }
 }
 
-/* 组按钮图标：JSON 图标（emoji 或 iconfont symbol）优先，回落组内第一项自己的图标 */
+/* 组按钮图标：取组内第一项自己的彩色图标 */
 $sgGroupIcon = static function (array $sgSeqEntry) use ($sgNavIcon): string {
-    $sgIcon = trim((string) ($sgSeqEntry['icon'] ?? ''));
-    if ($sgIcon === '') {
-        return $sgNavIcon($sgSeqEntry['items'][0] ?? []);
-    }
-    if (strpos($sgIcon, 'icon-') === 0) {
-        return '<span class="sg-nav-ico"><svg aria-hidden="true"><use href="#' . sg_e($sgIcon) . '"></use></svg></span>';
-    }
-    return '<span class="sg-nav-ico sg-nav-gemoji">' . sg_e($sgIcon) . '</span>';
+    return $sgNavIcon($sgSeqEntry['items'][0] ?? []);
 };
 
 /* 组内当前页判定：当前页在组里 → 组按钮高亮 */
@@ -317,6 +265,11 @@ $sgGroupHasActive = static function (array $sgSeqEntry) use ($sgActiveKey): bool
       </div>
       <?php endif; ?>
     </nav>
+    <?php /* 搜索入口（2026-11-29）：打开常驻 dialog（partials/search.php），Ctrl/⌘+K 同款；
+       移动端整个 .sg-nav 隐藏，入口在抽屉里 */ ?>
+    <button class="sg-nav-search" type="button" data-sg-search-open aria-label="搜索" aria-haspopup="dialog" aria-controls="sg-search">
+      <?php echo sg_icon('search'); ?><kbd aria-hidden="true">Ctrl K</kbd>
+    </button>
   </div>
 </header>
 
@@ -349,6 +302,10 @@ $sgGroupHasActive = static function (array $sgSeqEntry) use ($sgActiveKey): bool
     <?php endforeach; ?>
     <?php endif; ?>
     <hr class="sg-divider">
+    <button class="sg-sheet-link" type="button" data-sg-search-open aria-haspopup="dialog" aria-controls="sg-search"><?php echo sg_icon_color('search'); ?> 搜索</button>
     <button class="sg-sheet-link" type="button" data-sg-theme-toggle><?php echo sg_icon_color('sun', 'sg-i-sun'); ?><?php echo sg_icon_color('moon', 'sg-i-moon'); ?> 切换昼夜</button>
   </div>
 </dialog>
+<?php /* 搜索面板必须放在 [data-sg-nav] / [data-sg-sheet] 之外：
+   PJAX 换页会整体替换这两个节点，放里面会被换掉、打开状态丢失 */ ?>
+<?php $this->need('partials/search.php'); ?>

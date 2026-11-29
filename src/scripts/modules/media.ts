@@ -46,6 +46,7 @@ export function initBackground(): void {
  *      load，所以先只救这一批，不误伤还没轮到的懒加载图。
  *   ② 6s 看门狗：仍未完成就换占位图。换 src 会让浏览器中止旧请求，load 立刻走完。
  *   ③ 12s 死线：文档还是 interactive 就全量换（含还没开始下载的），保证转圈有尽头。
+ *   ④ 友链懒加载图例外：截图源渲染就要 20s，另走 25s 引信，中止后登记滚回重试。
  * 换掉不等于放弃：原地址记在 data-sg-origin，图滚回视口时用游离 Image 探一次，
  * 成功再换回来 —— 那时 load 已结束，游离请求不影响任何计时。
  *
@@ -53,6 +54,7 @@ export function initBackground(): void {
  */
 const RESCUE_MS = 6000;
 const DEADLINE_MS = 12000;
+const LAZY_RESCUE_MS = 25000;
 const ARM_DISTANCE = 3000;
 /** 与 gallery.php sg_lazy_src() 同款 1px 透明 GIF：止损时用它中止悬住的外链请求 */
 const LAZY_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -108,12 +110,18 @@ export function initImageFallback(): void {
     if (img.dataset.sgRescue === '1') return;
     /* IO 懒加载图（友链截图/头像）的请求归 lazyload 状态机管：换主题占位图会把
        「还没加载」画成默认图。这里改回 1px GIF 中止悬住的请求并定错误态，
-       玻璃模糊占位留在容器上。画廊有自己的原图重试链路，不插手。 */
+       玻璃模糊占位留在容器上；同时登记重试 —— 图滚回视口时探一次原址，
+       成功写回后由 lazyload 的常驻 load 监听摘掉错误态（截图源冷启动渲染数秒，
+       悬住被止损后还得有第二次机会）。画廊有自己的原图重试链路，不插手。 */
     if (img.hasAttribute('data-lazy-src') && !img.closest('[data-sg-gallery]')) {
+      const origin = img.dataset.lazySrc ?? '';
       img.dataset.sgRescue = '1';
+      img.dataset.sgOrigin = origin;
+      img.dataset.sgRescueAt = String(Date.now());
       img.classList.add('is-error');
       img.removeAttribute('data-lazy-src');
       img.src = LAZY_GIF;
+      if (origin !== '') observer?.observe(img);
       return;
     }
     img.dataset.sgRescue = '1';
@@ -134,6 +142,8 @@ export function initImageFallback(): void {
     document.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
       if (img.hasAttribute('data-sg-fallback')) return;
       if (img.dataset.sgRescue === '1') return;
+      /* 友链懒加载图走自己的 25s 引信（截图源渲染慢），6s/12s 两级不误杀 */
+      if (img.hasAttribute('data-lazy-src') && !img.closest('[data-sg-gallery]')) return;
       if (img.complete && img.naturalWidth > 0) return;
       if (!remote(img.getAttribute('src') ?? '')) return;
       if (!force && !armed(img)) return;
@@ -160,4 +170,17 @@ export function initImageFallback(): void {
   pageTimeout(() => {
     if (document.readyState !== 'complete') sweep(true);
   }, DEADLINE_MS);
+
+  // ④ 友链懒加载图专用引信：截图源（thum.io wait/5）冷启动渲染要数秒，
+  //    6s/12s 可能把它误杀成永久玻璃；25s 仍不回才中止 + 登记重试。未换装的图
+  //    src 是 data: GIF，不拖 document load，remote() 天然跳过。
+  pageTimeout(() => {
+    document.querySelectorAll<HTMLImageElement>('img[data-lazy-src]').forEach((img) => {
+      if (img.closest('[data-sg-gallery]')) return;
+      if (img.dataset.sgRescue === '1') return;
+      if (img.complete && img.naturalWidth > 0) return;
+      if (!remote(img.getAttribute('src') ?? '')) return;
+      rescue(img);
+    });
+  }, LAZY_RESCUE_MS);
 }

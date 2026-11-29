@@ -78,6 +78,7 @@ const icons = {
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>',
   link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
   bookOpen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>',
+  mapPin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
   arrowDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>',
   activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>',
@@ -176,11 +177,16 @@ ${js ? `<script type="module" src="${js}"></script>` : ''}
       </div>
       <a class="sg-nav-link" href="#">自述</a>
     </nav>
+    <button class="sg-nav-search" type="button" data-sg-search-open aria-label="搜索" aria-haspopup="dialog" aria-controls="sg-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button>
   </div>
 </header>
 <button class="sg-disc" type="button" data-sg-sheet-open aria-label="打开导航"><span class="sg-disc-dots"><i></i><i></i><i></i></span></button>
-<div class="sg-sheet" data-sg-sheet aria-hidden="true">
+<dialog class="sg-sheet" id="sg-sheet" data-sg-sheet aria-labelledby="sg-sheet-title">
   <div class="sg-sheet-panel">
+    <div class="sg-sheet-head">
+      <h2 id="sg-sheet-title">站点导航</h2>
+      <button class="sg-sheet-close" type="button" data-sg-sheet-close aria-label="关闭导航" autofocus>关闭</button>
+    </div>
     <a class="sg-sheet-link" href="#">首页</a>
     <p class="sg-sheet-group-name">拾遗</p>
     <a class="sg-sheet-link sg-sheet-sub" href="#">归档</a>
@@ -196,9 +202,26 @@ ${js ? `<script type="module" src="${js}"></script>` : ''}
     <a class="sg-sheet-link sg-sheet-sub" href="#">碎语</a>
     <a class="sg-sheet-link" href="#">自述</a>
     <hr class="sg-divider">
+    <button class="sg-sheet-link" type="button" data-sg-search-open aria-haspopup="dialog" aria-controls="sg-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> 搜索</button>
     <button class="sg-sheet-link" type="button" data-sg-theme-toggle>${icons.sun.replace('<svg', '<svg class="sg-i-sun"')}${icons.moon.replace('<svg', '<svg class="sg-i-moon"')} 切换昼夜</button>
   </div>
-</div>
+</dialog>
+<!-- 与 partials/search.php 对齐：真 dialog、常驻 PJAX 替换范围之外（2026-11-29） -->
+<dialog class="sg-search" id="sg-search" data-sg-search aria-label="站内搜索" data-sg-search-url="/search/__SGKW__">
+  <div class="sg-search-panel">
+    <form class="sg-search-form" data-sg-search-form method="get" action="/" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input class="sg-search-input" data-sg-search-input type="search" name="s" maxlength="40" placeholder="搜索文章与独立页…" autocomplete="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="sg-search-list" aria-autocomplete="list" autofocus>
+      <button class="sg-search-close" type="button" data-sg-search-close aria-label="关闭搜索">Esc</button>
+    </form>
+    <ul class="sg-search-list" id="sg-search-list" data-sg-search-list role="listbox" aria-label="搜索结果" hidden></ul>
+    <p class="sg-search-status" data-sg-search-status role="status" aria-live="polite">输入关键词开始搜索</p>
+    <div class="sg-search-foot">
+      <span class="sg-search-keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd>选择<kbd>Enter</kbd>打开<kbd>Esc</kbd>关闭</span>
+      <a class="sg-search-all" data-sg-search-all href="#" hidden>查看全部结果<svg class="sg-ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6 16 12 10.5 18 9.1 16.6 13.2 12 9.1 7.4Z" fill="currentColor" stroke="none"/></svg></a>
+    </div>
+  </div>
+</dialog>
 `;
 
 const foot = (readmode = false) => `
@@ -723,6 +746,30 @@ const archivePage = `${head('归档 - Soraglass')}
 </main>
 ${foot()}`;
 
+/* 搜索结果页镜像（2026-11-29，对齐 search.php）：页头 + 再搜表单 + 阅读列表卡片 */
+const searchPage = `${head('搜索：玻璃 - Soraglass')}
+<main id="sg-main" tabindex="-1" class="sg-main sg-main--pad" data-sg-page="search">
+  <div class="sg-page-head">
+    <div class="sg-page-head-row is-centered">
+      <div>
+        <h1 class="sg-page-title">搜索：玻璃</h1>
+        <p class="sg-page-sub">找到 3 条结果（文章与独立页）</p>
+      </div>
+    </div>
+  </div>
+  <form class="sg-search-page-form" method="get" action="/" role="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input type="search" name="s" maxlength="40" placeholder="输入关键词，回车搜索" value="玻璃" aria-label="搜索关键词" autocomplete="off">
+    <button class="sg-btn" type="submit">搜索</button>
+  </form>
+  <section class="sg-reading-list sg-reading-surface" aria-label="搜索结果">
+    ${featureCard('把毛玻璃调成呼吸的频率', '毛玻璃的采样根锁死后，质感只剩一层半透明底在硬撑。', '3 天前', '设计札记', 'CSS · 设计')}
+    ${featureCard('玻璃质感的昼夜两档', '夜间抽屉的玻璃配方：墨底 .78 + blur 18。', '1 周前', '设计札记', 'CSS · 配色')}
+    ${featureCard('关于本站', '空璃是一块会呼吸的玻璃，记录技术与生活。', '1 个月前', '', '')}
+  </section>
+</main>
+${foot()}`;
+
 const friendsPage = `${head('友链 - Soraglass')}
 <main class="sg-main sg-main--pad" data-sg-page="friends">
   ${pageHead('友链', '同行的人 · 共 20 位', { center: true })}
@@ -833,7 +880,12 @@ const aboutPage = `${head('关于 - Soraglass')}
             <ul><li>Typecho 主题工程化</li><li>Vite 构建与资源哈希</li><li>无障碍与 reduced-motion</li></ul>
           </div>
         </section>
-        <div class="sg-about-duo is-pair">
+        <section class="sg-about-motto" aria-label="座右铭">
+          <span class="sg-about-motto-note" aria-hidden="true">座右铭</span>
+          <p class="sg-about-motto-text">把毛玻璃调成呼吸的频率</p>
+          <span class="sg-about-motto-seal" aria-hidden="true">印</span>
+        </section>
+        <div class="sg-about-bento">
           <article class="sg-about-tile sg-about-tile--doing">
             <span class="sg-about-tile-mark" aria-hidden="true">${icons.code}</span>
             <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.code}</span>正在做<span class="sg-about-now" aria-hidden="true"></span></h2>
@@ -844,16 +896,44 @@ const aboutPage = `${head('关于 - Soraglass')}
             <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.heart}</span>喜欢的事</h2>
             <p>摄影、夜景、雨声，以及所有让界面更安静的小细节。</p>
           </article>
+          <article class="sg-about-tile sg-about-tile--reading">
+            <span class="sg-about-tile-mark" aria-hidden="true">${icons.bookOpen}</span>
+            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.bookOpen}</span>在读</h2>
+            <p>《玻璃的呼吸》</p>
+          </article>
+          <article class="sg-about-tile sg-about-tile--listening">
+            <span class="sg-about-tile-mark" aria-hidden="true">${icons.music}</span>
+            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.music}</span>在听</h2>
+            <p>坂本龙一 - Aqua</p>
+          </article>
+          <article class="sg-about-tile sg-about-tile--place">
+            <span class="sg-about-tile-mark" aria-hidden="true">${icons.mapPin}</span>
+            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.mapPin}</span>坐标</h2>
+            <p>杭州 · 中国</p>
+          </article>
+          <article class="sg-about-tile sg-about-tile--tools">
+            <span class="sg-about-tile-mark" aria-hidden="true">${icons.settings}</span>
+            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.settings}</span>工具箱</h2>
+            <p>Typecho / Vite / Tailwind</p>
+          </article>
         </div>
-        <section class="sg-about-contact">
-          <div class="sg-about-contact-copy">
-            <h2 class="sg-about-block-title"><span class="sg-about-seal sg-about-seal--quiet" aria-hidden="true">信</span>联系方式</h2>
-            <p>欢迎通过下面的方式找到我。</p>
-          </div>
-          <div class="sg-about-pills">
-            <a class="sg-about-pill sg-social--github" href="#" aria-label="GitHub">${icons.github}<span>GitHub</span></a>
-            <a class="sg-about-pill sg-social--bilibili" href="#" aria-label="B站">${icons.bilibili}<span>B站</span></a>
-            <a class="sg-about-pill sg-social--rss" href="#" aria-label="RSS">${icons.rss}<span>RSS</span></a>
+        <section class="sg-about-flip" tabindex="0" aria-label="作者名片，悬停或聚焦翻面查看联系方式">
+          <div class="sg-about-flip-inner">
+            <div class="sg-about-flip-face sg-about-flip-face--front">
+              <h2 class="sg-about-flip-name"><span class="sg-about-seal" aria-hidden="true">信</span>Xinghuisama</h2>
+              <p class="sg-about-flip-hint">悬停 / 点按翻面 · 联系方式</p>
+            </div>
+            <div class="sg-about-flip-face sg-about-flip-face--back">
+              <div class="sg-about-contact-copy">
+                <h2 class="sg-about-block-title"><span class="sg-about-seal sg-about-seal--quiet" aria-hidden="true">信</span>联系方式</h2>
+                <p>欢迎通过下面的方式找到我。</p>
+              </div>
+              <div class="sg-about-pills">
+                <a class="sg-about-pill sg-social--github" href="#" aria-label="GitHub">${icons.github}<span>GitHub</span></a>
+                <a class="sg-about-pill sg-social--bilibili" href="#" aria-label="B站">${icons.bilibili}<span>B站</span></a>
+                <a class="sg-about-pill sg-social--rss" href="#" aria-label="RSS">${icons.rss}<span>RSS</span></a>
+              </div>
+            </div>
           </div>
         </section>
         <section class="sg-about-projects">
@@ -1386,6 +1466,7 @@ for (let g = 0; g < 12; g++) fs.writeFileSync(path.join(dist, `preview-season-g$
 fs.writeFileSync(path.join(dist, 'preview-index.html'), indexPage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-post.html'), postPage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-archive.html'), archivePage, 'utf8');
+fs.writeFileSync(path.join(dist, 'preview-search.html'), searchPage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-friends.html'), friendsPage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-photowall.html'), photowallPage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-about.html'), aboutPage, 'utf8');
@@ -1555,6 +1636,9 @@ const sgExpect = {
     'sg-progress',
     'sg-front-title',
     'sg-profile-name',
+    'data-sg-search',
+    'sg-search-panel',
+    'data-sg-search-open',
   ],
   'preview-season.html': [
     'sg-band-cell',
@@ -1571,7 +1655,8 @@ const sgExpect = {
   'preview-timeline.html': ['sg-archive-tag'],
   'preview-time.html': ['sg-time-ms-tag'],
   'preview-post.html': ['sg-prose'],
-  'preview-about.html': ['sg-about-signature', 'sg-about-status', 'sg-about-intro', 'sg-about-seal', 'sg-about-duo', 'sg-about-tile--doing', 'sg-about-contact', 'sg-about-pill', 'sg-about-project" href'],
+  'preview-search.html': ['sg-search-page-form', 'data-sg-page="search"', 'sg-reading-list'],
+  'preview-about.html': ['sg-about-signature', 'sg-about-status', 'sg-about-intro', 'sg-about-seal', 'sg-about-motto', 'sg-about-bento', 'sg-about-tile--doing', 'sg-about-flip-face--back', 'sg-about-pill', 'sg-about-project" href'],
   'preview-friends.html': ['sg-flink-list', 'sg-flink-shot', 'sg-flink-icon', 'data-lazy-src'],
 };
 for (const [sgFile, sgSelectors] of Object.entries(sgExpect)) {
