@@ -3,9 +3,8 @@
  * 书签盒（原网址导航）—— 分组书签盒（2026-11-22 第六十五轮新增 / 第六十六轮改造数据源，第七十一轮改名，方案 docs/proposals/box-nav.md）：
  * 数据源优先级（见 lib/fields.php sg_nav_box_for()）：
  *   ① 页面正文直接粘 JSON（以 [ 开头的分组数组，在编辑器里填，正文不再当文章渲染）；
- *   ② 后台「导航书签盒 · JSON」（sgNavBox，多页共用 / 兜底）；
- *   ③ 都没有 → 空态。
- * 正文不是 JSON 时当页面介绍文字渲染（sg-prose），数据回落全局设置。
+ *   ② 都没有 → 空态。后台「导航书签盒 · JSON（兜底）」已于第一百零六轮移除。
+ * 正文不是 JSON 时当页面介绍文字渲染（sg-prose）。
  * 结构 = 全站 sg_page_head 页头 + 分组卡片网格
  *   + 右侧「通讯录」分组锚点栏（≥1280 粘性侧栏 + scrollspy，窄屏吸顶胶囊条）；
  * 图标三级策略：手填 icon → favicon.im 按域名在线取 → 失败回退站名首字圆徽（sg_nav_icon_url()）。
@@ -42,7 +41,7 @@ $sgNavProse = ($sgRaw !== '' && !$sgFromBody) ? $sgRaw : '';
   <div class="sg-glass sg-notfound" style="margin-top:2.5rem">
     <span class="sg-notfound-code">空</span>
     <h1>导航清单还没有配置</h1>
-    <p>两种填法任选：① 编辑本页，正文直接粘贴 JSON（以 <code>[</code> 开头的分组数组，格式见后台示例）；② 后台 → 外观 → 主题设置 → 「导航书签盒 · JSON」。</p>
+    <p>编辑本页，正文直接粘贴 JSON 即可：以 <code>[</code> 开头的分组数组，一项一个分组，组内 sites 一项一个站点（name / url 必填，desc / icon 可省略）。</p>
     <div class="sg-notfound-actions">
       <a class="sg-btn" href="<?php echo sg_e(rtrim((string) $this->options->siteUrl, '/') . '/'); ?>"><?php echo sg_icon_color('arrow-left'); ?>回到首页</a>
     </div>

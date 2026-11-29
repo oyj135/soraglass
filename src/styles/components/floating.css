@@ -36,7 +36,7 @@
 /* 回顶：平时显示百分比，≥95% 或 hover 显示箭头（inline display 由 rightside.ts 写，hover 用 !important 覆盖） */
 .sg-go-up svg { display: none; }
 .sg-go-up-percent { display: block; font-weight: 700; font-size: .8rem; line-height: 1; }
-.sg-go-up-percent span { font-size: .6rem; margin-left: -1px; }
+.sg-go-up-percent span { font-size: .68rem; margin-left: -1px; } /* 2026-11-28 P1-3：% 号每个页面都有，.6rem → .68rem */
 .sg-go-up:hover svg { display: block !important; }
 .sg-go-up:hover .sg-go-up-percent { display: none !important; }
 @media (max-width: 767.98px) {

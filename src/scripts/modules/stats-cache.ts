@@ -1,18 +1,15 @@
 /**
- * 访客数缓存回显 + 文章阅读量（PJAX）回写。
+ * 访客数缓存回显 + vercount 的 PJAX 重跑。
  *
  * ① 访客数缓存（第十七轮修复「访客数 / 总访问量时显时不显」）：
  *   数字来自外部 vercount（busuanzi 镜像）异步脚本，网络抖动 / 被墙时占位「—」会一直挂着。
  *   方案：vercount 成功回写后把两个数字缓存进 localStorage；下次打开页面立即回显缓存值
  *   （带 title 说明时间），脚本随后到达时按原 id 覆盖成新值、缓存同步更新。
  *
- * ② 文章阅读量（2026-11-19 第九轮）：vercount 是 IIFE —— 只在加载时查一次 DOM，并把
- *   元素引用缓存进内部 map，没有 MutationObserver。站内 PJAX 换页不会重跑脚本，于是
- *   文章页的 #busuanzi_value_page_pv 永远停在「—」。源站是给 script 挂 data-pjax，
- *   由 Butterfly 的 pjax 重载同一个脚本（themes/fomalhaut/layout/includes/additional-js.pug）。
- *   这里同构：导航完成后摘掉旧 <script data-sg-counter> 再插一枚带时间戳的新脚本，
- *   脚本重新扫 DOM 并把 page_pv 写进当前页。副作用与源站一致：站内每次导航记一次 PV
- *   （UV 靠 cookie 去重，不受影响）。
+ * ② 文章阅读量：2026-11-19 第九轮曾用 vercount 回写 #busuanzi_value_page_pv（PJAX 下重注入脚本）；
+ *   第一百零七轮改为服务端自计数（sg_views_bump，页面加载时就有数字），页面不再有该节点，
+ *   vercount 只负责侧栏访客数/总访问量。重注入从「仅文章页」改为每次 PJAX 换页都跑，
+ *   侧栏两个数字换页后保持新鲜（vercount 是 IIFE，只扫一次 DOM）。
  */
 import { onPageDispose } from './lifecycle';
 
@@ -20,13 +17,8 @@ const KEY = 'sg:visitor-cache';
 const IDS = ['busuanzi_value_site_uv', 'busuanzi_value_site_pv'] as const;
 const COUNTER_SRC = 'https://events.vercount.one/js';
 
-/** PJAX 换页后重跑 vercount：只有文章页挂 #busuanzi_value_page_pv，其他页直接跳过 */
+/** PJAX 换页后重跑 vercount：阅读量已无回写点，这里只为侧栏访客数/总访问量保持新鲜 */
 function reloadCounter(): void {
-  const node = document.getElementById('busuanzi_value_page_pv');
-  if (!node) return;
-  /* 先把占位复位：脚本失败时会回落 localStorage 里「上一页」的 page_pv，
-     宁可显示「—」也不要把别的文章的阅读量安到这篇上。 */
-  node.textContent = '—';
   document.querySelectorAll('script[data-sg-counter]').forEach((el) => el.remove());
   const script = document.createElement('script');
   script.async = true;

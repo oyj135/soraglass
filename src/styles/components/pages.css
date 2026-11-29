@@ -473,6 +473,334 @@ html.dark .sg-footer-zone::before {
   color: var(--sg-accent-ink);
 }
 
+.sg-about-signature {
+  max-inline-size: 36rem;
+  margin-top: .7rem;
+  color: var(--sg-muted);
+  font-size: .92rem;
+  line-height: 1.75;
+}
+
+.sg-about-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: .65rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sg-about-status li {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .25rem .6rem;
+  border: 1px solid var(--sg-line);
+  border-radius: 999px;
+  background: var(--sg-chip);
+  color: var(--sg-accent-deep);
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.sg-about-status li::before {
+  content: '';
+  inline-size: .3rem;
+  block-size: .3rem;
+  border-radius: 50%;
+  background: var(--sg-accent-ink);
+}
+
+/* 自我介绍区（第一百一十二轮重设计）：编辑式正文直接落在玻璃大卡上，
+   不再「卡中套卡」；正文下接双水墨特色卡与联系横幅，层次靠排版与墨晕而非边框堆叠。
+   参考 overreacted.io 的编辑式正文 + bento 特色卡的结构，配色仍走主题纸墨/印朱体系。 */
+
+/* 区块标题：印章方块 + 标题 + 渐隐发丝线 */
+.sg-about-block-title {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin: 0 0 1rem;
+  font-size: .95rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.sg-about-block-title::after {
+  content: '';
+  flex: 1;
+  block-size: 1px;
+  background: linear-gradient(to right, var(--sg-line), transparent);
+}
+
+.sg-about-seal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border-radius: .35rem;
+  background: var(--sg-warm-fill);
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28);
+}
+
+.sg-about-seal--quiet { background: var(--sg-accent); }
+
+/* 编辑式正文：首段作导语放大，h2 用「一二三」墨块编号 */
+.sg-about-intro { margin-bottom: 1.6rem; }
+
+.sg-about-prose {
+  counter-reset: sg-about-h2;
+  margin: 0;
+  font-size: .95rem;
+  line-height: 2;
+}
+
+.sg-about-prose > p:first-of-type { font-size: 1.06rem; color: var(--sg-text); }
+.sg-about-prose p { text-wrap: pretty; overflow-wrap: anywhere; }
+
+.sg-about-prose h2 {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin: 1.6rem 0 .6rem;
+  font-size: 1.05rem;
+  letter-spacing: .06em;
+  counter-increment: sg-about-h2;
+}
+
+.sg-about-prose h2::before {
+  content: counter(sg-about-h2, cjk-ideographic);
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  border: 1px solid var(--sg-line);
+  border-radius: .3rem;
+  background: var(--sg-chip);
+  color: var(--sg-accent-ink);
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+.sg-about-prose > :first-child { margin-block-start: 0; }
+.sg-about-prose > :last-child { margin-block-end: 0; }
+.sg-about-prose li::marker { color: var(--sg-accent-ink); }
+.sg-about-empty { padding: .5rem 0; color: var(--sg-muted); font-size: .9rem; }
+
+/* 双特色卡：默认单列，两张并存时由 :has() 升为双列（SSR 另注入 is-pair 作旧浏览器兜底） */
+.sg-about-duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+  margin-bottom: 1.6rem;
+}
+
+.sg-about-duo:has(> .sg-about-tile + .sg-about-tile) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@supports not selector(:has(*)) {
+  .sg-about-duo.is-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.sg-about-tile {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: .7rem;
+  min-inline-size: 0;
+  padding: 1.2rem 1.25rem;
+  border: 1px solid var(--sg-card-border);
+  border-radius: var(--sg-radius-outer);
+  background: var(--sg-card);
+  background-image: var(--sg-card-image);
+  box-shadow: var(--sg-card-sheen);
+  transition: border-color .25s var(--sg-ease), box-shadow .25s var(--sg-ease);
+}
+
+/* 墨晕方向区分两张卡：正在做自左上灰青晕开，喜欢的事自右下雾青晕开 */
+.sg-about-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--sg-accent-2) 16%, transparent), transparent 58%);
+  pointer-events: none;
+}
+
+.sg-about-tile--likes::before {
+  background: linear-gradient(330deg, color-mix(in srgb, var(--sg-accent-soft) 18%, transparent), transparent 58%);
+}
+
+.sg-about-tile-mark {
+  position: absolute;
+  inset-inline-end: -.7rem;
+  inset-block-end: -.9rem;
+  opacity: .06;
+  transform: rotate(-10deg);
+  pointer-events: none;
+}
+
+.sg-about-tile-mark svg { inline-size: 5.5rem; block-size: 5.5rem; }
+
+.sg-about-tile-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin: 0;
+  font-size: .9rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.sg-about-tile-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.7rem;
+  block-size: 1.7rem;
+  border: 1px solid var(--sg-line);
+  border-radius: 50%;
+  background: var(--sg-chip);
+  color: var(--sg-accent-ink);
+}
+
+.sg-about-tile-icon svg { inline-size: .95rem; block-size: .95rem; }
+
+.sg-about-tile p {
+  position: relative;
+  margin: 0;
+  color: var(--sg-muted);
+  font-size: .88rem;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+/* 「正在做」的呼吸朱点：印朱稀缺强调之一，动效仅在允许时启用 */
+.sg-about-now {
+  inline-size: .45rem;
+  block-size: .45rem;
+  border-radius: 50%;
+  background: var(--sg-warm);
+}
+
+.sg-about-tile:is(:hover, :focus-within) {
+  border-color: color-mix(in srgb, var(--sg-accent-ink) 42%, transparent);
+  box-shadow: var(--sg-shadow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sg-about-tile { transition: transform .25s var(--sg-ease), border-color .25s var(--sg-ease), box-shadow .25s var(--sg-ease); }
+  .sg-about-tile:hover { transform: translateY(-2px); }
+  .sg-about-now { animation: sg-about-now 2.4s var(--sg-ease) infinite; }
+  @keyframes sg-about-now {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sg-warm) 45%, transparent); }
+    50% { box-shadow: 0 0 0 .3rem transparent; }
+  }
+}
+
+/* 联系横幅：左文案右胶囊，整条收在玻璃大卡底部 */
+.sg-about-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--sg-card-border);
+  border-radius: var(--sg-radius-outer);
+  background: var(--sg-chip);
+}
+
+.sg-about-contact-copy { display: grid; gap: .5rem; min-inline-size: 0; }
+.sg-about-contact-copy .sg-about-block-title { margin: 0; }
+.sg-about-contact-copy .sg-about-block-title::after { display: none; }
+.sg-about-contact-copy p { margin: 0; color: var(--sg-muted); font-size: .85rem; line-height: 1.8; overflow-wrap: anywhere; }
+
+.sg-about-pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.sg-about-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .42rem .85rem;
+  border: 1px solid var(--sg-line);
+  border-radius: 999px;
+  background: var(--sg-card);
+  color: var(--sg-accent-deep);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  transition: background-color .2s var(--sg-ease), color .2s var(--sg-ease), border-color .2s var(--sg-ease);
+}
+
+.sg-about-pill svg { inline-size: 1rem; block-size: 1rem; flex: none; }
+.sg-about-pill:is(:hover, :focus-visible) { background: var(--sg-accent); border-color: var(--sg-accent); color: #fff; }
+
+.sg-about-projects { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--sg-line); }
+.sg-about-projects-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
+.sg-about-projects-title { font-size: .95rem; font-weight: 700; letter-spacing: .06em; }
+.sg-about-projects-more { font-size: .72rem; color: var(--sg-accent-ink); text-decoration: none; transition: color .25s var(--sg-ease); }
+.sg-about-projects-more:is(:hover, :focus-visible) { color: var(--sg-warm); }
+/* 精选项目小卡（第一百一十一轮最初版）：紧凑三列、窄屏单列 */
+.sg-about-projects-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+
+.sg-about-project {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  padding: .7rem .85rem;
+  border-radius: var(--sg-radius-inner);
+  background: var(--sg-chip);
+  text-decoration: none;
+  transition: background-color .25s var(--sg-ease);
+}
+
+.sg-about-project:is(:hover, :focus-visible) { background: var(--sg-filter-active); }
+.sg-about-project:is(:hover, :focus-visible) :is(b, span) { color: #fff; }
+.sg-about-project b { font-size: .85rem; line-height: 1.3; overflow-wrap: anywhere; }
+.sg-about-project span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--sg-muted);
+  font-size: .72rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sg-about-project { transition: background-color .25s var(--sg-ease), transform .25s var(--sg-ease); }
+  .sg-about-project:is(:hover, :focus-visible) { transform: translateY(-2px); }
+}
+
+@media (max-width: 640px) {
+  .sg-about-duo,
+  .sg-about-duo:has(> .sg-about-tile + .sg-about-tile) { grid-template-columns: minmax(0, 1fr); }
+  .sg-about-contact { flex-direction: column; align-items: flex-start; }
+  .sg-about-projects-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 研究动态底部的归档出口（第一百一十一轮） */
+.sg-timeline-more {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-top: 1rem;
+  font-size: .78rem;
+  color: var(--sg-accent-ink);
+  text-decoration: none;
+  transition: color .25s var(--sg-ease);
+}
+.sg-timeline-more:is(:hover, :focus-visible) { color: var(--sg-warm); }
+
 .sg-about-panel { padding-top: 1.5rem; }
 
 /* 动态时间线：左侧一条竖线 + 每行一个圆点节点（源站 AboutClient 的 activity 列表）。
@@ -881,7 +1209,7 @@ html.dark .sg-archive-toolbar .sg-archive-tags .sg-filter-btn:not(.is-active) {
 .sg-archive-card:hover .sg-archive-cover img { transform: scale(var(--sg-thumb-zoom)); }
 
 .sg-archive-body { display: flex; flex: 1; flex-direction: column; gap: .5rem; padding: 1.1rem 1.25rem 1.25rem; }
-.sg-archive-date time { font-size: .68rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; color: var(--sg-faint); }
+.sg-archive-date time { font-size: .72rem; /* 2026-11-28 P1-3：时间数字，.68rem → .72rem */ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; color: var(--sg-faint); }
 .sg-archive-body h3 { font-size: 1.05rem; line-height: 1.45; }
 .sg-archive-body h3 a { transition: color var(--sg-dur-fast) linear; }
 .sg-archive-body h3 a:hover { color: var(--sg-accent-ink); }
@@ -899,7 +1227,7 @@ html.dark .sg-archive-toolbar .sg-archive-tags .sg-filter-btn:not(.is-active) {
   padding: .12rem .55rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--sg-accent) 14%, transparent);
-  font-size: .68rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：中文标签，.68rem → .72rem */
   font-weight: 700;
   color: var(--sg-indigo-deep);
 }
@@ -1402,7 +1730,7 @@ html.dark .sg-time-stats { animation: sg-post-neon 12s linear infinite; }
   border: 1px solid color-mix(in srgb, var(--sg-accent) 36%, transparent);
   color: var(--sg-accent-ink);
   font-family: var(--font-sans);
-  font-size: .66rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：里程碑是中文，.66rem → .72rem */
   font-weight: 700;
   letter-spacing: .08em;
 }

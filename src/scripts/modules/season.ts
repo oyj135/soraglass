@@ -28,7 +28,9 @@ const VIEW = 520;
 const STEP = 15;
 const HALF = STEP / 2;
 /** 与 CSS 的 --sg-spin-dur 对齐（求签旋转时长） */
-const SPIN_MS = 3400;
+const SPIN_MS = 2200;
+/** 落章停驻：签文看清即可，用户再点一下可立即前往 */
+const STAMP_HOLD_MS = 900;
 
 export function initSeasonWheel(): void {
   const wheel = document.querySelector<HTMLElement>('.sg-wheel');
@@ -192,13 +194,17 @@ export function initSeasonWheel(): void {
      自动旋转与手动求签共用这一条链路：摇 4–5 圈 → 落在随机一节 → 报签 → 前往。
      落位角恒为 −(i×15+7.5)，与目标页的静置角同值，所以换页时盘面不跳。 */
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* View Transitions 可用性：求签落地时朱印要飞到目标页右上角，所以得在这里就能判 */
+  const vtReady =
+    'startViewTransition' in document &&
+    window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
   let spinToken = 0;
 
   const spin = (index: number, done: () => void): void => {
     const token = ++spinToken;
     const rest = -(index * STEP + HALF);
-    /* 至少 3 圈、最多 5 圈：先读一次计算值，让 .is-drawing 的 transition 先落地再改角度 */
-    const target = rest - 360 * (4 + Math.floor(Math.random() * 2));
+    /* 2026-11-28 重新设计：3–4 圈、2.2s（原 4–5 圈 3.4s）。先读一次计算值，让 .is-drawing 的 transition 先落地再改角度 */
+    const target = rest - 360 * (3 + Math.floor(Math.random() * 2));
     plot.classList.remove('is-snapping');
     plot.classList.add('is-drawing');
     void getComputedStyle(plot).getPropertyValue('--sg-rot');
@@ -232,6 +238,15 @@ export function initSeasonWheel(): void {
   const drawBtn = wheel.querySelector<HTMLButtonElement>('[data-sg-draw]');
   const drawSeal = wheel.querySelector<HTMLElement>('.sg-seal--draw');
 
+  /* 落章后的「立即前往」：监听器只注册一次，靠 is-stamped--armed 类判断是否生效 */
+  let goNow: (() => void) | null = null;
+  pageOn(wheel, 'click', (event) => {
+    if (!wheel.classList.contains('is-stamped--armed') || !goNow) return;
+    event.preventDefault();
+    event.stopPropagation();
+    goNow();
+  }, true);
+
   const draw = (): void => {
     if (locked || terms.length === 0) return;
     locked = true;
@@ -247,8 +262,6 @@ export function initSeasonWheel(): void {
     spin(index, () => {
       if (nameEl) nameEl.textContent = parts[0] ?? originName;
       if (subEl) subEl.textContent = '签 · ' + (parts[1] ?? '');
-      /* 第六十七轮：命中的节气先切朱砂块——印落在哪儿，盘上就亮哪儿；
-         停 2.6s 让这个切换被看见，再走 PJAX */
       term.classList.add('is-sel');
       /* R2-4 落章：把抽到的节气刻进朱印，再从盘心压下去 */
       if (drawSeal) {
@@ -259,9 +272,34 @@ export function initSeasonWheel(): void {
         wheel.classList.add('is-stamped');
       }
       const href = term.getAttribute('href');
-      /* P2-5：签文与落章停留 2.6s 再走；P1-4：走 PJAX（navigate），
-         不再 location.assign 整页刷新、重放入场动画 */
-      if (href) pageTimeout(() => { void navigate(href); }, 2600);
+      /* 2026-11-28 跳转重设计：
+         · 落章的同时就 prefetch 目标页，签文看完时 HTML 早已到手，不再「等完再请求」；
+         · 停驻从 2.6s 缩到 0.9s（够看清两个字）；
+         · 落章后再点盘面任意处立即前往，不必等；
+         · 朱印挂 view-transition-name，与目标页右上角当令印共享元素：印从盘心「飞」到角上。 */
+      let gone = false;
+      const timer = pageTimeout(() => go(), STAMP_HOLD_MS);
+      const go = (): void => {
+        if (gone || !href) return;
+        gone = true;
+        goNow = null;
+        window.clearTimeout(timer);
+        wheel.classList.remove('is-stamped--armed');
+        if (drawSeal && vtReady) {
+          drawSeal.style.viewTransitionName = 'sg-seal-draw';
+          try {
+            sessionStorage.setItem('sg-season-seal-vt', '1');
+          } catch {
+            /* 隐私模式：退化成普通换页 */
+          }
+        }
+        void navigate(href, true, 0, true);
+      };
+      goNow = go;
+      wheel.classList.add('is-stamped--armed');
+      if (href) {
+        fetch(href, { credentials: 'same-origin', headers: { 'X-Soraglass-Navigation': '1' } }).catch(() => undefined);
+      }
     });
   };
 
@@ -533,15 +571,19 @@ export function initSeasonWheel(): void {
      两处永不同时挂名 —— 同名元素共存会让 View Transitions 直接失效。
      不支持 / 减弱动效时什么都不做，退回普通换页。 */
   const NAME_KEY = 'sg-season-vt';
-  const vtReady =
-    'startViewTransition' in document &&
-    window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  const SEAL_KEY = 'sg-season-seal-vt';
   if (vtReady) {
     const rangeTitle = document.querySelector<HTMLElement>('.sg-range-title');
     try {
       if (rangeTitle && sessionStorage.getItem(NAME_KEY) === '1') {
         rangeTitle.style.viewTransitionName = 'sg-term-name';
         sessionStorage.removeItem(NAME_KEY);
+      }
+      /* 求签落地（2026-11-28）：上一页的盘心朱印飞到这一页右上角的当令印上（同名元素才动） */
+      const stageSeal = document.querySelector<HTMLElement>('.sg-seal--stage');
+      if (stageSeal && sessionStorage.getItem(SEAL_KEY) === '1') {
+        stageSeal.style.viewTransitionName = 'sg-seal-draw';
+        sessionStorage.removeItem(SEAL_KEY);
       }
     } catch {
       /* 隐私模式不给 sessionStorage：跳过，退化成普通换页 */

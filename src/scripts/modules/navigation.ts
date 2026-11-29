@@ -30,7 +30,8 @@ function cancelNavigation(): void {
   document.documentElement.classList.remove('sg-navigating');
   document.querySelector('#sg-main')?.removeAttribute('aria-busy');
 }
-export async function navigate(href: string, push = true, y = 0): Promise<void> {
+export async function navigate(href: string, push = true, y = 0, silent = false): Promise<void> {
+  /* silent：求签落地用 —— HTML 已 prefetch、朱印正在飞，全屏遮罩会把它拍进快照里 */
   const url = new URL(href, location.href);
   if (!render || !eligible(url)) { location.assign(url.href); return; }
   closeNavigationUI();
@@ -50,7 +51,7 @@ export async function navigate(href: string, push = true, y = 0): Promise<void> 
   document.querySelector('#sg-main')?.setAttribute('aria-busy', 'true');
   /* 源站 pjax:send 同款：请求一发出就盖上全屏加载遮罩（heo 圆头像 + 绿点），
      顶部胶囊同时跑进度（源站 pace.js 在 pjax 期间的表现） */
-  loadingShow();
+  if (!silent) loadingShow();
   paceStart();
   try {
     const response = await fetch(url, { signal: controller.signal, credentials: 'same-origin', headers: { 'X-Soraglass-Navigation': '1' } });
@@ -104,12 +105,17 @@ export async function navigate(href: string, push = true, y = 0): Promise<void> 
       /* 旧帧快照前先揭加载遮罩，转场才不会把遮罩拍进去 */
       loadingHide();
       document.documentElement.classList.add('sg-vt');
+      /* 求签落地（2026-11-28）：season.ts 落章时留了标记，这里给 html 加修饰类，
+         CSS 据此换成「朱印飞行 + 纸面软交叉淡入」而不是整页上浮 */
+      let sealFlight = false;
+      try { sealFlight = sessionStorage.getItem('sg-season-seal-vt') === '1'; } catch { /* 隐私模式 */ }
+      if (sealFlight) document.documentElement.classList.add('sg-vt--seal');
       const startVT = vtApi.startViewTransition;
       const vt = startVT?.call(document, () => { swap(); });
       if (vt) {
-        void vt.finished.finally(() => document.documentElement.classList.remove('sg-vt'));
+        void vt.finished.finally(() => { document.documentElement.classList.remove('sg-vt', 'sg-vt--seal'); });
       } else {
-        document.documentElement.classList.remove('sg-vt');
+        document.documentElement.classList.remove('sg-vt', 'sg-vt--seal');
       }
     } else {
       swap();

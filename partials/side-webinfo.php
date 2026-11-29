@@ -14,6 +14,7 @@ foreach ($sgWi['bars'] as $sgWiBar) {
 $sgWiFriendsLink = sg_page_exists('friends') ? sg_page_url('friends') : '';
 ?>
 <section class="sg-hcard sg-hinfo" aria-label="小站资讯">
+  <?php echo sg_webinfo_probe(); ?>
   <div class="sg-hcard-head">
     <span class="sg-hcard-title"><?php echo sg_icon_color('chart'); ?>小站资讯</span>
   </div>

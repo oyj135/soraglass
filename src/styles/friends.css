@@ -124,6 +124,39 @@ html.dark .sg-flink-item:is(:hover, :focus-within) {
 .sg-flink-icon img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--sg-ease); }
 .sg-flink-item:is(:hover, :focus-within) .sg-flink-icon img { transform: scale(1.05); }
 
+/* 玻璃模糊占位（2026-11-29）：截图 / 头像未到位（含加载失败）期间容器承一层磨砂玻璃。
+   磨砂要「看得见」就得有可折射的底纹：容器先铺色晕 + 宽斜纹（周期大于模糊半径，
+   模糊后仍留柔和波纹），::after Frost 层再 backdrop-filter 把它揉开 —— 直接对平坦
+   卡面做 backdrop-filter 是无细节可糊的，观感只剩灰块。反光渐变留在 Frost 层自身
+   （不被自己的模糊吃掉），内描边交代厚度。真图到位（.is-lazy-in）后整层摘除，
+   不留持续开销。:has() 在此属装饰性增强：旧浏览器退化为 chip 底 + img 模糊态，不塌布局。 */
+.sg-flink-shot:has(img:not(.is-lazy-in)),
+.sg-flink-icon:has(img:not(.is-lazy-in)) {
+  background:
+    repeating-linear-gradient(45deg, color-mix(in oklab, currentColor 7%, transparent) 0 8px, transparent 8px 16px),
+    radial-gradient(in oklab, 120% 90% at 18% 12%, color-mix(in oklab, var(--sg-accent-2) 30%, transparent), transparent 62%),
+    radial-gradient(in oklab, 110% 85% at 85% 88%, color-mix(in oklab, var(--sg-accent-soft) 26%, transparent), transparent 64%),
+    var(--sg-chip);
+}
+.sg-flink-icon:has(img:not(.is-lazy-in)) { position: relative; }
+.sg-flink-shot:has(img:not(.is-lazy-in))::after,
+.sg-flink-icon:has(img:not(.is-lazy-in))::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+  background: linear-gradient(in oklab, 150deg, color-mix(in oklab, #fff 12%, transparent), transparent 46%);
+}
+.sg-flink-shot:has(img:not(.is-lazy-in)) {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .2), inset 0 0 0 1px color-mix(in oklab, #fff 9%, transparent);
+}
+.sg-flink-icon:has(img:not(.is-lazy-in)) {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, #fff 9%, transparent);
+}
+
 .sg-flink-name {
   grid-column: 2;
   grid-row: 1;

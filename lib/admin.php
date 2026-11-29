@@ -19,13 +19,11 @@ function sg_admin_json_tools(): string
 {
     $names = json_encode([
         'sgSocial',
-        'sgFriends',
         'sgProjects',
         'sgProjectList',
         'sgPoster',
         'sgFrontTyping',
         'sgNavGroups',
-        'sgNavBox',
     ], JSON_UNESCAPED_SLASHES);
 
     return <<<HTML
@@ -686,6 +684,11 @@ function themeConfig($form): void
     $form->addInput(new Text('sgAuthorName', null, '博主', _t('博主昵称'), _t('显示在首页个人卡片')));
     $form->addInput(new Text('sgAuthorStatus', null, '', _t('作者状态气泡'), _t('显示在作者卡头像右下角，可带 emoji；留空不显示')));
     $form->addInput(new Text('sgAvatarUrl', null, '', _t('头像地址'), _t('留空使用主题内置 SVG 头像')));
+    $form->addInput(new Text('sgAboutSignature', null, '', _t('关于页 · 短签名'), _t('显示在关于页标题下方，用一句话介绍自己；留空不显示。关于页自定义字段 aboutSignature 可单独覆盖。')));
+    $form->addInput(new Text('sgAboutStatus', null, '', _t('关于页 · 状态标签'), _t('逗号分隔，最多显示 4 个，例如：写代码, 调颜色, 记录日常；留空不显示。关于页自定义字段 aboutStatus 可单独覆盖。')));
+    $form->addInput(new Textarea('sgAboutDoing', null, '', _t('关于页 · 正在做'), _t('自我介绍区的「正在做」卡片内容，可写当前项目、学习方向或近期计划；留空不显示。关于页自定义字段 aboutDoing 可单独覆盖。')));
+    $form->addInput(new Textarea('sgAboutLikes', null, '', _t('关于页 · 喜欢的事'), _t('自我介绍区的「喜欢的事」卡片内容；留空不显示。关于页自定义字段 aboutLikes 可单独覆盖。')));
+    $form->addInput(new Textarea('sgAboutContact', null, '', _t('关于页 · 联系说明'), _t('自我介绍区的「联系方式」卡片说明；图标来自下方「社交链接 JSON」。留空时只显示社交图标。关于页自定义字段 aboutContact 可单独覆盖。')));
     $form->addInput(new Text('sgFavicon', null, '', _t('网站图标'), _t(
         '浏览器标签页 / 收藏夹里那个小图标。<b>支持 https/http 外链</b>：'
         . '<code>https://cdn.example.com/icon.png</code>（可直接用对象存储或 CDN 地址，带查询串也行）；'
@@ -840,11 +843,8 @@ function themeConfig($form): void
     $form->addInput(new Textarea('sgDanmaku', null, '', _t('背景弹幕'), _t('每行一条，留空使用 dist/data/danmaku.json')));
 
     $form->addInput(new Textarea('sgSocial', null, '', _t('社交链接 JSON'), _t('格式：[{"name":"GitHub","url":"...","icon":"github"}]') . sg_admin_json_tools()));
-    $form->addInput(new Textarea('sgFriends', null, '', _t('友链 JSON（兜底）'), _t(
-        '<b>优先级</b>：友链页面的<b>正文直接粘 JSON</b>（以 <code>[</code> 开头的数组）优先于本栏；本栏用于不在正文里填数据的场景。<br>'
-        . '<b>格式</b>：数组 JSON，一项一个友链：<code>[{"name":"Typecho","url":"https://typecho.org","description":"轻量博客程序","avatar":"","siteshot":""}]</code>。<br>'
-        . '<code>description</code> / <code>avatar</code> 可省略；<code>siteshot</code> 留空自动用 thum.io 按域名在线截图；留空本栏使用主题自带示例。'
-    ) . sg_admin_json_tools()));
+    /* 友链 JSON（兜底）与导航书签盒 · JSON（兜底）已于第一百零六轮移除：
+       两个页面都支持正文直接粘 JSON，后台设置不再参与取数（连读取逻辑一起删）。 */
     $form->addInput(new Textarea('sgProjects', null, '', _t('项目 JSON（兜底）'), _t(
         '<b>优先级</b>：项目页面的<b>正文直接粘 JSON</b>（以 <code>[</code> 开头的数组）优先于本栏；本栏仍优先于 GitHub 与主题示例。<br>'
         . '<b>格式</b>：数组 JSON，一项一个项目：<code>[{"name":"soraglass","description":"Typecho 主题","githubUrl":"https://github.com/oyj135/soraglass","cover":"","tags":["Typecho"]}]</code>。<br>'
@@ -860,13 +860,7 @@ function themeConfig($form): void
         . '「项目 JSON」里单个项目的 <code>cover</code> 优先级仍最高。<br>'
         . '也可以用下面的按钮拉取账号仓库勾选写入。'
     ) . sg_admin_json_tools() . sg_admin_github_picker('sgProjectList', 'oyj135')));
-    $form->addInput(new Textarea('sgNavBox', null, '', _t('导航书签盒 · JSON（兜底）'), _t(
-        '<b>优先级</b>：网址导航页面的<b>正文直接粘 JSON</b>（以 <code>[</code> 开头的分组数组）优先于本栏；本栏用于多页共用或不在正文里填数据的场景。<br>'
-        . '<b>格式</b>：数组 JSON，一项一个分组，组内 sites 一项一个站点：<br>'
-        . '<code>[{"name":"常用工具","sites":[{"name":"TinyPNG","url":"https://tinypng.com","desc":"图片无损压缩","icon":""}]},…]</code><br>'
-        . '<code>desc</code> 简介可省略；<code>icon</code> 留空自动用 favicon 在线服务按域名取图标，加载失败回退站名首字圆徽，也可以手填完整图片地址。<br>'
-        . '总站点数上限 200，超出截断；页面正文与本栏都为空时显示空态。'
-    ) . sg_admin_json_tools()));
+    /* 导航书签盒 · JSON（兜底）已于第一百零六轮移除：书签盒页正文直接粘 JSON，后台设置不再参与取数。 */
     $form->addInput(new Radio('sgZi', ['on' => _t('开启（默认）'), 'off' => _t('关闭')], 'on', _t('字海 · 今日一字挂件'), _t(
         '<b>显示位置</b>：首页右栏「今日一字」挂件与文章页 <code>?hl=字</code> 回链高亮。<br>'
         . '字海独立页已退役（2026-11-24 岁轮回归），本开关只控制挂件与回链；'

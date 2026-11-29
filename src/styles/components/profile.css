@@ -184,9 +184,9 @@ html.dark .sg-status-bubble--deco { background: var(--sg-card); }
    派生一层 18% 淡底 + 18% inset 描边，静置即带品牌色相；hover 加深到 32% 淡底 + 上浮
    （源站是裸彩色图标，Soraglass 用玻璃卡语言重新包裹，不照搬它的裸图标）。
    每个品牌 class 只声明 --sg-social-brand，共用规则统一引用，昼夜亮度沿用 --sg-brand-*。 */
-/* 特意挂 .sg-profile 提到 (0,3,0)：压过文件后面通用 html.dark .sg-social (0,2,0)，
-   否则暗色下品牌淡底/图标色会被通用灰底覆盖。 */
-.sg-profile .sg-profile-social .sg-social {
+/* 特意挂 .sg-profile/.sg-about 提到 (0,3,0)：压过文件后面通用 html.dark .sg-social (0,2,0)，
+   否则暗色下品牌淡底/图标色会被通用灰底覆盖。关于页（第一百一十一轮）复用同一套皮肤。 */
+:is(.sg-profile, .sg-about) .sg-profile-social .sg-social {
   width: 2rem;
   height: 2rem;
   color: var(--sg-social-brand, var(--sg-brand-link));
@@ -277,7 +277,7 @@ html.dark .sg-si-lc-c { stroke: #dfe6f2; }
 }
 .sg-stat { position: relative; flex: 1 1 0; display: block; padding: .15rem 0; text-align: center; text-decoration: none; }
 .sg-stat + .sg-stat::before { content: ''; position: absolute; left: 0; top: 10%; bottom: 10%; width: 1px; background: var(--sg-line); }
-.sg-stat-label { display: block; font-size: .7rem; font-weight: 600; letter-spacing: .22em; color: var(--sg-muted); transition: color .3s; }
+.sg-stat-label { display: block; font-size: .72rem; /* 2026-11-28 P1-3：标签是中文，.7rem → .72rem */ font-weight: 600; letter-spacing: .22em; color: var(--sg-muted); transition: color .3s; }
 .sg-stat-num { display: block; margin-top: .05em; font-size: 1.5rem; font-weight: 800; line-height: 1.2; color: var(--sg-text); font-variant-numeric: tabular-nums; transition: color .3s; }
 .sg-stat:hover .sg-stat-label,
 .sg-stat:hover .sg-stat-num { color: var(--sg-accent-ink); }
@@ -318,6 +318,9 @@ html.dark .sg-profile {
   --sg-profile-chip-line: rgba(249, 242, 224, .22);
   --sg-profile-social-base: rgba(37, 34, 41, .55);
 }
+/* 关于页社交行（第一百一十一轮）：复用同一套品牌皮肤，底色对齐关于页卡片材质 */
+.sg-about { --sg-profile-social-base: rgba(253, 251, 244, .86); }
+html.dark .sg-about { --sg-profile-social-base: rgba(37, 34, 41, .55); }
 /* banner 是绝对定位，未定位的兄弟节点会被它盖住 —— 内容层统一提到 z-index 2 */
 .sg-profile > .sg-stats,
 .sg-profile > .sg-author-btn,

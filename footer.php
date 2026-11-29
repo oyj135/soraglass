@@ -54,10 +54,10 @@ if ($sgName === '') {
 <audio data-sg-audio preload="metadata"></audio>
 <div class="sg-toast" data-sg-toast role="status" aria-live="polite"></div>
 <?php /* 访客统计（2026-11-16 第三轮，对齐 Fomalhaut 的 busuanzi 方案）：
-   异步加载计数镜像，回写 #busuanzi_value_site_uv / site_pv / page_pv；
-   加载失败时占位「—」保留，不阻塞页面也不伪造数字。
-   2026-11-19：加 data-sg-counter 标记 —— PJAX 换页后 stats-cache.ts 会摘掉它重新注入，
-   否则文章阅读量永远停在「—」（vercount 只在加载时扫一次 DOM）。 */ ?>
+   异步加载计数镜像，回写 #busuanzi_value_site_uv / site_pv；加载失败时占位「—」保留，不阻塞页面也不伪造数字。
+   2026-11-19：加 data-sg-counter 标记 —— PJAX 换页后 stats-cache.ts 会摘掉它重新注入。
+   第一百零七轮：文章阅读量已改服务端自计数（不再有 #busuanzi_value_page_pv），
+   vercount 只负责侧栏访客数/总访问量，PJAX 换页后同样重跑保持新鲜。 */ ?>
 <script async data-sg-counter src="https://events.vercount.one/js"></script>
 <?php $this->footer(); ?>
 </body>

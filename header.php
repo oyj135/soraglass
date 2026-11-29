@@ -34,8 +34,10 @@ if ($sgFavicon === '') {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
 <title><?php
+ob_start();
     /* 「杂谈」「说说」两个旧页现在渲染的是「碎语」流（1），
-       标题标签跟着统一，别让浏览器标签页还写着旧名字。 */
+       标题标签跟着统一，别让浏览器标签页还写着旧名字。
+       2026-11-28：先捕到 $sgDocTitle（og/twitter 卡片同源复用），再吐进 <title>。 */
     $sgDocSlug = sg_current_slug($this);
     /* 岁候：24 个 ?t= 与 12 个 ?g= 各自需要唯一标题，模板在 header 之后改不了 <title>，
        所以由 page-season.php 先算好放进 SG_DOC_TITLE。 */
@@ -48,12 +50,37 @@ if ($sgFavicon === '') {
         $this->archiveTitle('', '', ' - ');
     }
     $this->options->title();
+$sgDocTitle = trim((string) ob_get_clean());
+echo $sgDocTitle;
     ?></title>
 <?php /* canonical：只有岁候页会设置（?d= 指向所属 ?t=，?t=/?g= 指向自身），其余页面维持现状不输出 */ ?>
 <?php if (!empty($GLOBALS['SG_CANONICAL'])) : ?>
 <link rel="canonical" href="<?php echo sg_e((string) $GLOBALS['SG_CANONICAL']); ?>">
 <?php endif; ?>
 <link rel="icon" href="<?php echo sg_e($sgFavicon); ?>">
+<?php /* 2026-11-28 P1-4：社交分享卡片。标题与 <title> 同源（$sgDocTitle）；
+   描述用站点描述；图用日间壁纸首张（拿不到就退头像）。 */ ?>
+<?php
+$sgOGDesc = trim((string) $this->options->description);
+$sgOGImage = $sgWallpapers['light'][0] ?? $sgLoadingAvatar;
+$sgOGTitle = $sgDocTitle !== '' ? $sgDocTitle : (string) $this->options->title;
+?>
+<meta property="og:type" content="website">
+<meta property="og:title" content="<?php echo sg_e($sgOGTitle); ?>">
+<?php if ($sgOGDesc !== '') : ?>
+<meta property="og:description" content="<?php echo sg_e($sgOGDesc); ?>">
+<?php endif; ?>
+<?php if ($sgOGImage !== '') : ?>
+<meta property="og:image" content="<?php echo sg_e($sgOGImage); ?>">
+<?php endif; ?>
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="<?php echo sg_e($sgOGTitle); ?>">
+<?php if ($sgOGDesc !== '') : ?>
+<meta name="twitter:description" content="<?php echo sg_e($sgOGDesc); ?>">
+<?php endif; ?>
+<?php if ($sgOGImage !== '') : ?>
+<meta name="twitter:image" content="<?php echo sg_e($sgOGImage); ?>">
+<?php endif; ?>
 <?php /* 阿里 iconfont 多色语义图标（对齐源站 fomal.cc）：4 个 async JS 向 body 首部注入
         隐藏 <symbol>，每枚内嵌独立品牌色；页面用 <use href="#icon-*"> 引用（见 icons.php）。
         symbol 常驻 DOM，PJAX 只换 #sg-main 不受影响；CDN 不可达时图标位留白但布局不塌。 */ ?>
@@ -65,9 +92,16 @@ if ($sgFavicon === '') {
 <script>
 (function () {
   var d = document.documentElement;
+  /* 2026-11-28 P1-1：首访（无存储值）不再无条件入夜，跟随系统 prefers-color-scheme；
+     只有明确存过 light / dark 才按用户选择来。同步执行避免闪错色。 */
   try {
-    if (localStorage.getItem('sg-theme') !== 'light') { d.classList.add('dark'); }
-  } catch (e) { d.classList.add('dark'); }
+    var pref = localStorage.getItem('sg-theme');
+    var wantsDark = pref === 'dark' || (pref !== 'light'
+      && !window.matchMedia('(prefers-color-scheme: light)').matches);
+    if (wantsDark) { d.classList.add('dark'); }
+  } catch (e) {
+    if (!window.matchMedia('(prefers-color-scheme: light)').matches) { d.classList.add('dark'); }
+  }
   /* 对齐源站 SplashScreen：只在会话首次进入时挂开屏，站内切页立刻显形。
      这段必须同步执行——放到异步 JS 里就会先黑一帧。 */
   try {

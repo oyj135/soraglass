@@ -51,10 +51,11 @@ if ($sgModified > 0 && $sgModified !== $sgCreated) {
     $sgUpdatedAgo = sg_time_ago($sgModified);
 }
 /* 头图元信息（参考 Fomalhaut post-info 的信息完整度）：
-   发表于 / 更新于走相对时间；字数与阅读时长复用正文统计；阅读量优先自定义字段 views，
-   没有时交给页脚 busuanzi 镜像回写 #busuanzi_value_page_pv，加载失败保留占位「—」。 */
+   发表于 / 更新于走相对时间；字数与阅读时长复用正文统计；阅读量第一百零七轮起服务端自计数
+   （每次文章页请求把自定义字段 views +1，加载时就有数字；爬虫与登录管理员不计数；
+   vercount 只继续负责侧栏访客数/总访问量），失败回「—」。 */
 $sgPostedAgo = sg_time_ago($sgCreated);
-$sgViews = sg_field($this, 'views', '');
+$sgViews = sg_views_bump($this);
 $sgSticky = (int) sg_field($this, 'sticky', '0') > 0;
 
 $sgPrev = sg_adjacent_post($this, 'prev');
@@ -89,7 +90,7 @@ $sgNext = sg_adjacent_post($this, 'next');
         <span class="sg-post-meta-sep" aria-hidden="true">|</span>
         <span class="sg-post-meta-item is-time"><?php echo sg_icon_color('clock'); ?>阅读时长: <?php echo (int) $sgRead['minutes']; ?>分钟</span>
         <span class="sg-post-meta-sep" aria-hidden="true">|</span>
-        <span class="sg-post-meta-item is-views"><?php echo sg_icon_color('eye'); ?>阅读量: <?php if ($sgViews !== '') : ?><?php echo sg_e($sgViews); ?><?php else : ?><span id="busuanzi_value_page_pv">—</span><?php endif; ?></span>
+        <span class="sg-post-meta-item is-views"><?php echo sg_icon_color('eye'); ?>阅读量: <?php echo sg_e($sgViews !== '' ? $sgViews : '—'); ?></span>
       </div>
     </div>
   </header>

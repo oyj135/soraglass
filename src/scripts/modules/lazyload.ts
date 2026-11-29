@@ -19,6 +19,9 @@ export function initLazyload(): void {
        关键：data-lazy-src 不能在换装时就移除 —— 那样模糊会在「刚发出请求」时消失，
        真图还没到就露出空白，正是要治的病。与源站一致，保留到 load/error 才清。 */
     const settle = (): void => {
+      /* 看门狗中止悬住请求后会换回 1px GIF，那次 load 不算真图到位：
+         保留错误态与容器上的玻璃模糊占位。 */
+      if (img.currentSrc.startsWith('data:')) return;
       img.classList.remove('is-error');
       img.classList.add('is-lazy-in');
       img.removeAttribute('data-lazy-src');

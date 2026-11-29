@@ -2,10 +2,13 @@
 /**
  * Soraglass · 空璃
  *
- * 二次元毛玻璃 Typecho 主题，视觉与信息架构对齐 XHBlogs，模板与样式独立实现。
+ * Typecho 主题：昼夜双景揭幕转场、呼吸渐变光晕、光影画廊、AI 日报、岁候节气、时光机、书签盒与音乐盒。
+ * 作者 oyj135，开箱即用，建议搭配配套插件 SoraglassGallery（相册云存储）使用。
  *
  * @package Soraglass
- * @version 1.2.0
+ * @version 1.3.0
+ * @author oyj135
+ * @link https://github.com/oyj135/soraglass
  */
 if (!defined('SG_ROOT')) {
     require_once __DIR__ . '/functions.php';

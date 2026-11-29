@@ -733,7 +733,7 @@ html.dark .sg-project-lang i { filter: brightness(1.55) saturate(1.15); }
   border: 1px solid var(--sg-proj-tag-border);
   border-radius: 999px;
   background: var(--sg-proj-tag-bg);
-  font-size: .68rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：中文项目标签，.68rem → .72rem */
   font-weight: 600;
   letter-spacing: .01em;
   color: var(--sg-proj-tag-fg);
@@ -943,8 +943,10 @@ html.dark .sg-tags span { color: var(--sg-accent-soft); }
 }
 .sg-moment-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
 .sg-moment-who b { font-size: .9375rem; color: var(--sg-text); line-height: 1.3; }
-.sg-moment-ago { font-size: .8125rem; color: var(--sg-muted); }
-.sg-moment-day { text-align: right; line-height: 1.05; flex: none; }
+.sg-moment-ago { font-size: .8125rem; color: var(--sg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-moment-day { text-align: right; line-height: 1.05; flex: none; font-variant-numeric: tabular-nums; }
+/* 2026-11-28 右上角补年月小字，日数仍是大字；两行贴紧，不改变卡片头部高度 */
+.sg-moment-day-ym { display: block; font-size: .75rem; font-weight: 600; color: var(--sg-muted); letter-spacing: .02em; }
 .sg-moment-day b {
   display: block;
   font-family: var(--font-sans); font-size: 1.75rem; font-weight: 800;

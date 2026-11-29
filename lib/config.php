@@ -1,4 +1,9 @@
 <?php
+if (!defined('SG_THEME_VERSION')) {
+    /* 主题版本号单一事实源：与 index.php 头注释 @version 保持同步（1.2.8）。
+       第一百零九轮新增 —— 需要在 HTML 注释里输出指纹，区分「新代码渲染」与「页面级缓存旧快照」。 */
+    define('SG_THEME_VERSION', '1.3.0');
+}
 /**
  * Soraglass 配置读取层
  * Typecho 1.3 主题设置以 JSON 存于 options 表的 theme:<目录名> 行，
@@ -110,10 +115,16 @@ function sg_json(string $key, string $name, array $default = []): array
 /**
  * 外网数据的缓存文件路径（歌单 / GitHub 仓库 / AI 日报共用）。
  *
- * 优先 `/tmp/soraglass-cache/`；宝塔的 open_basedir 一般放行 /tmp，
- * 但少数环境把它锁死在站点目录里 —— 那时退回 `dist/data/cache/`，
+ * 优先 `/tmp/soraglass-cache/<站点命名空间>/`；宝塔的 open_basedir 一般放行 /tmp，
+ * 但少数环境把它锁死在站点目录里 —— 那时退回 `SG_ROOT/dist/data/cache/`，
  * 否则 `@file_put_contents` 静默失败，缓存永远建不起来，
  * 每次访问都直连外网、每次都要等到超时，页面慢得莫名其妙。
+ *
+ * 第一百零八轮加命名空间：同一台服务器（宝塔常见多站点共用 /tmp）上的多个 Typecho
+ * 都会写进 soraglass-cache/，谁后写谁覆盖 —— A 站的 stats-total-words.json 会被
+ * B 站的 KPI 数字顶掉（「总字数 1」这类灵白数字的来源，旧版本字段口径还不一样）。
+ * 按 SG_ROOT（各站点安装路径唯一且稳定，不依赖域名）取 10 位哈希做子目录，
+ * 各站写各自命名空间；旧的无命名空间文件留在原地自然过期，不读也不删。
  *
  * 返回空串表示两处都不可写：调用方按「不缓存」处理，功能不受影响。
  */
@@ -123,8 +134,9 @@ function sg_cache_file(string $name): string
 
     if ($dir === null) {
         $dir = '';
+        $namespace = substr(md5(SG_ROOT), 0, 10);
         $candidates = [
-            rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'soraglass-cache',
+            rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'soraglass-cache' . DIRECTORY_SEPARATOR . $namespace,
             SG_ROOT . '/dist/data/cache',
         ];
         foreach ($candidates as $candidate) {

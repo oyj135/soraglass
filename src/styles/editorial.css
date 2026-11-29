@@ -723,16 +723,32 @@ html.sg-readmode [data-sg-readmode-toggle] { color: var(--sg-accent-ink); border
    触发器 = .sg-nav-link 同款（复用 hover/当前页实底）；面板 = 横排玻璃胶囊（复用源站 sub_menus
    横排形态 + sg-sub-menu 入场动画）；条目 = 彩色图标块 + 页名，当前页实底朱批白字。
    交互：桌面 hover/focus-within 直接展开，触屏/锁定由 navigation-ui.ts 的 is-open 接管；
-   .sg-nav-group-menu::before 透明桥接防斜向断触（沿用旧「更多」配方）。 */
+   .sg-nav-group::after + .sg-nav-group-menu::before 双透明桥防斜向/慢速断触。 */
 .sg-nav-group { position: relative; display: inline-flex; }
+
+/* 2026-11-28 悬停走廊补强：慢速移动断触修复。
+   根因有两个：① 旧桥只有菜单自己的 ::before（高 .7rem），而菜单入场动画
+   （.1s 延迟 + 从 10px 上浮）会让桥随菜单整体下沉，动画期内缝隙上段裸露；
+   ② 按钮负水平 margin 让组盒比按钮窄，斜向离开按钮侧缘也丢 hover。
+   慢移时浏览器逐点采样，采到裸区即脱离组 hover，菜单当场收起；快移则跳过。
+   修法：桥挂到组上（不随菜单动画位移），铺满组盒下方 1.4rem（盖住 11.2px
+   静止缝 + 10px 动画下沉），左右各探出 .75rem 盖住按钮侧翼。 */
+.sg-nav-group::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: -.75rem;
+  right: -.75rem;
+  height: 1.4rem;
+}
 
 .sg-nav-group-menu::before {
   content: '';
   position: absolute;
-  top: -.7rem;
+  top: -1.3rem;
   left: 0;
   width: 100%;
-  height: .7rem;
+  height: 1.3rem;
 }
 
 .sg-nav-group-btn .sg-ci { width: .85rem; height: .85rem; transition: transform .3s var(--sg-ease); }
@@ -757,7 +773,7 @@ html.sg-readmode [data-sg-readmode-toggle] { color: var(--sg-accent-ink); border
   border-radius: var(--sg-radius-outer);
   background: var(--sg-card-strong);
   box-shadow: var(--sg-shadow-strong);
-  animation: sg-sub-menu .3s var(--sg-ease) .1s both;
+  animation: sg-sub-menu .3s var(--sg-ease) both;
 }
 @keyframes sg-sub-menu {
   from { opacity: 0; transform: translateY(10px); }

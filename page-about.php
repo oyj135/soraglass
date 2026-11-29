@@ -5,10 +5,15 @@
  * @package custom
  *
  * 结构与源站 components/AboutClient.tsx 一致：
- * 横幅图（底部渐变）→ 上提头像 → 「关于我」+ 英文副标题 → 分段控件 → 细线 → 内容。
+ * 横幅图（底部渐变）→ 上提头像 → 「关于我」+ 英文副标题 → 分段控件 → 细线 → 内容卡。
+ *
+ * 「自我介绍」tab：短签名 / 状态标签 + 关于我 / 正在做 / 喜欢的事 / 联系方式四块轻卡，
+ * 后三项支持页面自定义字段覆盖，留空时读取主题设置；精选项目与项目页同源，取 3 个。
+ * 英文副标题可被独立页自定义字段 subtitle 覆盖，留空走默认句式。
  *
  * 「研究动态」面板 = 近一年贡献热力图 + 动态时间线，数据全部来自本站数据库：
- *   sg_post_heatmap()  按 table.contents.created 自己分桶（不依赖 DB 日期函数）
+ *   sg_post_heatmap()  按 table.contents.created 自己分桶（不依赖 DB 日期函数）；
+ *                      不含碎语（第一百一十一轮，与首页「年度产出」同口径）
  *   sg_activity_feed() 最近文章 + 分类缩略名 → 文章 / 杂谈 / 说说 三种动作
  */
 if (!defined('SG_ROOT')) {
@@ -20,6 +25,33 @@ $sgAuthor = sg_opt('sgAuthorName', '博主');
 $sgAvatar = sg_opt('sgAvatarUrl', sg_theme_url('dist/img/avatar.svg'));
 $sgBanner = sg_field($this, 'cover', sg_opt('sgDefaultCover', sg_placeholder(1015, 1600, 600)));
 $sgHome   = rtrim((string) $this->options->siteUrl, '/') . '/';
+
+/* 自我介绍 tab 的结构化模块（第一百一十一轮）：社交行与精选项目全复用现有数据源，
+   不加任何新设置项。精选项目与项目页完全同源（项目页正文 JSON → 后台项目 JSON →
+   GitHub → 内置示例），项目页不存在时不输出，避免「全部项目」死链。 */
+$sgEyebrow       = sg_field($this, 'subtitle', "Hello World, I'm {$sgAuthor}");
+$sgAboutSocial   = sg_json('sgSocial', 'social', []);
+$sgProjectsUrl   = sg_page_exists('projects') ? sg_page_url('projects') : '';
+$sgAboutProjects = $sgProjectsUrl !== ''
+    ? array_slice(sg_projects_for_page(null, sg_page_raw_text_by_slug('projects')), 0, 3)
+    : [];
+
+$sgAboutSignature = trim(sg_field($this, 'aboutSignature', sg_opt('sgAboutSignature', '')));
+$sgAboutStatus = [];
+foreach (preg_split('/[\r\n,，|｜]+/u', sg_field($this, 'aboutStatus', sg_opt('sgAboutStatus', ''))) ?: [] as $sgStatusItem) {
+    $sgStatusItem = trim($sgStatusItem);
+    if ($sgStatusItem !== '') {
+        $sgAboutStatus[] = $sgStatusItem;
+    }
+    if (count($sgAboutStatus) === 4) {
+        break;
+    }
+}
+$sgAboutDoing = trim(sg_field($this, 'aboutDoing', sg_opt('sgAboutDoing', '')));
+$sgAboutLikes = trim(sg_field($this, 'aboutLikes', sg_opt('sgAboutLikes', '')));
+$sgAboutContact = trim(sg_field($this, 'aboutContact', sg_opt('sgAboutContact', '')));
+$sgAboutHasContact = $sgAboutContact !== '' || $sgAboutSocial !== [];
+$sgAboutPair = $sgAboutDoing !== '' && $sgAboutLikes !== '';
 
 $sgHeat = sg_post_heatmap();
 $sgFeed = sg_activity_feed(12);
@@ -57,7 +89,17 @@ if ($sgWeek) {
       <div class="sg-about-head">
         <div class="sg-about-title">
           <h1><?php echo sg_e((string) $this->title); ?></h1>
-          <p class="sg-about-eyebrow">Hello World, I'm <?php echo sg_e($sgAuthor); ?></p>
+          <p class="sg-about-eyebrow"><?php echo sg_e($sgEyebrow); ?></p>
+          <?php if ($sgAboutSignature !== '') : ?>
+          <p class="sg-about-signature"><?php echo sg_e($sgAboutSignature); ?></p>
+          <?php endif; ?>
+          <?php if ($sgAboutStatus) : ?>
+          <ul class="sg-about-status" aria-label="当前状态">
+            <?php foreach ($sgAboutStatus as $sgStatusItem) : ?>
+            <li><?php echo sg_e($sgStatusItem); ?></li>
+            <?php endforeach; ?>
+          </ul>
+          <?php endif; ?>
         </div>
 
         <div class="sg-seg" data-sg-seg="tab" role="tablist" aria-label="关于页分区">
@@ -69,9 +111,83 @@ if ($sgWeek) {
       <hr class="sg-about-rule">
 
       <div class="sg-about-panel" data-sg-seg-panel="tab:intro">
-        <div class="sg-prose" data-sg-article><?php $this->content(); ?></div>
-        <?php if (trim((string) $this->content) === '') : ?>
-        <p class="sg-about-empty">这个页面还没有正文。到后台「管理 → 独立页面」编辑它，内容会原样渲染在这里。</p>
+        <?php /* 编辑式正文：直接落在玻璃大卡上，印章标题 + 一二三墨块编号（第一百一十二轮） */ ?>
+        <section class="sg-about-intro">
+          <h2 class="sg-about-block-title"><span class="sg-about-seal" aria-hidden="true">璃</span>关于我</h2>
+          <div class="sg-prose sg-about-prose" data-sg-article><?php $this->content(); ?></div>
+          <?php if (trim((string) $this->content) === '') : ?>
+          <p class="sg-about-empty">这个页面还没有正文。到后台「管理 → 独立页面」编辑它，内容会原样渲染在这里。</p>
+          <?php endif; ?>
+        </section>
+
+        <?php if ($sgAboutDoing !== '' || $sgAboutLikes !== '') : ?>
+        <div class="sg-about-duo<?php echo $sgAboutPair ? ' is-pair' : ''; ?>">
+          <?php if ($sgAboutDoing !== '') : ?>
+          <article class="sg-about-tile sg-about-tile--doing">
+            <span class="sg-about-tile-mark" aria-hidden="true"><?php echo sg_icon_color('code'); ?></span>
+            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true"><?php echo sg_icon_color('code'); ?></span>正在做<span class="sg-about-now" aria-hidden="true"></span></h2>
+            <p><?php echo nl2br(sg_e($sgAboutDoing)); ?></p>
+          </article>
+          <?php endif; ?>
+
+          <?php if ($sgAboutLikes !== '') : ?>
+          <article class="sg-about-tile sg-about-tile--likes">
+            <span class="sg-about-tile-mark" aria-hidden="true"><?php echo sg_icon_color('heart'); ?></span>
+            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true"><?php echo sg_icon_color('heart'); ?></span>喜欢的事</h2>
+            <p><?php echo nl2br(sg_e($sgAboutLikes)); ?></p>
+          </article>
+          <?php endif; ?>
+        </div>
+        <?php endif; ?>
+
+        <?php if ($sgAboutHasContact) : ?>
+        <section class="sg-about-contact">
+          <div class="sg-about-contact-copy">
+            <h2 class="sg-about-block-title"><span class="sg-about-seal sg-about-seal--quiet" aria-hidden="true">信</span>联系方式</h2>
+            <?php if ($sgAboutContact !== '') : ?>
+            <p><?php echo nl2br(sg_e($sgAboutContact)); ?></p>
+            <?php endif; ?>
+          </div>
+          <?php if ($sgAboutSocial) : ?>
+          <div class="sg-about-pills">
+            <?php foreach ($sgAboutSocial as $sgSocialItem) : ?>
+            <?php if (!is_array($sgSocialItem)) { continue; } ?>
+            <a class="sg-about-pill <?php echo sg_e(sg_social_brand_class($sgSocialItem)); ?>" href="<?php echo sg_e(sg_value($sgSocialItem, 'url', '#')); ?>" target="_blank" rel="noopener noreferrer" title="<?php echo sg_e(sg_value($sgSocialItem, 'name', '链接')); ?>" aria-label="<?php echo sg_e(sg_value($sgSocialItem, 'name', '链接')); ?>">
+              <?php echo sg_social_svg(sg_social_icon($sgSocialItem)); ?>
+              <span><?php echo sg_e(sg_value($sgSocialItem, 'name', '链接')); ?></span>
+            </a>
+            <?php endforeach; ?>
+          </div>
+          <?php endif; ?>
+        </section>
+        <?php endif; ?>
+
+        <?php if ($sgAboutProjects) : ?>
+        <section class="sg-about-projects">
+          <div class="sg-about-projects-head">
+            <h2 class="sg-about-projects-title">精选项目</h2>
+            <a class="sg-about-projects-more" href="<?php echo sg_e($sgProjectsUrl); ?>">全部项目 →</a>
+          </div>
+          <div class="sg-about-projects-grid">
+            <?php foreach ($sgAboutProjects as $sgAboutProject) : ?>
+            <?php
+              if (!is_array($sgAboutProject)) { continue; }
+              $sgProjName = trim((string) sg_value($sgAboutProject, 'name', ''));
+              if ($sgProjName === '') { continue; }
+              $sgProjDesc = trim((string) sg_value($sgAboutProject, 'description', ''));
+              if ($sgProjDesc === '') { $sgProjDesc = trim((string) sg_value($sgAboutProject, 'note', '')); }
+              $sgProjHref = trim((string) sg_value($sgAboutProject, 'githubUrl', ''));
+              if ($sgProjHref === '') { $sgProjHref = trim((string) sg_value($sgAboutProject, 'url', '')); }
+              $sgProjBlank = preg_match('~^https?://~i', $sgProjHref) === 1;
+              if ($sgProjHref === '') { $sgProjHref = $sgProjectsUrl; }
+            ?>
+            <a class="sg-about-project" href="<?php echo sg_e($sgProjHref); ?>"<?php echo $sgProjBlank ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>>
+              <b><?php echo sg_e($sgProjName); ?></b>
+              <?php if ($sgProjDesc !== '') : ?><span><?php echo sg_e($sgProjDesc); ?></span><?php endif; ?>
+            </a>
+            <?php endforeach; ?>
+          </div>
+        </section>
         <?php endif; ?>
       </div>
 
@@ -158,6 +274,9 @@ if ($sgWeek) {
           </a>
           <?php endforeach; ?>
         </div>
+        <?php if (sg_page_exists('archives')) : ?>
+        <a class="sg-timeline-more" href="<?php echo sg_e(sg_page_url('archives')); ?>">查看全部动态 →</a>
+        <?php endif; ?>
         <?php else : ?>
         <p class="sg-about-empty">还没有发布过文章，这里会显示最近 12 条动态。</p>
         <?php endif; ?>

@@ -10,7 +10,7 @@ if (!defined('SG_ROOT')) {
 $this->need('header.php');
 
 /* 数据源优先级（sg_friends_for_page）：① 本页正文 JSON（正文不再当文章渲染）；
-   ② 后台「友链 JSON」；③ 主题内置示例。正文不是 JSON 时当页面介绍渲染。 */
+   ② 主题内置示例。后台「友链 JSON（兜底）」已于第一百零六轮移除，首页 KPI 与本页同源。正文不是 JSON 时当页面介绍渲染。 */
 $sgRaw = sg_page_raw_text($this);
 $sgFromBody = false;
 $sgFriends = sg_friends_for_page($this, $sgRaw, $sgFromBody);
@@ -22,8 +22,9 @@ $sgHead = [
 ];
 /* 友链卡（2026-11-19 第六轮，改按源站 volantis 形态：_config flink_style: volantis
    + custom.css 的覆盖）—— 16:10 站点截图在上，下面是圆头像 / 站名（1 行）/ 简介（2 行）。
-   截图字段 siteShot 可选，未填时与源站同款走 thum.io 在线截屏（失败由 onerror 摘掉图区，
-   卡片自动退化为纯文字卡）；兼容旧JSON，输出时统一转义。 */
+   截图字段 siteShot 可选，未填时与源站同款走 thum.io 在线截屏；截图与头像均走
+   IO 懒加载（data-lazy-src），未到位 / 失败时留玻璃模糊占位，卡片不会塌；
+   兼容旧JSON，输出时统一转义。 */
 $sgString = static function (array $row, string $key, string $fallback = ''): string {
     return isset($row[$key]) && is_scalar($row[$key]) && (string) $row[$key] !== ''
         ? (string) $row[$key] : $fallback;
@@ -41,7 +42,7 @@ $sgFriends = array_map(static function (array $row) use ($sgString): array {
         'url' => $sgUrl,
         'host' => $sgHost,
         'description' => $sgString($row, 'description'),
-        'avatar' => sg_media($sgString($row, 'avatar'), sg_theme_url('dist/img/avatar.svg')),
+        'avatar' => sg_media($sgString($row, 'avatar'), ''),
         'siteshot' => $sgShot !== '' ? $sgShot : 'https://image.thum.io/get/allowJPG/wait/20/width/600/crop/950/' . $sgUrl,
     ];
 }, $sgFriends);
@@ -59,10 +60,13 @@ $sgFriends = array_map(static function (array $row) use ($sgString): array {
     <?php /* 第四十二轮回到源站形态：整卡一个 <a>，内容是「16:10 截图 + 头像/站名/域名/简介」，
                简介常显两行，不再有抽屉与展开；悬停只有上浮 + 光晕 + 截图微放大。 */ ?>
     <a class="sg-flink-item" href="<?php echo sg_e($sgFriend['url']); ?>" target="_blank" rel="noopener noreferrer" title="<?php echo sg_e($sgFriend['name']); ?>" aria-label="<?php echo sg_e('访问 ' . $sgFriend['name'] . '（新窗口）'); ?>">
-      <?php /* 截图失败（thum.io 超时 / 站点拒绝）时只隐藏图片，16:10 的占位层还在，卡片不会塌 */ ?>
-      <span class="sg-flink-shot"><img src="<?php echo sg_e($sgFriend['siteshot']); ?>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none'"></span>
+      <?php /* 截图与头像走画廊同款 IO 懒加载（src 恒为 1px GIF，真址放 data-lazy-src）：
+               原生 loading=lazy 会被 Chrome 提前预取、约等于整页全量下载；IO 链路才是
+               「滚到才加载」。未到位 / 失败时由 .sg-flink-shot / .sg-flink-icon 的玻璃
+               模糊占位承接，不再换主题默认图（onerror 换图已下线）。 */ ?>
+      <span class="sg-flink-shot"><img src="<?php echo sg_e(sg_lazy_src()); ?>" data-lazy-src="<?php echo sg_e($sgFriend['siteshot']); ?>" alt="" decoding="async" referrerpolicy="no-referrer"></span>
       <span class="sg-flink-info">
-        <span class="sg-flink-icon"><img src="<?php echo sg_e($sgFriend['avatar']); ?>" alt="<?php echo sg_e($sgFriend['name']); ?>" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='<?php echo sg_e(sg_theme_url('dist/img/avatar.svg')); ?>'"></span>
+        <span class="sg-flink-icon"><img src="<?php echo sg_e(sg_lazy_src()); ?>" data-lazy-src="<?php echo sg_e($sgFriend['avatar']); ?>" alt="<?php echo sg_e($sgFriend['name']); ?>" decoding="async" referrerpolicy="no-referrer"></span>
         <span class="sg-flink-name"><?php echo sg_e($sgFriend['name']); ?></span>
         <?php if ($sgFriend['host'] !== '') : ?>
         <span class="sg-flink-host"><?php echo sg_e($sgFriend['host']); ?></span>
@@ -76,7 +80,7 @@ $sgFriends = array_map(static function (array $row) use ($sgString): array {
   <div class="sg-glass sg-notfound">
     <span class="sg-notfound-code">空</span>
     <h2>还没有友链</h2>
-    <p>两种填法任选：① 编辑本页，正文直接粘贴 JSON（以 <code>[</code> 开头的友链数组，字段：name / url / description / avatar / siteshot）；② 后台 → 外观 → 主题设置 →「友链 JSON（兜底）」。</p>
+    <p>编辑本页，正文直接粘贴 JSON 即可：以 <code>[</code> 开头的友链数组，字段：name / url / description / avatar / siteshot（后三项可省略）。留空则显示主题内置示例。</p>
   </div>
   <?php endif; ?>
 </main>

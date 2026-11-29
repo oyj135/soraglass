@@ -417,10 +417,9 @@ $GLOBALS['SG_SEASON'] = [
       <?php if ($sgSCurTerm) : ?>
       <p class="sg-stage-romance"><?php echo sg_e($sgSCurTerm['gloss']); ?></p>
       <?php endif; ?>
-      <details class="sg-stage-manual">
-        <summary>这一页怎么读</summary>
-        <p>一条黄道，两种读法：节气把黄道分成二十四段，宫分成十二段。宫不是天上的星座，是同一条黄道的十二等分。</p>
-      </details>
+      <?php /* 2026-11-28 用户要求：这句概念说明不再藏在 <details> 里，改成定调句下方一行常显小字。
+         「一条黄道，两种读法」是整页的钥匙，第一次来的人应该第一眼就看到。 */ ?>
+      <p class="sg-stage-manual">一条黄道，两种读法：节气把黄道分成二十四段，宫分成十二段。宫不是天上的星座，是同一条黄道的十二等分。</p>
     </header>
 
   <?php if ($sgSMode === 'none') : ?>
@@ -455,6 +454,25 @@ $GLOBALS['SG_SEASON'] = [
   <?php endif; ?>
   </section>
 
+  <?php /* 年份切换紧挨轮盘（2026-11-28 用户要求）：看别的年份不必再滚到页脚。
+     ‹ › 一对只跨一年；中间胶囊行复用 .sg-year 样式，保留当前选择参数（§5 F5）。 */ ?>
+  <?php if ($sgSYears) : ?>
+  <nav class="sg-wheel-years" aria-label="年份">
+    <?php
+    $sgSYearAt = array_search($sgSYear, $sgSYears, true);
+    $sgSYearPrev = $sgSYearAt !== false && $sgSYearAt > 0 ? (int) $sgSYears[$sgSYearAt - 1] : 0;
+    $sgSYearNext = $sgSYearAt !== false && $sgSYearAt < count($sgSYears) - 1 ? (int) $sgSYears[$sgSYearAt + 1] : 0;
+    ?>
+    <a class="sg-wheel-year-step<?php echo $sgSYearPrev ? '' : ' is-disabled'; ?>" href="<?php echo $sgSYearPrev ? sg_e($sgSYearUrl($sgSYearPrev)) : '#'; ?>"<?php echo $sgSYearPrev ? '' : ' aria-disabled="true" tabindex="-1"'; ?> rel="prev">‹</a>
+    <div class="sg-years-row">
+      <?php foreach ($sgSYears as $sgY) : ?>
+      <a class="sg-year<?php echo $sgY === $sgSYear ? ' is-current' : ''; ?>" href="<?php echo sg_e($sgSYearUrl($sgY)); ?>"<?php echo $sgY === $sgSYear ? ' aria-current="true"' : ''; ?>><?php echo (int) $sgY; ?></a>
+      <?php endforeach; ?>
+    </div>
+    <a class="sg-wheel-year-step<?php echo $sgSYearNext ? '' : ' is-disabled'; ?>" href="<?php echo $sgSYearNext ? sg_e($sgSYearUrl($sgSYearNext)) : '#'; ?>"<?php echo $sgSYearNext ? '' : ' aria-disabled="true" tabindex="-1"'; ?> rel="next">›</a>
+  </nav>
+  <?php endif; ?>
+
   <?php /* 幕二 · 年表：与舞台同处一张纸，展陈与对照表仍挂同一条时间轴脊柱 */ ?>
   <section class="sg-season-chronicle" data-sg-reveal>
     <?php $this->need('partials/season-range.php'); ?>
@@ -463,15 +481,10 @@ $GLOBALS['SG_SEASON'] = [
   </div>
   <?php /* 纸面到此合上；跋在纸外，单独一条低对比页脚 */ ?>
 
-  <?php /* 幕三 · 跋：年份、前后节气与口径，收成一条低对比的页脚 */ ?>
+  <?php /* 幕三 · 跋：前后节气与口径，收成一条低对比的页脚。
+     2026-11-28：年份行已上移到轮盘下方（.sg-wheel-years），这里不再重复。 */ ?>
   <footer class="sg-season-colophon" data-sg-reveal>
-    <nav class="sg-season-years" aria-label="年份与相邻节气">
-      <div class="sg-years-row">
-        <span class="sg-years-label">年份</span>
-        <?php foreach ($sgSYears as $sgY) : ?>
-        <a class="sg-year<?php echo $sgY === $sgSYear ? ' is-current' : ''; ?>" href="<?php echo sg_e($sgSYearUrl($sgY)); ?>"<?php echo $sgY === $sgSYear ? ' aria-current="true"' : ''; ?>><?php echo (int) $sgY; ?></a>
-        <?php endforeach; ?>
-      </div>
+    <nav class="sg-season-years" aria-label="相邻节气">
       <div class="sg-season-nav">
         <?php if ($sgSPrevUrl !== '') : ?>
         <a href="<?php echo sg_e($sgSPrevUrl); ?>">← 上一节气</a>

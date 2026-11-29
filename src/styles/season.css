@@ -160,26 +160,19 @@ html.dark .sg-season {
 }
 .sg-stage-romance::after { display: none; }
 
-/* 「这一页怎么读」默认收起：文案一个字没删，只是不再占首屏（P1-10 收到定调句右下） */
+/* 「这一页怎么读」：2026-11-28 由默认收起的 <details> 改为定调句下方一行常显小字。
+   这句是整页概念的唯一解释，不该藏在折叠里；用 muted 色 + 左侧短朱线，不抢定调句。 */
 .sg-stage-manual {
-  margin-top: .3rem;
-  font-size: .78rem;
-  align-self: flex-end;
-}
-.sg-stage-manual summary {
-  display: inline-block;
-  cursor: pointer;
-  letter-spacing: .14em;
-  color: var(--sg-muted);
-}
-.sg-stage-manual summary:hover { color: var(--sg-accent-deep); }
-.sg-stage-manual p {
   max-width: 40rem;
-  margin: .7rem 0 0;
+   margin: .7rem 0 0;
   font-size: .84rem;
   line-height: 1.9;
   color: var(--sg-muted);
-  text-align: left;
+  padding-left: .75rem;
+  border-left: 2px solid color-mix(in srgb, var(--sg-warm) 45%, transparent);
+}
+@media (max-width: 1080px) {
+  .sg-stage-manual { margin-left: auto; margin-right: auto; text-align: left; }
 }
 
 /* ---------- 仪表（盘 + 右栏读数）---------- */
@@ -213,7 +206,7 @@ html.dark .sg-season {
 }
 .sg-reading-k {
   font-family: var(--sg-num);
-  font-size: .64rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：读数键是中文，.64rem → .72rem */
   letter-spacing: .2em;
   color: var(--sg-muted);
   white-space: nowrap;
@@ -228,7 +221,7 @@ html.dark .sg-season {
   line-height: 1.2;
 }
 .sg-reading-u {
-  font-size: .66rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：单位行含中文，.66rem → .72rem */
   letter-spacing: .08em;
   color: var(--sg-muted);
 }
@@ -321,10 +314,10 @@ html.dark .sg-season {
   pointer-events: none;
 }
 .sg-wheel.is-stamped .sg-seal--draw {
-  animation: sg-seal-stamp-center .6s cubic-bezier(.18, .86, .28, 1) forwards;
+  animation: sg-seal-stamp-center .5s cubic-bezier(.18, .86, .28, 1) forwards;
 }
 .sg-wheel.is-stamped .sg-seal--draw::after {
-  animation: sg-seal-bleed .9s ease-out .16s forwards;
+  animation: sg-seal-bleed .8s ease-out .12s forwards;
 }
 @keyframes sg-seal-stamp-center {
   from { opacity: 0; transform: translate(-50%, -50%) scale(1.7) rotate(-8deg); filter: blur(4px); }
@@ -339,6 +332,24 @@ html.dark .sg-season {
 }
 /* 落章时让盘心读数让位：印压上去，字就不该透出来 */
 .sg-wheel.is-stamped .sg-wheel-center { opacity: 0; }
+/* 2026-11-28 落章后「立即前往」：盘面变手型，朱印下浮出一行小字提示可点。
+   停驻只有 0.9s，这行字是给想立刻走的人的，不是必读。 */
+.sg-wheel.is-stamped--armed .sg-wheel-plot { cursor: pointer; }
+.sg-wheel.is-stamped--armed .sg-seal--draw::before {
+  content: '点击立即前往';
+  position: absolute;
+  left: 50%;
+  top: calc(100% + .55rem);
+  transform: translateX(-50%);
+  font-family: var(--sg-num);
+  font-size: .6rem;
+  letter-spacing: .18em;
+  white-space: nowrap;
+  color: var(--sg-muted);
+  opacity: 0;
+  animation: sg-seal-hint .4s ease-out .35s forwards;
+}
+@keyframes sg-seal-hint { to { opacity: .85; } }
 @media (prefers-reduced-motion: reduce) {
   .sg-wheel.is-stamped .sg-seal--draw {
     animation: none;
@@ -500,7 +511,8 @@ html.dark .sg-season {
    平时不挂 transition，拖动时每一帧写 --sg-rot 才不会被「追赶」拖出橡皮筋感。 */
 .sg-wheel-plot.is-drawing .sg-wheel-rotor,
 .sg-wheel-plot.is-drawing::after {
-  transition: transform var(--sg-spin-dur, 3.4s) cubic-bezier(.16, .86, .24, 1);
+  /* 2026-11-28：3.4s → 2.2s，缓动末尾收得更紧（.06,.9,.18,1），落定前最后 15° 几乎停在针尖下 */
+  transition: transform var(--sg-spin-dur, 2.2s) cubic-bezier(.06, .9, .18, 1);
 }
 .sg-wheel-plot.is-snapping .sg-wheel-rotor,
 .sg-wheel-plot.is-snapping::after {
@@ -511,7 +523,7 @@ html.dark .sg-season {
 .sg-wheel-plot.is-drawing .sg-wheel-term-label,
 .sg-wheel-plot.is-drawing .sg-wheel-gong-label,
 .sg-wheel-plot.is-drawing .sg-wheel-year-label {
-  transition: transform var(--sg-spin-dur, 3.4s) cubic-bezier(.16, .86, .24, 1), fill .2s ease-out;
+  transition: transform var(--sg-spin-dur, 2.2s) cubic-bezier(.06, .9, .18, 1), fill .2s ease-out;
 }
 .sg-wheel-plot.is-snapping .sg-wheel-term-label,
 .sg-wheel-plot.is-snapping .sg-wheel-gong-label,
@@ -567,6 +579,38 @@ html.dark .sg-season {
 .sg-wheel-draw:focus-visible { outline: 2px solid var(--sg-warm); outline-offset: 3px; }
 /* 摇卦进行中：按钮不可再按，亮度退一档（不是 disabled 属性，避免失焦） */
 .sg-wheel-draw[aria-disabled='true'] { opacity: .5; cursor: default; transform: none; }
+
+/* 年份切换行（2026-11-28）：紧挨轮盘，‹ 2024 2025 2026 ›。胶囊复用跋里的 .sg-year。
+   到头的 ‹ › 退成占位（aria-disabled + tabindex=-1），保持左右对称不塌。 */
+.sg-wheel-years {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  margin-top: clamp(.9rem, 2.2vw, 1.3rem);
+  padding-top: clamp(.8rem, 2vw, 1.1rem);
+  border-top: 1px dashed color-mix(in srgb, var(--sg-line) 70%, transparent);
+}
+.sg-wheel-year-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid var(--sg-line);
+  border-radius: 50%;
+  font-family: var(--sg-num);
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--sg-text);
+  transition: border-color .15s ease-out, color .15s ease-out;
+}
+.sg-wheel-year-step:hover { border-color: var(--sg-accent-deep); color: var(--sg-accent-deep); }
+.sg-wheel-year-step:focus-visible { outline: 2px solid var(--sg-warm); outline-offset: 2px; }
+.sg-wheel-year-step.is-disabled { opacity: .28; pointer-events: none; }
+.sg-wheel-years .sg-years-row { flex-wrap: nowrap; gap: .25rem; }
+.sg-wheel-years .sg-year { text-decoration: none; }
+.sg-wheel-years .sg-year:hover:not(.is-current) { color: var(--sg-text); }
 
 /* 可拖动：桌面显示抓手，拖动中变握持（触屏不启用拖动，见 season.ts） */
 @media (hover: hover) and (pointer: fine) {
@@ -750,6 +794,14 @@ html.dark .sg-season {
   fill: color-mix(in srgb, var(--sg-text) 48%, transparent);
   letter-spacing: .1em;
 }
+/* 2026-11-28 岁首防碰撞：岁首在黄道 315°，盘转到当令时它常落到右侧与「大寒 / 立春」贴字。
+   刻线（.sg-wheel-year）永远在；二字只在鼠标悬停到盘面、或键盘停在轮盘上时出现。
+   读屏不受影响：sr-only 列表与各 <title> 本来就不含它。 */
+.sg-wheel-year-label { opacity: 0; transition: opacity .18s ease-out; }
+.sg-wheel-disc:hover .sg-wheel-year-label,
+.sg-wheel-disc:focus-within .sg-wheel-year-label,
+.sg-wheel-plot.is-drawing .sg-wheel-year-label { opacity: 1; }
+.sg-wheel-year-label:hover { opacity: 1; }
 
 /* ---------- P1-12 日轨 + 日点 + 晷影 ----------
    日轨：盘心留白上 55%，1px 朱线弧（viewBox 半径 47），弧高由 --sg-sun-h 定。
@@ -848,7 +900,7 @@ html.dark .sg-season {
 }
 .sg-wheel-center-sub {
   font-family: var(--sg-num);
-  font-size: .7rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：副题含「N 篇」，.7rem → .72rem */
   letter-spacing: .12em;
   line-height: 1.6;
   color: var(--sg-muted);
@@ -879,7 +931,7 @@ html.dark .sg-season {
 }
 .sg-wheel-hou-caption {
   font-family: var(--sg-num);
-  font-size: .58rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：候名是中文，.58rem → .72rem */
   letter-spacing: .08em;
   color: var(--sg-muted);
   opacity: .85;
@@ -935,7 +987,7 @@ html.dark .sg-season {
   position: absolute;
   top: calc(100% + .2rem);
   left: 0;
-  font-size: .68rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：宫名是中文，.68rem → .72rem */
   color: var(--sg-muted);
   letter-spacing: .04em;
   white-space: nowrap;
@@ -1074,7 +1126,7 @@ html.dark .sg-season {
 .sg-range-hou-btn:hover { background: color-mix(in srgb, var(--sg-text) 3%, transparent); }
 .sg-range-hou-ord {
   font-family: var(--sg-num);
-  font-size: .66rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：候序是中文，.66rem → .72rem */
   letter-spacing: .18em;
   color: var(--sg-muted);
 }
@@ -1151,7 +1203,7 @@ html.dark .sg-season {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.sg-range-card-date { flex: 0 0 auto; font-family: var(--sg-num); font-size: .66rem; letter-spacing: .06em; opacity: .82; font-variant-numeric: tabular-nums; }
+.sg-range-card-date { flex: 0 0 auto; font-family: var(--sg-num); font-size: .72rem; letter-spacing: .06em; opacity: .82; font-variant-numeric: tabular-nums; } /* 2026-11-28 P1-3：含「第 N 天」，.66rem → .72rem */
 /* 展陈区改成纸面之后，无封面卡与纸面同色、只剩一圈描边，看着像表格行。
    给一层浅墨（--sg-chip）让它仍然「是一张卡」。 */
 .sg-range-card.is-plain { aspect-ratio: auto; min-height: 0; background: var(--sg-chip); }
@@ -1256,20 +1308,20 @@ html.dark .sg-season {
   padding-bottom: .55rem;
   border-bottom: 1px solid color-mix(in srgb, var(--sg-text) 34%, transparent);
   font-family: var(--sg-num);
-  font-size: .66rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：表头是中文，.66rem → .72rem */
   letter-spacing: .22em;
   color: var(--sg-muted);
   white-space: nowrap;
 }
-/* 行：只有悬停才浮起，静置时靠留白分隔 */
+/* 行：静置靠留白分隔，分隔线是目录式点线（D 减法：不再画实线，像书目页） */
 .sg-table tbody tr {
   transition: background .16s ease-out, box-shadow .16s ease-out;
 }
 .sg-table tbody tr + tr td,
-.sg-table tbody tr + tr th { border-top: 1px solid color-mix(in srgb, var(--sg-line) 55%, transparent); }
+.sg-table tbody tr + tr th { border-top: 1px dotted color-mix(in srgb, var(--sg-line) 90%, transparent); }
 .sg-table tbody tr:hover { background: color-mix(in srgb, var(--sg-text) 3%, transparent); }
 
-/* 宫名：编号 + 名字，编号等宽退灰 */
+/* 名字：编号 + 名字，编号等宽退灰；宫表改条带后，编号归 24 节气表（黄道上的第几个刻度） */
 .sg-table tbody th {
   color: var(--sg-text);
   font-family: var(--font-serif);
@@ -1289,9 +1341,9 @@ html.dark .sg-season {
   color: var(--sg-muted);
   opacity: .7;
 }
-.sg-table-gong tbody { counter-reset: sg-gong; }
+.sg-table-term tbody { counter-reset: sg-gong; }
 
-/* 数字列：等宽、右对齐，零退成短横 */
+/* 数字列：等宽、右对齐，零退成短横（D 减法：模板里零篇输出空串，这里补短横） */
 .sg-table td.is-num {
   text-align: right;
   font-family: var(--sg-num);
@@ -1302,8 +1354,7 @@ html.dark .sg-season {
 }
 .sg-table td.is-num:empty::after { content: '–'; color: var(--sg-muted); opacity: .5; }
 
-/* 覆盖区间：两端对齐的破折，像目录的引导点 */
-.sg-table td:nth-child(3) { color: var(--sg-muted); font-size: .8rem; letter-spacing: .02em; }
+/* 覆盖区间列（条带化后仅 24 节气表的相关列仍在）：退灰小字 */
 
 /* 箭头：静置极淡，悬停行才亮成朱 */
 .sg-table td.is-link { text-align: right; width: 2.4rem; }
@@ -1354,6 +1405,93 @@ html.dark .sg-season {
 .sg-table-more[open] summary::before { content: '－'; }
 .sg-table-more[open] summary { margin-bottom: 1.2rem; }
 .sg-table-more > .sg-table { margin-top: .2rem; }
+
+/* ---------- A 黄道条带（2026-11-28 重设计）----------
+   一行 12 格 = 摊平的轮盘：春分在左（黄经 0°），按黄道次序排开，每格一宫 30°。
+   格内三行：宫名（衬线）、覆盖的两个节气、篇数墨点（0 篇一枚空心）。
+   当令格底压印朱；选中格朱边 + 淡朱底。窄屏横向滚动，格宽不减。
+   仍是 <table>：视觉隐藏的 thead 提供列头，格内是真实链接（SEO / 无 JS / 读屏）。 */
+.sg-band-scroll { overflow-x: auto; }
+/* 2026-11-28 P1-3：跨度「立春→雨水」是中文，.62rem → .72rem；
+   格宽同步 56 → 58rem（5 字 × 11.52px = 57.6px，56rem 格内宽只剩 57.1px 会剪字）。 */
+.sg-band {
+  width: 100%;
+  min-width: 58rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.sg-band td {
+  padding: 0;
+  border-left: 1px solid color-mix(in srgb, var(--sg-line) 80%, transparent);
+  vertical-align: top;
+}
+.sg-band td:first-child { border-left: 0; }
+.sg-band-cell {
+  display: flex;
+  flex-direction: column;
+  gap: .32rem;
+  min-height: 5.2rem;
+  padding: .68rem .55rem .7rem;
+  text-decoration: none;
+  transition: background-color .16s ease-out;
+}
+.sg-band-cell b {
+  font-family: var(--font-serif);
+  font-size: .92rem;
+  font-weight: 400;
+  letter-spacing: .08em;
+  color: var(--sg-text);
+  transition: color .16s ease-out;
+}
+.sg-band-span {
+  font-size: .72rem;
+  letter-spacing: 0;
+  color: var(--sg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sg-band-dots { display: flex; gap: 3px; margin-top: auto; }
+.sg-band-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sg-text) 52%, transparent);
+}
+.sg-band-dots i.is-zero {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sg-text) 30%, transparent);
+}
+.sg-band td:hover .sg-band-cell { background: color-mix(in srgb, var(--sg-text) 4%, transparent); }
+.sg-band td:hover .sg-band-cell b { color: var(--sg-warm); }
+.sg-band-cell:focus-visible { outline: 2px solid var(--sg-warm); outline-offset: -2px; }
+/* 当令：格底一条印朱，与轮盘当令格同一朱；名字回到全墨 */
+.sg-band td.is-now { box-shadow: inset 0 -3px 0 var(--sg-warm); }
+.sg-band td.is-now .sg-band-cell b { color: var(--sg-text); }
+/* 选中：朱边 + 淡朱底，与轮盘选中宫同一套 */
+.sg-band td.is-sel {
+  background: color-mix(in srgb, var(--sg-warm) 6%, transparent);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--sg-warm) 72%, transparent),
+    inset 0 -3px 0 color-mix(in srgb, var(--sg-warm) 72%, transparent);
+}
+/* 黄经轴：四分点用 space-between，恰好落在 0 / ⅓ / ⅔ / 末；与轮盘同源（春分 0°） */
+.sg-band-axis {
+  min-width: 58rem;
+  display: flex;
+  justify-content: space-between;
+  margin-top: .5rem;
+  padding-top: .45rem;
+  border-top: 1px dashed color-mix(in srgb, var(--sg-line) 90%, transparent);
+  font-family: var(--sg-num);
+  font-size: .72rem; /* 2026-11-28 P1-3：轴上有「春分」等中文，.6rem → .72rem */
+  letter-spacing: .08em;
+  color: var(--sg-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-band-cell,
+  .sg-band-cell b { transition: none; }
+}
 
 /* ============================================================
    幕三 · 跋
@@ -1577,14 +1715,28 @@ html.dark .sg-range-card-body { background: linear-gradient(to top, rgba(8, 7, 1
      由 JS 按 520 视角换算（不再手写 22/19/16px 三行魔法数字，那三行只在某一档盘宽下对）。
      盘宽同时从 17.5rem 抬到 19rem / 88vw：12px 的两个汉字要 24px，扇区弧长（r210、15°）
      在 280px 盘上只有 29.6px，会贴字；304px 盘上 32px 才松得开。 */
-  .sg-wheel { width: min(19rem, 88vw); --sg-wheel-target: 12; }
+  .sg-wheel { width: min(19rem, 88vw); --sg-wheel-target: 13; }
+  /* 2026-11-28 手机端宫名隐藏：r164 的宫环在 300px 盘上弧长只有 ~24px，两个字必然贴边；
+     色块与 12 道宫界刻度仍在，宫名由底部 12 格宫条的 title/aria-label 承担。
+     腾出的字号预算给节气名：12 → 13。 */
+  .sg-wheel-gong-label { display: none; }
+  .sg-wheel-year-label { display: none; }
+  .sg-wheel-years { flex-wrap: nowrap; }
+  .sg-wheel-years .sg-year { padding: .18rem .42rem; font-size: .74rem; }
+  .sg-wheel-year-step { width: 1.7rem; height: 1.7rem; font-size: .9rem; }
   .sg-wheel-center-name { font-size: 1.02rem; letter-spacing: .04em; }
   .sg-wheel-center-sub { font-size: .6rem; letter-spacing: .06em; }
   .sg-wheel-plot::after { display: none; }
   .sg-wheel-draw-en { display: none; }
   .sg-stage-gauges { gap: .7rem 1rem; }
-  .sg-gauge-k { font-size: .64rem; letter-spacing: .16em; }
+  .sg-gauge-k { font-size: .72rem; letter-spacing: .16em; } /* 2026-11-28 P1-3：表键是中文，.64rem → .72rem */
   .sg-gauge-v { font-size: .95rem; }
+  .sg-wheel-center-sub { font-size: .72rem; letter-spacing: .06em; } /* P1-3：含「N 篇」，.6rem → .72rem */
+
+  /* 2026-11-28 P1-12 遗留：窄屏上盘面裁切后日轨弧与晷影只剩残段，观感像 bug；
+     日点也一起收（三候进度已由滑条与候注承担）。 */
+  .sg-wheel-sun,
+  .sg-wheel-needle-shadow { display: none; }
 
   /* 整页已经是一张纸，小条不该再套一张白卡（会在纸里再切出第三块）。
      改成纸面直排，只用一条淡分隔说明「这里是可横滑的 24 节气」。 */

@@ -11,22 +11,30 @@
  */
 /**
  * 跨请求缓存一个标量/数组结果（P2-9）：复用 sg_cache_file 的落盘目录，TTL 1 小时。
- * 只在「全表扫描」这类昂贵计算上使用；管理员带 ?sg-refresh=1 可强制重算。
+ * 只在「全表扫描」这类昂贵计算上使用；管理员带 ?sg-refresh=1 可强制重算（第一百零八轮起
+ * 会先删掉旧缓存文件再重算，避免只旁路读取却留下旧文件给非管理员请求用）。
  * $producer 抛错或缓存不可写时静默回退到实时计算，功能不受影响。
+ * 可选引用参数 $meta（第一百零九轮）：调用后填 ['cached'=>是否命中缓存, 'file'=>缓存文件路径]，
+ * 供 side-webinfo 的指纹注释区分「缓存命中 / 实时计算 / 不落盘」。
  */
-function sg_stats_disk_cache(string $key, callable $producer)
+function sg_stats_disk_cache(string $key, callable $producer, ?array &$meta = null)
 {
     static $mem = [];
     if (array_key_exists($key, $mem)) {
+        $meta = ['cached' => true, 'file' => sg_cache_file('stats-' . $key . '.json')];
         return $mem[$key];
     }
     $file = sg_cache_file('stats-' . $key . '.json');
     $bypass = isset($_GET['sg-refresh']) && sg_user_is_admin();
     $ttl = 3600;
+    if ($bypass && $file !== '' && is_file($file)) {
+        @unlink($file);
+    }
     if (!$bypass && $file !== '' && is_file($file) && (time() - (int) filemtime($file)) < $ttl) {
         $cached = json_decode((string) file_get_contents($file), true);
         if (is_array($cached) && array_key_exists('v', $cached)) {
             $mem[$key] = $cached['v'];
+            $meta = ['cached' => true, 'file' => $file];
             return $mem[$key];
         }
     }
@@ -34,6 +42,7 @@ function sg_stats_disk_cache(string $key, callable $producer)
     if ($file !== '') {
         @file_put_contents($file, json_encode(['v' => $value], JSON_UNESCAPED_UNICODE), LOCK_EX);
     }
+    $meta = ['cached' => false, 'file' => $file];
     $mem[$key] = $value;
     return $value;
 }
@@ -91,11 +100,38 @@ function sg_webinfo(): array
     return sg_stats_disk_cache('webinfo', 'sg_webinfo_uncached');
 }
 
+/**
+ * 小站资讯指纹探针（第一百零九轮）：供 side-webinfo.php 输出 HTML 注释，
+ * 一眼区分「服务器在跑哪个版本、KPI 来自缓存还是实时、总字数原始值是多少、缓存文件在哪」。
+ * 版本号对所有人可见；缓存细节只给登录管理员（不向公众泄露服务器路径）。
+ */
+function sg_webinfo_probe(): string
+{
+    try {
+        $meta = null;
+        $data = sg_stats_disk_cache('webinfo', 'sg_webinfo_uncached', $meta);
+        $parts = ['soraglass ' . SG_THEME_VERSION];
+        if (sg_user_is_admin()) {
+            $parts[] = 'cache=' . ($meta['file'] === '' ? 'off' : ($meta['cached'] ? 'hit' : 'fresh'));
+            $parts[] = 'wordsRaw=' . (int) ($data['wordsRaw'] ?? -1);
+            $parts[] = 'posts=' . (int) (sg_stats()['posts'] ?? -1);
+            if ($meta['file'] !== '') {
+                $parts[] = 'file=' . $meta['file'];
+            }
+        }
+        return '<!-- ' . implode(' | ', $parts) . ' -->';
+    } catch (\Throwable $e) {
+        return '<!-- soraglass ' . SG_THEME_VERSION . ' | probe-error -->';
+    }
+}
+
 function sg_webinfo_uncached(): array
 {
     $words = sg_total_words();
     $posts = (int) (sg_stats()['posts'] ?? 0);
-    $friends = count(array_values(array_filter(sg_json('sgFriends', 'friends', []), 'is_array')));
+    /* 友链数与友链页同源（第一百零六轮）：友链页正文 JSON → 内置示例，
+       不再单独读后台兜底栏；webinfo 本身有落盘缓存，这里多一次按 slug 的页正文查询不影响开销。 */
+    $friends = count(sg_friends_for_page());
     $uptime = sg_uptime();
 
     $years = [];
@@ -145,6 +181,7 @@ function sg_webinfo_uncached(): array
     return [
         'words'     => sg_words_format($words),
         'avg'       => $avgText,
+        'wordsRaw'  => $words,
         'friends'   => $friends,
         'runDays'   => (int) $uptime['days'],
         'sincePost' => $lastPost > 0 ? max(0, (int) floor((time() - $lastPost) / 86400)) : 0,
@@ -258,6 +295,50 @@ function sg_words_format(int $chars): string
         return rtrim(rtrim(number_format($chars / 10000, 1), '0'), '.') . ' 万';
     }
     return number_format($chars);
+}
+
+/**
+ * 文章阅读量（第一百零七轮）：服务端自计数，页面加载时就有数字，不再渲染「—」等 vercount 异步回写。
+ * 计数存在文章自定义字段 views（type=str，兼容后台手填与旧数据；vercount 只继续负责侧栏访客数/总访问量）。
+ * 每次文章页请求 +1（含 PJAX 换页，与原 vercount 的 PV 口径一致）；只跳过爬虫。
+ * 第一百零八轮：取消「登录管理员不计数」——作者登录态检查时数字纹丝不动，
+ * 看起来像全站归零（用户反馈），故管理员自看也照常 +1。
+ * 返回自增后的新值直接渲染 —— $archive->fields 是 Widget 装载时缓存的旧值，不能读它，否则首访显示少 1。
+ * 任何一步失败返回空串，模板回退「—」，绝不让文章页 500。
+ */
+function sg_views_bump($archive): string
+{
+    try {
+        $cid = (int) $archive->cid;
+        if ($cid <= 0) {
+            return '';
+        }
+        $fields = $archive->fields ?? null;
+        $raw = $fields ? ($fields->views ?? null) : null;
+        $current = is_scalar($raw) && (string) $raw !== '' ? (string) $raw : '';
+        $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        if (preg_match('/bot|spider|crawl|slurp|headless/i', $ua)) {
+            return $current !== '' ? $current : '0';
+        }
+        $db = \Typecho\Db::get();
+        $row = $db->fetchRow($db->select('type', 'str_value', 'int_value')->from('table.fields')
+            ->where('cid = ?', $cid)->where('name = ?', 'views'));
+        if ($row) {
+            $isInt = ($row['type'] ?? 'str') === 'int';
+            $next = ((int) ($isInt ? ($row['int_value'] ?? 0) : ($row['str_value'] ?? 0))) + 1;
+            $db->query($db->update('table.fields')->rows(
+                $isInt ? ['int_value' => $next] : ['str_value' => (string) $next]
+            )->where('cid = ?', $cid)->where('name = ?', 'views'));
+            return (string) $next;
+        }
+        $db->query($db->insert('table.fields')->rows([
+            'cid' => $cid, 'name' => 'views', 'type' => 'str',
+            'str_value' => '1', 'int_value' => 0, 'float_value' => 0,
+        ]));
+        return '1';
+    } catch (\Throwable $e) {
+        return '';
+    }
 }
 
 /**

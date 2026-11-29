@@ -16,6 +16,8 @@ import { initRightside } from './modules/rightside';
 import { initNeko } from './modules/neko';
 import { initScrollbar } from './modules/scrollbar';
 import { initLazyload } from './modules/lazyload';
+import { initImages } from './modules/images';
+import { initIcons } from './modules/icons';
 import { initReveal } from './modules/reveal';
 import { initStatsCache } from './modules/stats-cache';
 import { initSidebarData } from './modules/sidebar-data';
@@ -90,6 +92,9 @@ function mountPage(): void {
   safe('season-sky', initSeasonSky);
 }
 function boot(): void {
+  /* 图片显影/图标占位是 document 级监听：只注册一次，PJAX 换页天然生效 */
+  safe('images', initImages);
+  safe('icons', initIcons);
   mountPage(); safe('effects', initEffects); initNavigation(mountPage);
 }
 

@@ -236,7 +236,7 @@ input.sg-progress::-moz-range-thumb {
   background: var(--sg-chip);
   border-radius: 999px;
   opacity: .92;
-  font-size: .68rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：列表循环等中文文案，.68rem → .72rem */
   font-weight: 700;
   letter-spacing: .02em;
   white-space: nowrap;

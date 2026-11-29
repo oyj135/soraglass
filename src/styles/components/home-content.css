@@ -124,6 +124,16 @@
   cursor: pointer;
 }
 
+/* 2026-11-28 P2-5：24px 视觉按钮对指尖太小（WCAG 2.5.8 目标 ≥44px）。
+   桌面端叠一层透明外圈热区（24+14 = 38px），视觉零变化；
+   触屏端按钮本体已在下方 (pointer: coarse) 放大到 44px。 */
+.sg-dot::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+}
+
 /* 视觉圆点与命中区分离，按钮之间不会出现重叠的隐形热区。 */
 .sg-dot::before {
   content: '';
@@ -182,7 +192,7 @@ button.sg-progress {
   background: var(--sg-indicator-bg);
   color: #fff;
   font-family: var(--font-sans);
-  font-size: .64rem;
+  font-size: .72rem; /* 2026-11-28 P1-3：「1/2」指示器文案，.64rem → .72rem */
   font-weight: 700;
   letter-spacing: .04em;
   line-height: 1;
@@ -358,10 +368,39 @@ html.dark .sg-poster-wide .sg-veil { background: linear-gradient(to top, rgba(0,
 .sg-chatter-link:hover { color: var(--sg-accent-pale); transform: translateX(3px); }
 .sg-chatter-link svg { width: 14px; height: 14px; }
 
-/* 昼夜图标：同一按钮内放日月两枚 SVG，由 html.dark 切换显隐 */
-.sg-i-moon { display: none; }
-html.dark .sg-i-sun { display: none; }
-html.dark .sg-i-moon { display: inline-flex; }
+/* 昼夜图标：同一按钮内放日月两枚 SVG。
+   2026-11-28 方向三：由 display 硬切改为叠放交替 —— 旧的旋转沉出（rotate 90° + scale 0），
+   新的从另一侧转入，用 --sg-ease-spring 回弹。按钮正好是扩圆的圆心，这个微动画是「圆心处的一粒种子」。
+   叠放只在 [data-sg-theme-toggle] 内生效；两枚都用 visibility 而不是 display，transition 才能跑。 */
+[data-sg-theme-toggle] { position: relative; }
+[data-sg-theme-toggle] .sg-i-sun,
+[data-sg-theme-toggle] .sg-i-moon {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  transition: transform .5s var(--sg-ease-spring), opacity .3s ease-out;
+}
+[data-sg-theme-toggle] .sg-i-moon { visibility: hidden; opacity: 0; transform: rotate(-90deg) scale(0); }
+[data-sg-theme-toggle] .sg-i-sun { visibility: visible; opacity: 1; transform: rotate(0) scale(1); }
+html.dark [data-sg-theme-toggle] .sg-i-sun { visibility: hidden; opacity: 0; transform: rotate(90deg) scale(0); }
+html.dark [data-sg-theme-toggle] .sg-i-moon { visibility: visible; opacity: 1; transform: rotate(0) scale(1); }
+/* 非 VT 路径（无 startViewTransition）没有 transition:none 的干扰，直接走 transition；
+   VT 路径下 sg-dawn 会关掉 transition，改为在 done() 后用 animation 补播一次。 */
+html.sg-dawn [data-sg-theme-toggle] .sg-i-sun,
+html.sg-dawn [data-sg-theme-toggle] .sg-i-moon { transition: none; }
+[data-sg-theme-toggle].is-dawn-spin .sg-i-sun,
+[data-sg-theme-toggle].is-dawn-spin .sg-i-moon { animation: sg-icon-dawn .5s var(--sg-ease-spring) both; }
+@keyframes sg-icon-dawn {
+  from { transform: rotate(-90deg) scale(0); opacity: 0; }
+  to   { transform: rotate(0) scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sg-theme-toggle] .sg-i-sun,
+  [data-sg-theme-toggle] .sg-i-moon { transition: none; animation: none; }
+}
+/* 其他地方若单独引用这两个类（首页昼夜卡等），保留原来的显隐语义 */
+:not([data-sg-theme-toggle]) > .sg-i-moon { display: none; }
+html.dark :not([data-sg-theme-toggle]) > .sg-i-sun { display: none; }
+html.dark :not([data-sg-theme-toggle]) > .sg-i-moon { display: inline-flex; }
 
 /* ---------- 每日选刊（对齐源站 DailyBriefing.tsx） ---------- */
 .sg-briefing { overflow: hidden; padding: 0; border-radius: var(--sg-radius); }
@@ -515,13 +554,13 @@ html.dark .sg-i-moon { display: inline-flex; }
 
 .sg-briefing-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
 
-.sg-briefing-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .9rem; font-size: 10px; color: rgba(255, 255, 255, .80); }
+.sg-briefing-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .9rem; font-size: 11px; color: rgba(255, 255, 255, .80); } /* 2026-11-28 P1-3：分类是中文，10px → 11px */
 .sg-briefing-meta b { margin-left: .35rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 400; color: #fff; }
 
 .sg-briefing-meta .is-unread { display: inline-flex; align-items: center; gap: .35rem; color: #d8a79e; }
 .sg-briefing-meta .is-unread i { width: 4px; height: 4px; border-radius: 50%; background: var(--sg-warm); }
 
-.sg-briefing-more { display: inline-flex; align-items: center; gap: .5rem; flex-shrink: 0; font-size: 10px; color: rgba(255, 255, 255, .90); }
+.sg-briefing-more { display: inline-flex; align-items: center; gap: .5rem; flex-shrink: 0; font-size: 11px; color: rgba(255, 255, 255, .90); } /* 2026-11-28 P1-3：查看往期是中文 */
 
 .sg-briefing-sign {
   display: grid;
@@ -627,9 +666,9 @@ html.dark .sg-i-moon { display: inline-flex; }
 
 .sg-briefing-subtitle { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
 .sg-briefing-subtitle h2 { font-size: 1rem; letter-spacing: .05em; }
-.sg-briefing-subtitle span { font-size: 10px; color: var(--sg-muted); }
+.sg-briefing-subtitle span { font-size: .72rem; color: var(--sg-muted); } /* 2026-11-28 P1-3：副行有「星期六/则选刊」中文，10px → .72rem */
 
-.sg-briefing-tools { display: flex; align-items: center; gap: 1rem; font-size: 11px; }
+.sg-briefing-tools { display: flex; align-items: center; gap: 1rem; font-size: .72rem; } /* 2026-11-28 P1-3：11px → .72rem */
 .sg-briefing-tools button { display: inline-flex; align-items: center; gap: .35rem; border: 0; background: none; color: var(--sg-muted); transition: color var(--sg-dur-fast) linear; }
 .sg-briefing-tools button:hover,
 .sg-briefing-tools button.is-active { color: var(--sg-accent-ink); }
@@ -784,7 +823,7 @@ html.dark .sg-i-moon { display: inline-flex; }
 
 .sg-reader-article { min-height: 0; overflow-y: auto; padding: 1.25rem 1.5rem 1.5rem; }
 
-.sg-reader-meta { font-size: 10px; letter-spacing: .05em; color: var(--sg-faint); }
+.sg-reader-meta { font-size: 11px; letter-spacing: .05em; color: var(--sg-faint); } /* 2026-11-28 P1-3：分类与阅读时长是中文 */
 .sg-reader-article h2 { margin-top: .6rem; font-size: 1.35rem; line-height: 1.45; }
 
 /* 原文标题（当主标题是中文译名时，它退成一行小字） */

@@ -54,6 +54,8 @@ export function initBackground(): void {
 const RESCUE_MS = 6000;
 const DEADLINE_MS = 12000;
 const ARM_DISTANCE = 3000;
+/** 与 gallery.php sg_lazy_src() 同款 1px 透明 GIF：止损时用它中止悬住的外链请求 */
+const LAZY_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 export function initImageFallback(): void {
   const signal = pageSignal();
@@ -104,6 +106,16 @@ export function initImageFallback(): void {
     const src = img.getAttribute('src') ?? '';
     if (src === '' || src === placeholder) return;
     if (img.dataset.sgRescue === '1') return;
+    /* IO 懒加载图（友链截图/头像）的请求归 lazyload 状态机管：换主题占位图会把
+       「还没加载」画成默认图。这里改回 1px GIF 中止悬住的请求并定错误态，
+       玻璃模糊占位留在容器上。画廊有自己的原图重试链路，不插手。 */
+    if (img.hasAttribute('data-lazy-src') && !img.closest('[data-sg-gallery]')) {
+      img.dataset.sgRescue = '1';
+      img.classList.add('is-error');
+      img.removeAttribute('data-lazy-src');
+      img.src = LAZY_GIF;
+      return;
+    }
     img.dataset.sgRescue = '1';
     img.dataset.sgOrigin = src;
     img.dataset.sgRescueAt = String(Date.now());

@@ -100,7 +100,26 @@ html.sg-splash-pending .sg-splash { animation: sg-splash-auto .45s ease 1.2s for
 }
 
 .sg-bg-frame.is-active { opacity: 1; }
-.sg-bg-mode{position:absolute;inset:0}.sg-bg-mode[data-bg-mode="dark"]{display:none}html.dark .sg-bg-mode[data-bg-mode="light"]{display:none}html.dark .sg-bg-mode[data-bg-mode="dark"]{display:block}
+.sg-bg-mode { position: absolute; inset: 0; visibility: hidden; opacity: 0; }
+/* 2026-11-28 方向二：日/夜两组壁纸从 display:none 硬切改为 opacity 交叉淡化。
+   两组都在渲染树里，隐藏的那组 visibility:hidden 不吃合成层；切换时 opacity 走 animation
+   （不走 transition —— sg-dawn 期间 transition:none 会把它关掉，而 VT 快照拍的是动画进行中的一帧，
+   扩圆扫过时壁纸才是「漫进来」的）。入场同时从 blur(6px) + scale(1.04) 对焦到正常，
+   与扩圆揭幕是同一套「光漫过来」叙事。 */
+.sg-bg-mode[data-bg-mode="dark"] { visibility: hidden; opacity: 0; }
+/* 日间：light 组必须显式写回可见。原版靠默认 display:block，改成 visibility 后
+   没补这条，日间两组都 hidden —— 整站壁纸消失（2026-11-28 回归，已修）。 */
+.sg-bg-mode[data-bg-mode="light"] { visibility: visible; opacity: 1; }
+html.dark .sg-bg-mode[data-bg-mode="light"] { visibility: hidden; opacity: 0; }
+html.dark .sg-bg-mode[data-bg-mode="dark"] { visibility: visible; opacity: 1; }
+.sg-bg-mode.is-dawn-in { visibility: visible; animation: sg-bg-dawn-in 1.3s cubic-bezier(.22, .61, .36, 1) both; }
+@keyframes sg-bg-dawn-in {
+  0%   { opacity: 0; filter: blur(6px); transform: scale(1.04); }
+  100% { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-bg-mode.is-dawn-in { animation: none; }
+}
 
 .sg-bg-frame img {
   position: absolute;
@@ -390,6 +409,45 @@ img[data-lazy-src] {
   background: var(--sg-placeholder);
   filter: blur(8px);
 }
+
+/* ===== 第九十九轮（2026-11-28）：全站图片/图标「底片未显影」占位 =====
+   源站配方（fomalhaut post_lazyload.js + lazyload.blur:true）：所有 <img> 被改写成
+   「1×1 白 GIF 占位 + data-lazy-src=真图」，CSS 对未加载态 blur(8px)，
+   vanilla-lazyload 完成挂 .loaded、失败挂 .error —— 未到位时是一团圆糊而非空白。
+   Soraglass 画廊与友链已走同款链路（上方 data-lazy-src 段）；其余图（封面/头像/
+   碎语配图/正文配图）是原生 loading=lazy 直 src，加载期无像素可画，此前只能空白。
+   现在：全站 img 统一「占位底 + 模糊态」，src/scripts/modules/images.ts 监听
+   load/error 挂 .sg-img-loaded / .sg-img-error 归零（document 捕获监听，
+   PJAX 换页天然有效）；data-lazy-src 的画廊图不参与（有自己的状态机）。 */
+img {
+  background: var(--sg-placeholder);
+  filter: blur(10px);
+  transition: filter .45s var(--sg-ease);
+}
+img.sg-img-loaded,
+img.sg-img-error {
+  filter: none;
+}
+
+/* 图标占位：iconfont symbol（#icon-*）未注入/CDN 不可达时 <use> 渲染为空，
+   此前留白。src/scripts/modules/icons.ts 给 symbol 未落位的 svg 挂
+   .sg-ci--pending / .sg-si--pending，这里画一枚呼吸的软焦光点；
+   symbol 落位自动摘类，彻底不可达则光点常驻。不设宽高——沿用各上下文的
+   图标盒尺寸，占位前后不跳布局。 */
+svg.sg-ci--pending,
+svg.sg-si--pending {
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--sg-accent) 26%, transparent) 0%, transparent 70%);
+  animation: sg-icon-pending 1.8s ease-in-out infinite;
+}
+@keyframes sg-icon-pending {
+  0%, 100% { opacity: .4; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  svg.sg-ci--pending,
+  svg.sg-si--pending { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   html.sg-ready .sg-reveal {
     transition: none;
@@ -454,25 +512,102 @@ html.sg-vt::view-transition-new(root) { animation: sg-vt-in .4s var(--sg-ease) b
   html.sg-vt::view-transition-new(root) { animation: none; }
 }
 
+/* 求签落地（2026-11-28）：navigation.ts 在 sessionStorage 里有 seal 标记时给 html 加 .sg-vt--seal。
+   View Transitions 把旧页盘心朱印（.sg-seal--draw）与目标页右上角当令印（.sg-seal--stage）
+   识别为同一元素，印就从盘心「飞」到角上落定；纸面其余部分只做轻微交叉淡入，不再整页上浮，
+   否则朱印的飞行会被整页位移淹没。 */
+html.sg-vt.sg-vt--seal::view-transition-old(root) { animation: sg-vt-out-soft .26s var(--sg-ease) both; }
+html.sg-vt.sg-vt--seal::view-transition-new(root) { animation: sg-vt-in-soft .32s var(--sg-ease) both; }
+html.sg-vt.sg-vt--seal::view-transition-old(sg-seal-draw) { animation: none; }
+html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) {
+  animation: sg-seal-fly .55s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes sg-vt-out-soft { to { opacity: 0; } }
+@keyframes sg-vt-in-soft { from { opacity: 0; } }
+@keyframes sg-seal-fly { from { opacity: .9; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html.sg-vt.sg-vt--seal::view-transition-old(root),
+  html.sg-vt.sg-vt--seal::view-transition-new(root),
+  html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) { animation: none; }
+}
+
 /* 昼夜揭幕（第九十一轮）：形态取自 test/20251224「聚光灯效果」的整屏开孔，
    但把 box-shadow 铺满换成 clip-path —— 两千像素半径的阴影每帧重绘会掉帧，
    圆形裁切走合成层。theme.ts 点击时写入 --sg-dawn-x/y（按钮中心），新帧即从该点扩圆揭开。
    旧帧保持静止（animation:none），不做交叉淡入，孔洞边缘才干净。
    下面那条 transition:none 是必需的：新帧快照在颜色过渡刚起步时抓取，
-   不关掉过渡会拍到「底色还是白天、文字已是夜间」的错位帧。 */
+   不关掉过渡会拍到「底色还是白天、文字已是夜间」的错位帧。
+   2026-11-28 方向四：曲线由单段 ease 改为两段节奏（0→55% 慢起、55→100% 收缓），
+   像日落：先是慢的，然后忽然暗下来，最后余晖慢慢散尽。两段用 keyframes 百分比控制进度，
+   缓动曲线换成偏线性的 ease-in-out，节奏交给 keyframes。 */
 html.sg-dawn,
 html.sg-dawn *,
 html.sg-dawn *::before,
 html.sg-dawn *::after { transition: none !important; }
 html.sg-dawn::view-transition-old(root) { animation: none; }
-html.sg-dawn::view-transition-new(root) { animation: sg-dawn .9s var(--sg-ease) both; }
+html.sg-dawn::view-transition-new(root) { animation: sg-dawn 1s cubic-bezier(.45, 0, .25, 1) both; }
 @keyframes sg-dawn {
   /* 两端都用百分比：px 与 % 混用时浏览器按 calc 插值，前段会突然加速；
      同单位才是线性推进，揭幕才是匀速扩散。 */
-  from { clip-path: circle(0% at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%)); }
-  to { clip-path: circle(150% at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%)); }
+  0%   { clip-path: circle(0% at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%)); }
+  55%  { clip-path: circle(62% at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%)); }
+  100% { clip-path: circle(150% at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%)); }
+}
+
+/* ---------- 揭幕边缘光 + 文案（2026-11-28 方向一、五）----------
+   theme.ts 在 VT 开始前创建一个真实的 .sg-dawn-halo 挂在 body 下，不走 VT 快照，
+   所以不受上面那条 transition:none 限制。一个与扩圆同圆心、略大半拍的 radial-gradient，
+   日→夜是暖橙余晖，夜→日是青白晨光；1.3s 后自删。
+   z-index 要压在 ::view-transition 之下（VT 伪元素默认在顶层），所以 halo 放在 VT 快照之下、内容之上，
+   圆边从扩圆边缘「溢出」一点，形成柔光。 */
+.sg-dawn-halo {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  /* 圆心与扩圆一致：径向渐变以 --sg-dawn-x/y 为中心 */
+  background: radial-gradient(circle at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%),
+    color-mix(in srgb, var(--sg-halo-c) 55%, transparent) 0%,
+    color-mix(in srgb, var(--sg-halo-c) 18%, transparent) 38%,
+    transparent 68%);
+  opacity: 0;
+  animation: sg-halo 1.3s cubic-bezier(.45, 0, .25, 1) both;
+  --sg-halo-c: #ffb877;
+}
+.sg-dawn-halo--dark { --sg-halo-c: #ffb877; }   /* 日→夜：余晖暖橙 */
+.sg-dawn-halo--light { --sg-halo-c: #bfe9ff; }  /* 夜→日：晨光青白 */
+@keyframes sg-halo {
+  0%   { opacity: 0; }
+  18%  { opacity: .55; }
+  60%  { opacity: .28; }
+  100% { opacity: 0; }
+}
+/* 文案：衬线小字，在圆心附近浮现再散去。文案与扩圆同源，所以也跟圆心走。 */
+.sg-dawn-halo-copy {
+  position: absolute;
+  left: var(--sg-dawn-x, 50%);
+  top: calc(var(--sg-dawn-y, 50%) + 2.6rem);
+  transform: translate(-50%, 0);
+  font-family: var(--font-serif);
+  font-size: .86rem;
+  letter-spacing: .42em;
+  padding-left: .42em; /* 抵消末字字距，让文字真正居中 */
+  white-space: nowrap;
+  color: var(--sg-halo-c);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--sg-halo-c) 60%, transparent), 0 1px 2px rgba(0, 0, 0, .35);
+  opacity: 0;
+  animation: sg-halo-copy 1.3s ease-out both;
+}
+@keyframes sg-halo-copy {
+  0%   { opacity: 0; transform: translate(-50%, .35rem); }
+  22%  { opacity: 1; transform: translate(-50%, 0); }
+  62%  { opacity: .9; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -.35rem); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .sg-dawn-halo { display: none; }
   html.sg-dawn::view-transition-old(root),
   html.sg-dawn::view-transition-new(root) { animation: none; }
 }

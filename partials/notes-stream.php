@@ -5,7 +5,8 @@
  * 2026-11-22 重构（第六十一轮定稿）：
  *   结构 = 全站标准 sg_page_head 页头（大标题 + 副标题压壁纸、居中，与项目/归档等独立页同款；
  *          miraii moments 的概览面板已按用户要求整块移除）+ 三列响应式卡片网格：
- *   卡片 = 头像/昵称 + 相对时间（sg_time_ago）+ 右上大号日数（完整日期供读屏）+
+ *   卡片 = 头像/昵称 + 具体日期 + 右上角年月日两行（2026-11-28 按用户要求：原来只给
+ *   「N 天前」和日数，看不到年月；现在年月小字 + 日数大字，相对时间收进 title）+
  *   浅色气泡正文（超 10 行可展开）+ 图片栅格（灯箱）+ 尾部标签/心情/地点（不输出原文链接）。
  *   筛选/排序沿用 notes.ts 契约（单组 data-sg-tl-month 承接全部卡片）。
  *
@@ -85,23 +86,31 @@ $sgAvatar = sg_media((string) sg_opt('sgAvatarUrl', ''), sg_theme_url('dist/img/
     $sgImgs  = is_array($sgNote['images'] ?? null) ? array_values($sgNote['images']) : [];
     $sgTs    = (int) ($sgNote['ts'] ?? 0);
     $sgCover = $sgImgs[0] ?? (string) ($sgNote['cover'] ?? '');
-    $sgAgo   = sg_time_ago($sgTs);
-    if ($sgAgo === '') {
-        $sgAgo = date('Y-m-d', $sgTs);
-    }
+    /* 2026-11-28 用户要求卡片显示年月日：昵称下方给具体日期，右上角年月小字 + 日数大字。
+       相对时间（sg_time_ago）不再直接展示，收进 title 作为悬停补充；无效时间戳沿用 0 回显。 */
+    $sgAgo     = sg_time_ago($sgTs);
+    $sgDateNum = $sgTs > 0 ? date('Y-m-d', $sgTs) : '';
+    $sgYear    = $sgTs > 0 ? date('Y', $sgTs) : '';
+    $sgMonth   = $sgTs > 0 ? date('n', $sgTs) : '';
+    $sgDay     = $sgTs > 0 ? date('j', $sgTs) : '';
+    $sgDateCn  = $sgTs > 0 ? date('Y 年 n 月 j 日', $sgTs) : '';
+    $sgDateTitle = $sgAgo !== '' ? $sgDateCn . ' · ' . $sgAgo : $sgDateCn;
     ?>
     <article class="sg-moment" data-sg-tl-item data-ts="<?php echo $sgTs; ?>" data-tag="<?php echo sg_e($sgTag); ?>">
-      <header class="sg-moment-head">
+      <?php /* 2026-11-28 卡片内的 header/footer 换成 div：语义地标只留给页面级结构，
+         十几张卡的 header/footer 会流进读屏的地标列表（P2-7）。 */ ?>
+      <div class="sg-moment-head">
         <img class="sg-moment-avatar" src="<?php echo sg_e($sgAvatar); ?>" alt="" referrerpolicy="no-referrer" loading="lazy">
         <div class="sg-moment-who">
           <b><?php echo sg_e($sgAuthor); ?></b>
-          <span class="sg-moment-ago"><?php echo sg_e($sgAgo); ?></span>
+          <time class="sg-moment-ago" datetime="<?php echo sg_e($sgDateNum); ?>" title="<?php echo sg_e($sgDateTitle); ?>"><?php echo sg_e($sgDateCn); ?></time>
         </div>
-        <time class="sg-moment-day" datetime="<?php echo sg_e(date('Y-m-d', $sgTs)); ?>">
-          <b aria-hidden="true"><?php echo sg_e(date('j', $sgTs)); ?></b>
-          <span class="sg-sr-only"><?php echo sg_e(date('Y 年 n 月 j 日', $sgTs)); ?></span>
+        <time class="sg-moment-day" datetime="<?php echo sg_e($sgDateNum); ?>" title="<?php echo sg_e($sgDateTitle); ?>">
+          <span class="sg-moment-day-ym"><?php echo sg_e($sgYear . '.' . str_pad($sgMonth, 2, '0', STR_PAD_LEFT)); ?></span>
+          <b aria-hidden="true"><?php echo sg_e($sgDay); ?></b>
+          <span class="sg-sr-only"><?php echo sg_e($sgDateCn); ?></span>
         </time>
-      </header>
+      </div>
       <?php if ($sgBody !== '') : ?>
       <div class="sg-moment-bubble"><?php echo nl2br(sg_e($sgBody)); ?></div>
       <?php endif; ?>
@@ -120,11 +129,11 @@ $sgAvatar = sg_media((string) sg_opt('sgAvatarUrl', ''), sg_theme_url('dist/img/
       </div>
       <?php endif; ?>
       <?php if ($sgTag !== '' || $sgPlace !== '' || $sgMood !== '') : ?>
-      <footer class="sg-moment-foot">
+      <div class="sg-moment-foot">
         <?php if ($sgTag !== '') : ?><span class="sg-tl-tag">#<?php echo sg_e($sgTag); ?></span><?php endif; ?>
         <?php if ($sgMood !== '') : ?><span class="sg-moment-mood"><?php echo sg_e($sgMood); ?></span><?php endif; ?>
         <?php if ($sgPlace !== '') : ?><span class="sg-moment-loc"><?php echo sg_icon_color('pin'); ?><?php echo sg_e($sgPlace); ?></span><?php endif; ?>
-      </footer>
+      </div>
       <?php endif; ?>
     </article>
     <?php endforeach; ?>

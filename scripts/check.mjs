@@ -142,9 +142,9 @@ for (const entry of fs.readdirSync(workspace)) {
   if (entry.endsWith('.md')) errors.push(`[文档归置] 根目录不应有 ${entry}，沉淀文档统一放 docs/`);
 }
 
-// soraglass/ 内只允许源码工程
+// soraglass/ 内只允许源码工程（README.md 例外：GitHub 仓库门面，2026-11-29 第一百一十五轮登记；打包时自动排除）
 for (const entry of fs.readdirSync(root)) {
-  if (entry.endsWith('.md')) errors.push(`[源码隔离] soraglass/ 内不应有文档 ${entry}`);
+  if (entry.endsWith('.md') && entry !== 'README.md') errors.push(`[源码隔离] soraglass/ 内不应有文档 ${entry}`);
   if (entry === 'docs' || entry === 'deploy') errors.push(`[源码隔离] soraglass/ 内不应有 ${entry}/`);
   if (entry === 'dist') warnings.push('[临时产物] soraglass/dist/ 存在；npm run release 打包后会自动清理');
 }

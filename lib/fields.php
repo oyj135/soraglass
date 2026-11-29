@@ -279,13 +279,15 @@ function sg_post_tags_map(array $cids): array
 /**
  * 近一年发文热力图：返回 ['YYYY-MM-DD' => 篇数]。
  * 只取 created 字段自己分桶，不依赖数据库的日期函数（MySQL / SQLite 都能跑）。
+ * 不含碎语（第一百一十一轮）：碎语也是 type=post，不剔除会被刷屏撑爆热力图，
+ * 且与首页「年度产出」口径不一致；粒度对齐 sg_year_posts()，同样用 sg_note_cids() 剔除。
  */
 function sg_post_heatmap(): array
 {
     try {
         $db = \Typecho\Db::get();
         $rows = $db->fetchAll(
-            $db->select(['table.contents.created' => 'created'])
+            $db->select(['table.contents.cid' => 'cid', 'table.contents.created' => 'created'])
                 ->from('table.contents')
                 ->where('table.contents.type = ?', 'post')
                 ->where('table.contents.status = ?', 'publish')
@@ -295,8 +297,13 @@ function sg_post_heatmap(): array
         return [];
     }
 
+    $notes = sg_note_cids();
     $map = [];
     foreach ($rows as $row) {
+        $cid = (int) ($row['cid'] ?? 0);
+        if ($cid > 0 && in_array($cid, $notes, true)) {
+            continue;
+        }
         $ts = (int) ($row['created'] ?? 0);
         if ($ts <= 0) {
             continue;
@@ -1453,6 +1460,12 @@ function sg_page_raw_text($archive): string
     } catch (\Throwable $e) {
         $raw = '';
     }
+    return sg_page_text_cleanup($raw);
+}
+
+/** 独立页原文清洗：剥掉 markdown 前缀与代码围栏（sg_page_raw_text 共用）。 */
+function sg_page_text_cleanup(string $raw): string
+{
     /* Typecho 的 Markdown 编辑器保存时会在 text 字段前加 15 字符的 <!--markdown>
        前缀（见 var/Widget/Contents/Page/Edit.php），$this->content() 渲染时会自动剥掉，
        但直接读 contents.text 不会。不剥掉的话正文以 '<' 开头而不是 '['，
@@ -1466,6 +1479,31 @@ function sg_page_raw_text($archive): string
         $raw = trim((string) preg_replace('/\s*```$/', '', $raw));
     }
     return $raw;
+}
+
+/**
+ * 按缩略名取已发布独立页正文原文（第一百零六轮）：给首页 KPI 这类
+ * 没有 $archive 上下文的调用方用。先按 slug 找，找不到再按自定义模板
+ * page-<slug> 找（页面可能改了 slug 但仍挂着模板）；读取失败回空串。
+ */
+function sg_page_raw_text_by_slug(string $slug): string
+{
+    $raw = '';
+    try {
+        $db = \Typecho\Db::get();
+        $row = $db->fetchRow($db->select('text')->from('table.contents')
+            ->where('type = ?', 'page')->where('status = ?', 'publish')
+            ->where('slug = ?', $slug)->limit(1));
+        if (!$row) {
+            $row = $db->fetchRow($db->select('text')->from('table.contents')
+                ->where('type = ?', 'page')->where('status = ?', 'publish')
+                ->where('template = ?', 'page-' . $slug)->limit(1));
+        }
+        $raw = trim((string) ($row['text'] ?? ''));
+    } catch (\Throwable $e) {
+        return '';
+    }
+    return sg_page_text_cleanup($raw);
 }
 
 /**
@@ -1545,21 +1583,11 @@ function sg_nav_box_parse(string $raw): array
     return $out;
 }
 
-/** 全局设置「导航书签盒 · JSON」（sgNavBox）解析；页面正文 JSON 优先于它（见 sg_nav_box_for()）。 */
-function sg_nav_box(): array
-{
-    static $cache = null;
-    if ($cache !== null) {
-        return $cache;
-    }
-    $cache = sg_nav_box_parse(trim((string) sg_opt('sgNavBox', '')));
-    return $cache;
-}
-
 /**
  * 导航书签盒 · 当前页面的数据源。页面正文以 [ 开头且能解析成数组 → 用正文 JSON
- * （正文不再当文章渲染）；否则回落全局 sgNavBox，正文当介绍文字渲染。
- * $fromBody 回传是否采用了正文（第六十七轮统一，供三个页面共用同一判定）。
+ * （正文不再当文章渲染）；否则回空数组（页面显示空态）。
+ * 后台「导航书签盒 · JSON（兜底）」设置已于第一百零六轮随同读取逻辑一起移除，
+ * 数据只认页面正文。$fromBody 回传是否采用了正文（第六十七轮统一，供页面共用）。
  */
 function sg_nav_box_for($archive, string $rawText = '', bool &$fromBody = false): array
 {
@@ -1571,7 +1599,7 @@ function sg_nav_box_for($archive, string $rawText = '', bool &$fromBody = false)
             return $parsed;
         }
     }
-    return sg_nav_box();
+    return [];
 }
 
 /**
@@ -1596,12 +1624,18 @@ function sg_projects_for_page($archive, string $rawText = '', bool &$fromBody = 
 }
 
 /**
- * 友链页取数（第六十七轮）：正文数组 JSON → 后台「友链 JSON」→ 内置示例。
+ * 友链页取数（第六十七轮；第一百零六轮起不再读后台「友链 JSON」兜底栏）：
+ * 正文数组 JSON → 内置示例（dist/data/friends.json）。
  * 条目需有 name 与 url；其它字段沿用模板原有归一化（siteshot/avatar 兜底）。
+ * $archive 传 null 时（首页 KPI 等无页面上下文的调用）按缩略名 friends 找友链页正文，
+ * 保证首页友链数与友链页展示同源。
  */
-function sg_friends_for_page($archive, string $rawText = '', bool &$fromBody = false): array
+function sg_friends_for_page($archive = null, string $rawText = '', bool &$fromBody = false): array
 {
     $fromBody = false;
+    if ($rawText === '') {
+        $rawText = $archive !== null ? sg_page_raw_text($archive) : sg_page_raw_text_by_slug('friends');
+    }
     $rows = sg_page_json_rows($rawText);
     if ($rows) {
         $rows = array_values(array_filter($rows, static function (array $row): bool {
@@ -1613,7 +1647,29 @@ function sg_friends_for_page($archive, string $rawText = '', bool &$fromBody = f
             return $rows;
         }
     }
-    return array_values(array_filter(sg_json('sgFriends', 'friends', []), 'is_array'));
+    return sg_friends_builtin();
+}
+
+/** 内置友链示例（dist/data/friends.json，第一百零六轮起直接读文件，不再过后台设置）；缺失或坏 JSON 回空数组。 */
+function sg_friends_builtin(): array
+{
+    static $cache = null;
+    if ($cache !== null) {
+        return $cache;
+    }
+    $cache = [];
+    $file = SG_ROOT . '/dist/data/friends.json';
+    if (is_file($file)) {
+        try {
+            $data = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+            if (is_array($data)) {
+                $cache = array_values(array_filter($data, 'is_array'));
+            }
+        } catch (\Throwable $e) {
+            $cache = [];
+        }
+    }
+    return $cache;
 }
 
 /**

@@ -9,8 +9,11 @@
  * 约束：
  *  · 隐藏态只挂在 html.sg-ready 下（head 内联脚本同步打标）——JS 禁用/爬虫/无 JS
  *    时内容始终可见；prefers-reduced-motion 下整个模块直接跳过，元素保持终态；
- *  · 数字终值由服务端渲染（SEO 友好），动画只是表达层，播完写回精确目标值；
+ *  · 数字终值由服务端渲染（SEO 友好），动画只是表达层，播完写回服务端原文；
  *  · 与春节倒计时的跨天刷新（home.ts）不冲突：动画只播一次，跨天直接写终值。
+ *  · 第一百一十轮：runCountUp 支持千分位「12,345」与万字缩写「1.9 万」——
+ *    此前 parseInt 会把「9,999」读成 9、把「1.9 万」读成 1，播完再把截断值写回，
+ *    总字数过万后 KPI 就从「1.9 万」变成「1」（用户看到的就是这个）。
  */
 import { onPageDispose } from './lifecycle';
 import { reducedMotion } from './runtime';
@@ -19,23 +22,31 @@ const REVEAL_SELECTOR = '.sg-feature-card, .sg-hcard';
 const COUNTUP_SELECTOR = '.sg-hinfo-num, .sg-hcd-num, .sg-hinfo-bar-n';
 const STAGGER_MAX = 10;
 
-/** 数字从 0 递增到目标值（目标值取服务端渲染的文本），ease-out 三次曲线 */
+/** 数字从 0 递增到目标值（目标值取服务端渲染的文本），ease-out 三次曲线；
+ *  支持千分位整数与「x.x 万」两种服务端格式，动画帧按原格式写回，播完恢复原文 */
 function runCountUp(el: HTMLElement): void {
   if (el.dataset.sgCountDone === '1') return;
-  const target = Number.parseInt((el.textContent ?? '').trim(), 10);
+  const raw = (el.textContent ?? '').trim();
+  const match = raw.match(/^(\d[\d,]*(?:\.\d+)?)(\s*万)?$/);
+  if (!match) { el.dataset.sgCountDone = '1'; return; }
+  const suffix = match[2] ?? '';
+  const target = Number(match[1].replace(/,/g, ''));
   if (!Number.isFinite(target) || target <= 0) return;
   el.dataset.sgCountDone = '1';
+  const decimals = match[1].includes('.') ? 1 : 0;
+  const frame = (v: number): string =>
+    suffix !== '' ? `${v.toFixed(decimals)}${suffix}` : Math.round(v).toLocaleString('en-US');
 
   const duration = 800;
   const t0 = performance.now();
   const tick = (now: number): void => {
     const p = Math.min(1, (now - t0) / duration);
     const eased = 1 - Math.pow(1 - p, 3);
-    el.textContent = String(Math.round(target * eased));
+    el.textContent = frame(target * eased);
     if (p < 1) {
       window.requestAnimationFrame(tick);
     } else {
-      el.textContent = String(target);
+      el.textContent = raw;
     }
   };
   window.requestAnimationFrame(tick);
