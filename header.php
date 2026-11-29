@@ -140,7 +140,19 @@ echo $sgHeadHtml;
 <?php echo sg_icon_sprite_defs(); ?>
 <a class="sg-skip" href="#sg-main">跳到正文</a>
 <?php if ($sgSplash) : ?>
-<div class="sg-splash" aria-hidden="true"><span class="sg-splash-mark">空 璃</span></div>
+<?php /* 骨架对齐参考站 SplashScreen（头像 → 站名 → 字母标 → 进度线）：
+         头像复用加载遮罩那枚，站名取「导航标题」，避免与站点标题的英文名重复。 */ ?>
+<div class="sg-splash" aria-hidden="true">
+  <div class="sg-splash-inner">
+    <div class="sg-splash-avatar">
+      <span class="sg-splash-ring"></span>
+      <img src="<?php echo sg_e($sgLoadingAvatar); ?>" alt="" decoding="async">
+    </div>
+    <p class="sg-splash-name"><?php echo sg_e(trim((string) sg_opt('sgNavTitle', (string) $this->options->title))); ?></p>
+    <p class="sg-splash-sub">Soraglass</p>
+    <div class="sg-splash-bar"><i></i></div>
+  </div>
+</div>
 <?php endif; ?>
 <div class="sg-loading" id="sg-loading" data-sg-loading aria-hidden="true">
   <img class="sg-loading-img" src="<?php echo sg_e($sgLoadingAvatar); ?>" alt="" decoding="async">

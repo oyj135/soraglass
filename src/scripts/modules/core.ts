@@ -5,7 +5,10 @@ import { initTheme } from './theme';
 import { initNav,initNavMore } from './navigation-ui';
 import { initBackground,initImageFallback } from './media';
 
-const SPLASH_MIN = 600;
+/* 开屏最短停留（算到导航起点）：CSS 里进度线 .4s 起点 + 1.7s 走满 = 2.1s，
+   留 200ms 余量给它走完再揭开（2026-11-29 由 600 改来）。
+   少于 2.1s 会在进度线走到一半时揭开，那半截线反而是最刺眼的东西。 */
+const SPLASH_MIN = 2300;
 
 /**
  * P1-9：阅读模式。
@@ -132,15 +135,23 @@ function initSplash(): void {
   }
 
   let done = false;
-  const started = performance.now();
+  /* 以**导航起点**为基准（0），不是 JS 开始执行那一刻：
+     开屏的 CSS 动画从首帧就开始跑，若按 JS 计时，脚本晚到 800ms 就会让整段
+     开屏多停 800ms，进度线早在 2.1s 走满了遮罩还杵着。 */
+  const started = 0;
+
+  /* 只加 ready，**不摘** pending：一摘，`.sg-main` 的 sg-page-in 会重新启动，
+     把内容揭开的 .45s 延迟吃掉（effects.css 那条组合选择器就是为此写的）。
+     留着它没有副作用 —— `html:is(pending, ready)` 仍让遮罩保持 grid 以便过渡跑完，
+     而 ready 已经把 visibility 设成 hidden。 */
+  const settle = (): void => { root.classList.add('sg-ready'); };
 
   const reveal = (): void => {
     if (done) return;
     done = true;
     const wait = Math.max(0, SPLASH_MIN - (performance.now() - started));
     pageTimeout(() => {
-      root.classList.add('sg-ready');
-      root.classList.remove('sg-splash-pending');
+      settle();
       try {
         sessionStorage.setItem('sg-splash-seen', '1');
       } catch {
@@ -155,18 +166,12 @@ function initSplash(): void {
     reveal();
   }
 
-  // 兜底：DOM 卡住也在 2.5s 内揭开，绝不让遮罩成为墙
-  pageTimeout(() => {
-    root.classList.add('sg-ready');
-    root.classList.remove('sg-splash-pending');
-  }, 2500);
+  // 兜底：DOM 卡住也在 3.6s 内揭开（= 2.3s 最短 + 退场 + 余量），绝不让遮罩成为墙
+  pageTimeout(settle, 3600);
 
   // 前进/后退命中 bfcache 时直接恢复可见
   pageOn(window, 'pageshow', (event) => {
-    if (event.persisted) {
-      root.classList.add('sg-ready');
-      root.classList.remove('sg-splash-pending');
-    }
+    if (event.persisted) settle();
   });
 }
 

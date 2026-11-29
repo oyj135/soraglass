@@ -457,3 +457,49 @@ html.dark .sg-prose a:hover { color: var(--sg-link-hot); }
   width: 2.75rem; height: 2.75rem;
   transform: translate(-50%, -50%);
 }
+
+/* ---------- 自定义光标（2026-11-29 第一百二十七轮）----------
+   范围：**只换可点与拖拽两类**，默认箭头仍交给系统。
+   理由：箭头是用户十几年的肌肉记忆，也是「现在能不能选字 / 能不能拖」的判断依据；
+   全站替换在高分屏上还会发虚（浏览器按 1x 光栅化 SVG 光标再放大）。
+   所以品牌只出现在「即将点击」的那一瞬：链接 / 按钮 / 整卡 → 一枚朱砂印点；
+   岁候轮盘 → 墨色空心环，拖起来变实心 + 外晕。
+
+   两个实现约束：
+   ① 必须挂在 (hover:hover) and (pointer:fine) 下：触屏不该下载这 6 个 data URI，
+      窄屏也没有「悬停」这回事。
+   ② 用高特异性而不是 !important：站内已有 44 处 cursor 声明，`:where()` 会被
+      `.sg-player-controls button` 这类规则盖掉；!important 又会顺手把
+      `:disabled` 的 not-allowed / wait 一起吃掉。这里改用 :is() 抬权重，
+      并显式排除禁用态与轮盘（轮盘的 grab 由 season.css 接管，见下方单独一条）。 */
+@media (hover: hover) and (pointer: fine) {
+  html:not(.dark) :is(a[href], button:not(:disabled), summary, label,
+      [role="button"]:not([aria-disabled="true"]),
+      .sg-player-card, .sg-moment-bubble.is-clampable):not(.is-disabled):not(.sg-wheel-plot *) {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5.5' fill='%239d3b2f' stroke='%23f9f2e0' stroke-width='1.6'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+  html.dark :is(a[href], button:not(:disabled), summary, label,
+      [role="button"]:not([aria-disabled="true"]),
+      .sg-player-card, .sg-moment-bubble.is-clampable):not(.is-disabled):not(.sg-wheel-plot *) {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5.5' fill='%23d8a79e' stroke='%23252229' stroke-width='1.6'/%3E%3C/svg%3E") 12 12, pointer;
+  }
+
+  /* 轮盘：空心环 = 可拖，实心带晕 = 正在拖。写在 season.css 的 grab/grabbing 之后，
+     且权重更高（0,2,1 > 0,1,1），所以不必改那边的规则。 */
+  html:not(.dark) .sg-wheel-plot,
+  html:not(.dark) .sg-wheel-plot a {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5.5' fill='none' stroke='%239d3b2f' stroke-width='1.8'/%3E%3C/svg%3E") 12 12, grab;
+  }
+  html.dark .sg-wheel-plot,
+  html.dark .sg-wheel-plot a {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5.5' fill='none' stroke='%23d8a79e' stroke-width='1.8'/%3E%3C/svg%3E") 12 12, grab;
+  }
+  html:not(.dark) .sg-wheel-plot.is-drag,
+  html:not(.dark) .sg-wheel-plot.is-drag a {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='%239d3b2f' stroke-opacity='.45' stroke-width='1'/%3E%3Ccircle cx='12' cy='12' r='4.5' fill='%239d3b2f' stroke='%23f9f2e0' stroke-width='1.4'/%3E%3C/svg%3E") 12 12, grabbing;
+  }
+  html.dark .sg-wheel-plot.is-drag,
+  html.dark .sg-wheel-plot.is-drag a {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='%23d8a79e' stroke-opacity='.45' stroke-width='1'/%3E%3Ccircle cx='12' cy='12' r='4.5' fill='%23d8a79e' stroke='%23252229' stroke-width='1.4'/%3E%3C/svg%3E") 12 12, grabbing;
+  }
+}

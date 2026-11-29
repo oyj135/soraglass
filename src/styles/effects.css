@@ -8,7 +8,12 @@
    只剩下 html 的纯色底 —— 那才是用户看到的「黑屏」。
    现在内容在遮罩下面先渲染好，揭开即完整，JS 迟到或失败也不影响可读性。 */
 
-/* 开屏：默认不渲染，仅会话首访挂载 */
+/* 开屏（2026-11-29 第一百二十七轮重做，骨架对齐参考站 SplashScreen）：
+   遮罩 + 一列 —— 头像（外圈一枚 4s 一转变色的朱砂渐变环）→ 站名 → 字母标 → 1.8s 进度线；
+   2.2s 起整层「淡出 + 轻推 1.06 + 8px 模糊」退场 .8s（JS 里 SPLASH_MIN 同档）。
+   参考站把 #app-mount-root 置为 opacity:0、等 JS 挂 class 才显形，脚本一挂就永久白屏；
+   这里内容照旧渲染在遮罩下面，只让遮罩自己退场（3.4s 兜底自淡出），JS 失败也不白屏。 */
+
 .sg-splash {
   position: fixed;
   inset: 0;
@@ -16,19 +21,137 @@
   display: none;
   place-items: center;
   background: var(--sg-page);
-  transition: opacity .45s var(--sg-ease), visibility .45s;
+  /* 退场分两层：先让「内容」退（.3s），纸底隔一拍再退（.62s，延 .22s）。
+     参考站是整层一起 scale 1.1 + blur 20px，字会和首屏标题叠在同一个点上；
+     分层之后读作「揭纸」，不会出现两套标题打架（2026-11-29 实测中招）。 */
+  transition: opacity .55s cubic-bezier(.4, 0, .2, 1) .18s, visibility .55s .18s;
 }
 
-html.sg-splash-pending .sg-splash { display: grid; }
-html.sg-ready .sg-splash { opacity: 0; visibility: hidden; }
+/* ⚠️ 显隐不能用「摘掉 pending 就 display:none」：JS 揭示时同帧把 pending 换成 ready，
+   元素一旦脱离布局，transition 根本不跑，遮罩是**瞬间消失**的（2026-11-29 修）。
+   所以 pending / ready 两态都保持 grid，只让 opacity / transform / visibility 走过渡。 */
+html:is(.sg-splash-pending, .sg-ready) .sg-splash { display: grid; }
+html.sg-ready .sg-splash { opacity: 0; visibility: hidden; pointer-events: none; }
 
-/* 兜底：万一 JS 没跑起来（资源 404 / 被拦截），1.2s 后遮罩自己淡出，
-   不能让访客永远停在一块纯色上。 */
+.sg-splash-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity .3s ease, transform .5s cubic-bezier(.22, 1, .28, 1), filter .5s ease;
+}
+html.sg-ready .sg-splash-inner { opacity: 0; transform: scale(1.05); filter: blur(6px); }
+
+/* 遮罩期间先把内容压下去：参考站是把整个 app 藏到显形那一刻才放出来，
+   否则退场时开屏站名与首屏标题会在同一点叠着（2026-11-29 实测中招）。
+   兜底：JS 死掉时 3.5s 的 keyframe 会把内容放出来，不会永久隐身 —— 这是
+   我们和参考站唯一有意的分歧，那边脚本一挂就是永久白屏。 */
+html.sg-splash-pending .sg-main { opacity: 0; animation: sg-main-await 0s linear 3.5s forwards; }
+@keyframes sg-main-await { to { opacity: 1; } }
+/* ⚠️ 必须连 animation 一起关：一摘 pending，`.sg-main` 的 sg-page-in 会**重新启动**，
+   把 .45s 的延迟吃掉，内容提前显形又跟开屏文字撞在一起（2026-11-29 实测）。
+   关掉动画不影响站内切页 —— PJAX 只换 innerHTML，本来就不会重跑这条。 */
+html.sg-splash-pending.sg-ready .sg-main { opacity: 1; animation: none; transition: opacity .3s ease .45s; }
+
+/* 头像：环用整块渐变圆盘垫在头像后面，只露出边缘那 6px。
+   旋转时看到的是「环在转色」，而不是一条弧在跑 —— 参考站也是这个做法。
+   圆盘 blur 3px 把硬边糊开，免得像电商弹窗的礼花圈。 */
+.sg-splash-avatar {
+  position: relative;
+  width: 5.6rem;
+  height: 5.6rem;
+  margin-bottom: 1.6rem;
+  animation: sg-splash-pop .6s cubic-bezier(.22, 1, .28, 1) .1s backwards;
+}
+.sg-splash-ring {
+  position: absolute;
+  inset: -.5rem;
+  border-radius: 50%;
+  /* 彗星环：锥形渐变 + 环形遮罩挖空中心，只留 3px 的一圈。
+     不用「模糊渐变圆盘垫在头像后面」那种写法 —— 在纸白上它会糊成一团红晕，
+     越调越像投影；锥形环本身就是「在转」的语汇，不需要靠模糊暗示（2026-11-29）。 */
+  background: conic-gradient(from 0deg,
+      transparent 0turn,
+      color-mix(in srgb, var(--sg-warm) 55%, transparent) .3turn,
+      var(--sg-warm) .55turn,
+      var(--sg-warm-bright) .68turn,
+      transparent .82turn);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  animation: sg-splash-spin 4s linear infinite;
+}
+.sg-splash-avatar::before {
+  content: '';
+  position: absolute;
+  inset: -.5rem;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--sg-accent) 15%, transparent);
+}
+.sg-splash-avatar::before {
+  content: '';
+  position: absolute;
+  inset: -.5rem;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--sg-accent) 15%, transparent);
+}
+.sg-splash-avatar img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--sg-page);
+  /* 3px 的纸白描边：把渐变环和头像切开，没有它两者会糊成一片 */
+  box-shadow: 0 0 0 3px var(--sg-page);
+}
+
+.sg-splash-name {
+  margin: 0 0 .5rem;
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: .2em;
+  text-indent: .2em;   /* 抵消末字之后多出的字距，视觉上才真居中 */
+  color: var(--sg-text);
+  animation: sg-splash-rise .5s cubic-bezier(.22, 1, .28, 1) .3s backwards;
+}
+.sg-splash-sub {
+  margin: 0 0 2.5rem;
+  font: 700 .625rem/1 var(--font-sans);
+  letter-spacing: .5em;
+  text-indent: .5em;
+  text-transform: uppercase;
+  color: var(--sg-muted);
+  animation: sg-splash-rise .5s cubic-bezier(.22, 1, .28, 1) .38s backwards;
+}
+
+/* 进度线：1.7s 走满，起点 .4s —— 收在 2.1s，比 2.2s 的退场早一点，不会走到一半就被揭开 */
+.sg-splash-bar {
+  position: relative;
+  width: 10rem;
+  height: 1.5px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--sg-accent) 24%, transparent);
+}
+.sg-splash-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--sg-warm);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--sg-warm) 65%, transparent);
+  animation: sg-splash-fill 1.7s cubic-bezier(.4, 0, .2, 1) .4s forwards;
+}
+
+@keyframes sg-splash-spin { to { transform: rotate(1turn); } }
+@keyframes sg-splash-pop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes sg-splash-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes sg-splash-fill { from { width: 0; } to { width: 100%; } }
+
+/* 兜底：万一 JS 没跑起来（资源 404 / 被拦截），3.4s 后遮罩自己淡出，
+   不能让访客永远停在一块纯色上。必须晚于「.4s 起点 + 1.7s 进度」，否则盖住还没走完的线。 */
 @keyframes sg-splash-auto {
   to { opacity: 0; visibility: hidden; }
 }
-html.sg-splash-pending .sg-splash { animation: sg-splash-auto .45s ease 1.2s forwards; }
-.sg-splash-mark { font-size: 1.5rem; font-weight: 900; letter-spacing: .3em; color: var(--sg-accent-ink); animation: sg-breathe 1.4s ease-in-out infinite; }
+html.sg-splash-pending .sg-splash { animation: sg-splash-auto .5s ease 3.4s forwards; }
 
 /* ---------- 换页加载遮罩（2026-11-21，对齐源站 heo preloader） ----------
    源站 #loading-box：`.loading-bg` 全屏 var(--loading-color) 铺底，中心 100px 圆头像
@@ -356,8 +479,14 @@ html.dark .sg-bg::after {
 @media (prefers-reduced-motion: reduce) {
   .sg-effects, .sg-danmaku { display: none; }
   .sg-main { animation: none; }
-  /* 开屏文字保留：只停呼吸动画，否则遮罩会退化成一块纯色，观感等同黑屏 */
-  .sg-splash-mark { animation: none; opacity: 1; }
+  /* 开屏保留静态构图（头像 / 站名 / 走满的进度线），只停旋转与位移模糊：
+     全停会让遮罩退化成一块纯色，观感等同黑屏。 */
+  .sg-splash-ring { animation: none; }
+  .sg-splash-avatar, .sg-splash-name, .sg-splash-sub { animation: none; opacity: 1; transform: none; }
+  .sg-splash-bar i { animation: none; width: 100%; }
+  .sg-splash { transition: opacity .2s linear; }
+  html.sg-ready .sg-splash-inner { transform: none; filter: none; }
+  html.sg-ready .sg-main { transition: opacity .2s linear; }
 }
 
 /* 打印：body 现在是透明的，需要显式铺白底，并把纯装饰层全部撤掉 */
