@@ -2,7 +2,7 @@
 
 一款「东方纸墨」风格的 Typecho 主题：纸白卡面、玄墨文字、朱砂点缀，昼夜双景。内置光影画廊、AI 日报、岁候节气、时光机、书签盒与音乐盒，开箱即用。
 
-![Soraglass · 空璃](screenshot.png)
+![Soraglass · 空璃](https://blogcdn.ouyangjian.com/article/2026/11/d937ffe4d4a0dd3f6f7200a08b218b8a.webp)
 
 > 当前版本 **v1.4.2** · 配套插件 [SoraglassGallery](https://github.com/oyj135/soraglassGallery) v1.3.0 · 作者 oyj135
 >
