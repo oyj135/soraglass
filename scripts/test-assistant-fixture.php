@@ -1,6 +1,8 @@
 <?php
 /** Local HTTP router: exercise the real assistant dispatch without a Typecho database. */
 define('SG_ROOT', dirname(__DIR__));
+// 本地 fixture 无 Typecho 运行时，补上根守卫所需的常量，以便直接 require 主题 lib。
+define('__TYPECHO_ROOT_DIR__', SG_ROOT);
 require __DIR__ . '/../lib/http.php';
 require __DIR__ . '/../lib/ai.php';
 require __DIR__ . '/../lib/assistant.php';

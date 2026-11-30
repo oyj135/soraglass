@@ -5,6 +5,8 @@
  *   （百分比嵌条内左侧、还剩天数嵌条内右侧）。百分比两位小数与源站 toFixed(2) 一致。
  * 首帧数字来自统一日期兜底表；前端农历算法寻找下一目标并跨日更新。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgCdData = sg_sidebar_date();
 $sgCdTarget = $sgCdData['target']['date'] ?? '';
 $sgCdDays = $sgCdData['target']['days'] ?? null;

@@ -12,6 +12,8 @@
  * data-sg-ai-cid：当前文章/独立页 id，用于「就这篇提问」；首页与归档为 0。
  * data-sg-ai-left：服务端算好的今日剩余次数（首屏快照，之后由 SSE meta 刷新）。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!sg_assistant_enabled()) {
     return;
 }

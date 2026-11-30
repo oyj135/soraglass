@@ -1,5 +1,7 @@
 <?php
 /** Shared album sleeve and rotating CD; the caller supplies $sgPlayerCover. */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgPlayerFallback = sg_theme_url('dist/img/cover-default.svg');
 $sgPlayerCover = sg_media((string) ($sgPlayerCover ?? ''), $sgPlayerFallback);
 ?>

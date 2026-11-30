@@ -6,6 +6,8 @@
  * 字海独立页退役，挂件改为纯展示卡，不再跳转；文章页 ?hl= 回链高亮照常可用。
  * 不发光、不轮询：与旧岁候挂件同一克制等级。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!sg_zi_enabled()) {
     return;
 }

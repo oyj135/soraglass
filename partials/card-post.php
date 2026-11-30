@@ -5,6 +5,8 @@
  * 2026-11-17 起卡片标记统一由 sg_feature_card_html() 输出（与首页直查数据共用），
  * 本模板只负责从 Widget 上下文组装字段。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgCardCtx = isset($sgCardArchive) && $sgCardArchive ? $sgCardArchive : $this;
 $sgCardTitle = trim((string) $sgCardCtx->title);
 /* 摘要一律走 sg_excerpt()：它内部用 ob 捕获 excerpt() 的输出并返回字符串。

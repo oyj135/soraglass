@@ -7,6 +7,8 @@
  * + 全宽药丸「关于我」按钮（hover 填主题色 + passing 图标动画）+ 底部社交图标行。
  * 统计值由 lib/stats.php 的 sg_stats() 自动查库。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgAvatar = sg_opt('sgAvatarUrl', sg_theme_url('dist/img/avatar.svg'));
 $sgCounts = sg_stats();
 $sgName = sg_opt('sgAuthorName', (string) $this->options->title);

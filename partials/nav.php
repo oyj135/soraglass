@@ -14,6 +14,8 @@
  *   未配置父子关系 → 回落现行单层导航（+「更多」兜底）。
  *   「首页」恒为独立直链；顶栏超限时尾部直链自动收进「更多」组。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgActive = sg_current_slug($this);
 $sgHome = rtrim((string) $this->options->siteUrl, '/') . '/';
 $sgBrandTitle = sg_opt('sgNavTitle', (string) $this->options->title);

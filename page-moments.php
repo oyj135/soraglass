@@ -7,6 +7,8 @@
  * 与 page-chatter.php 同理：「说说」已合并进「碎语」，
  * 旧地址继续渲染同一份碎语流，内容不会丢、也不会 404。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!defined('SG_ROOT')) {
     require_once __DIR__ . '/functions.php';
 }

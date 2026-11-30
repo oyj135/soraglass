@@ -9,6 +9,8 @@
  * 文案由 player.ts 写入：它同时喂音乐卡里的 [data-sg-lyric] 和这里的
  * [data-sg-lyric-text]；播放/暂停只切根节点上的 .is-playing（声波与音符的动画开关）。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 ?>
 <div class="sg-lyric-bar" data-sg-lyric-bar>
   <span class="sg-lyric-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>

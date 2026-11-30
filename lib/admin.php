@@ -3,6 +3,7 @@ use Typecho\Widget\Helper\Form\Element\Text;
 use Typecho\Widget\Helper\Form\Element\Textarea;
 use Typecho\Widget\Helper\Form\Element\Select;
 use Typecho\Widget\Helper\Form\Element\Radio;
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 
 /**
  * 后台「格式化 JSON」按钮的内联脚本。

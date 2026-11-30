@@ -15,6 +15,8 @@
  *   行分隔改目录式点线、零篇退短横、行首编号 01–24（原编号只挂在宫表上，
  *   宫表改条带后编号移到这里，读起来仍是「一条黄道上的第几个刻度」）。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgSTable = $GLOBALS['SG_SEASON']['table'] ?? ['gongs' => [], 'terms' => []];
 ?>
 <section class="sg-season-table" aria-label="二十四节气与黄道十二宫对照表">

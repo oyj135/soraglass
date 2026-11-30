@@ -3,6 +3,8 @@
  *  极光横幅 + 呼吸发光圆头像（链到关于页）+ 可展开状态徽章 + 马克笔名字/宽字距简介
  *  + 文章/标签/分类三格统计（分别链到归档/标签页/分类页）+ 全宽药丸「关于我」按钮
  *  + 底部社交图标行。复用首页 card-profile 的类名与样式。 */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgAvatar = sg_opt('sgAvatarUrl', sg_theme_url('dist/img/avatar.svg'));
 $sgCounts = sg_stats();
 $sgName = sg_opt('sgAuthorName', (string) $this->options->title);

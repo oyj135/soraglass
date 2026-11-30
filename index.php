@@ -7,9 +7,12 @@
  *
  * @package Soraglass
  * @version 1.4.1
+ * @since 1.3.0
  * @author oyj135
  * @link https://github.com/oyj135/soraglass
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!defined('SG_ROOT')) {
     require_once __DIR__ . '/functions.php';
 }

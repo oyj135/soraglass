@@ -11,6 +11,8 @@
  *
  * 全部内容服务端渲染，JS 只做「切期 / 展开 / 收藏 / 弹窗」，不重建 DOM。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!defined('SG_ROOT')) {
     require_once __DIR__ . '/functions.php';
 }

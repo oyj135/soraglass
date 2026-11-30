@@ -13,6 +13,8 @@
  *
  * 依赖：lib/fields.php 的 sg_http_get()、lib/config.php 的 sg_opt()/sg_user_is_admin()。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 
 /**
  * 主流服务商预设：选一个就能用，接口地址与模型名都可以再手动覆盖。

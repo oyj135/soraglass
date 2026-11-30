@@ -1,5 +1,7 @@
 <?php
 /** Daily automatic themes: one validated model batch, one durable date bundle. */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 function sg_ai_daily_prefix(): string
 {
     $cfg = sg_ai_cfg();

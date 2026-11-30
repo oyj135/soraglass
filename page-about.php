@@ -16,6 +16,8 @@
  *                      不含碎语（第一百一十一轮，与首页「年度产出」同口径）
  *   sg_activity_feed() 最近文章 + 分类缩略名 → 文章 / 杂谈 / 说说 三种动作
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!defined('SG_ROOT')) {
     require_once __DIR__ . '/functions.php';
 }

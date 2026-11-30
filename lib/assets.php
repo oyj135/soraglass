@@ -3,6 +3,8 @@
  * Vite 构建产物解析。
  * dist/ 必须随主题上传，线上（阿里云 ECS + 宝塔）不运行 npm。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 function sg_manifest(): array
 {
     static $cache = null;

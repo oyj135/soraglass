@@ -13,6 +13,8 @@
  *
  * 整卡仍可点跳音乐页；按钮与进度条由 player.ts 拦冒泡。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgMusicUrl = sg_page_url('music');
 ?>
 <div class="sg-player" data-sg-player data-href="<?php echo sg_e($sgMusicUrl); ?>">

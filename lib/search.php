@@ -9,6 +9,8 @@
  * title / text 拆成两条单占位符查询再合并去重 —— where() 多占位符绑定在各版本
  * 行为不一（fields.php sg_notes_cid_set 的教训），单值绑定是全站验证过的写法。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 
 /** 关键词规范化：压缩空白、限长 40 字；非法返回空串。 */
 function sg_search_keywords(string $raw): string

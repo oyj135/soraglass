@@ -15,6 +15,8 @@
  * 任何一层拿不到都不该让页面白掉，所以这里只负责「拿不到就返回空数组」，
  * 由 page-projects.php 决定退到哪一层，失败原因留在 sg_github_error()。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 
 /** 读设置（未配置时 user 为空 → 整个 GitHub 层关闭） */
 function sg_github_cfg(): array

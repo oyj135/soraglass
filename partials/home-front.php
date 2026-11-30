@@ -9,6 +9,8 @@
  * 自动同步，不会再出现「两张图」；首屏只保留压暗遮罩与文案。
  * 站名/副标题/社交复用后台已有设置项。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgFrontName  = sg_opt('sgNavTitle', (string) $this->options->title);
 $sgFrontAfter = sg_opt('sgNavAfter', '空璃');
 /* 2026-11-21：首屏大标题可在后台单独配置（sgFrontTitle）。填了就整体作为标题输出；

@@ -12,6 +12,8 @@
  *
  * 变量通过 $GLOBALS 传（Typecho 的 need() 是独立作用域，普通变量进不来）。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgNotes = sg_notes(0);
 $sgHead = $GLOBALS['SG_NOTES_HEAD'] ?? [];
 $sgHead = array_merge([

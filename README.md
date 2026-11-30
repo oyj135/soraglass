@@ -2,6 +2,8 @@
 
 一款「东方纸墨」风格的 Typecho 主题：纸白卡面、玄墨文字、朱砂点缀，昼夜双景。内置光影画廊、AI 日报、岁候节气、时光机、书签盒与音乐盒，开箱即用。
 
+![Soraglass · 空璃](screenshot.png)
+
 > 当前版本 **v1.4.1** · 配套插件 [SoraglassGallery](https://github.com/oyj135/soraglassGallery) v1.3.0 · 作者 oyj135
 >
 > 完整使用文档（安装更新 / 快速上手 / 设置详解 / 数据格式 / 排查手册）见线上使用文档系列：从 [总目录](https://blog.ouyangjian.com/index.php/archives/77/) 开始。
@@ -35,9 +37,37 @@
 1. 从 [Releases](https://github.com/oyj135/soraglass/releases) 下载 `soraglass.zip`；
 2. 上传到 `usr/themes/` 解压，保证目录名为 `soraglass`（第一层直接是 `index.php`、`lib/`、`dist/`，不要出现嵌套目录）；
 3. 后台 → 控制台 → 外观，启用 **Soraglass**；
-4. 按[使用文档 · 快速上手](https://blog.ouyangjian.com/index.php/archives/79/)完成身份、导航、内容与壁纸配置。
+4. 按[使用文档 · 快速上手](https://blog.ouyangjian.com/index.php/archives/79/)完成身份、导航、内容与壁纸配置；
+5. 新建独立页面时，**缩略名与模板必须按下方对照表设置**——Typecho 只按页面属性里选中的模板加载 `page-*.php`，只填缩略名不选模板会落到默认版式。
 
 > 请使用 Release 整包；直接 clone 的源码没有构建产物 `dist/`，不能直接当主题使用。
+
+## 独立页面与缩略名
+
+主题的导航链接按页面**缩略名**取永久链接，缩略名不一致会导致对应入口回落到首页。后台「管理 → 独立页面 → 新增」时按下表填写：
+
+| 缩略名 | 后台「模板」下拉 | 模板文件 | 说明 |
+|---|---|---|---|
+| `about` | 关于 | `page-about.php` | 社交行 + 贡献热力图 + 精选项目 |
+| `friends` | 友链 | `page-friends.php` | 正文粘贴友链 JSON 数组 |
+| `projects` | 项目 | `page-projects.php` | 正文粘贴项目 JSON 数组 |
+| `nav` | 书签盒 | `page-nav.php` | 正文粘贴分组书签 JSON |
+| `photowall` | 光影画廊 | `page-photowall.php` | 相册数据来自配套插件 |
+| `music` | 音乐 | `page-music.php` | Meting 接口歌单 |
+| `notes` | 碎语 | `page-notes.php` | 正文粘贴碎语 JSON 数组 |
+| `timeline` | 知识档案 | `page-timeline.php` | 按标签聚合的档案视图 |
+| `time` | 时光机 | `page-time.php` | 读取主题内 `data/history.md` |
+| `season` | 岁候 | `page-season.php` | 二十四节气 × 黄道十二宫轮盘 |
+
+另有三个页面**无需选择模板**，用默认「独立页」模板创建即可，由 `page.php` 按缩略名自动分发：
+
+| 缩略名 | 渲染内容 |
+|---|---|
+| `archives` | 按年月归档的全部文章 |
+| `categories` | 分类总览卡片 |
+| `label` | 标签云 |
+
+> `page-chatter.php` 与 `page-moments.php` 是旧地址兼容模板，刻意不注册到后台下拉，无需创建。
 
 ## 更新
 
@@ -57,3 +87,9 @@
 | [07 壁纸与氛围特效](https://blog.ouyangjian.com/index.php/archives/84/) | 壁纸组、粒子、弹幕、昼夜切换 |
 | [08 天气与外部能力](https://blog.ouyangjian.com/index.php/archives/85/) | 和风天气、定位、AI 日报、Meting、画廊插件 |
 | [09 常见问题与排查](https://blog.ouyangjian.com/index.php/archives/86/) | 高频问题对照表 |
+
+## 许可证
+
+[MIT](LICENSE) © 2026 oyj135
+
+可自由使用、修改与再分发（含商业用途），保留版权声明与许可声明即可。主题内置的 LXGW WenKai 字体、KaTeX 等第三方资源遵循其各自许可。

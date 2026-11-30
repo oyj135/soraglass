@@ -22,6 +22,8 @@
  *       lib/search.php（sg_search_rows / sg_search_permalink）、
  *       lib/config.php（sg_opt / sg_cache_file / sg_user_is_admin）。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 
 /**
  * 助手配置。key / endpoint / model 全部来自日报；联网开关仅影响助手。

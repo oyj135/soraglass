@@ -1,5 +1,7 @@
 <?php
 /** 文章页目录：竖轨 + 滚动高亮 + 阅读百分比；移动端由 article.ts 挂浮动开关。 */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 ?>
 <section class="sg-glass sg-toc" data-sg-toc hidden>
   <header class="sg-toc-head">

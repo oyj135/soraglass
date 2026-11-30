@@ -9,6 +9,8 @@
  * 也不会退化成空白页 —— 直接渲染合并后的碎语流。
  * 一旦后台建了 notes 页，导航与所有入口都会自动指向新页面，本文件可留可删。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!defined('SG_ROOT')) {
     require_once __DIR__ . '/functions.php';
 }

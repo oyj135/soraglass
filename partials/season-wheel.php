@@ -20,6 +20,8 @@
  *
  * 无障碍：整环只有一个 Tab 停靠点（roving tabindex），另有视觉隐藏的 24 项列表。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgSWheel = $GLOBALS['SG_SEASON']['wheel'] ?? [
     'terms' => [], 'gongs' => [], 'current' => -1, 'selectedTerm' => -1,
     'selectedGong' => -1, 'showGong' => true, 'centerName' => '岁候', 'centerSub' => '',

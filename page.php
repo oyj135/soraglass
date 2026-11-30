@@ -10,6 +10,8 @@
  *
  * 想关掉分发，在页面自定义字段里加 view=default 即可。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!defined('SG_ROOT')) {
     require_once __DIR__ . '/functions.php';
 }

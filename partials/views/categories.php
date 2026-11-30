@@ -3,6 +3,8 @@
  * 分类视图：分类总览卡片（名称 / 描述 / 篇数），点进 Typecho 原生分类路由。
  * 由 page.php 在 slug = categories 时分发进来。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgRows = [];
 
 /* P1-4：每个分类附带最新一篇文章，一次连表查好按 mid 索引 */

@@ -8,3 +8,5 @@
  * 保留这个空文件的原因：scripts/check.mjs 的根目录文件清单里仍有 sidebar.php，
  * 直接删会让构建校验失败；若以后加回侧栏卡片，从这里续写。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+

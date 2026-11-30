@@ -11,6 +11,8 @@
  * data-sg-search-url：完整结果页地址模板（__SGKW__ 占位），PHP 路由算好、JS 只替换关键词，
  * 避免前端硬编码 /search/ 路径在自定义路由下失效。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgSearchHome = rtrim((string) $this->options->siteUrl, '/') . '/';
 $sgSearchAllUrl = sg_search_page_url('__SGKW__');
 ?>

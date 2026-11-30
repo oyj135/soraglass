@@ -6,6 +6,8 @@
  * sidebar-data.ts 负责农历/节气、跨天刷新及天气。
  * 卡片标题行是 Soraglass 自有语言（源站两卡隐藏 item-headline），已与用户确认保留。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgSideCfg = sg_sidebar_cfg();
 $sgCalNow = sg_sidebar_date()['now'];
 $sgCalYear = (int) $sgCalNow->format('Y');

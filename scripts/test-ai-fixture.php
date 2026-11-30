@@ -4,6 +4,8 @@ $mode = $argv[1];
 $endpoint = $argv[2];
 $cacheDir = $argv[3];
 define('SG_ROOT', dirname(__DIR__));
+// 本地 fixture 无 Typecho 运行时，补上根守卫所需的常量，以便直接 require 主题 lib。
+define('__TYPECHO_ROOT_DIR__', SG_ROOT);
 function sg_opt(string $key, string $default = ''): string {
     global $endpoint, $mode;
     $cfg = [

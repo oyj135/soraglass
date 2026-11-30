@@ -9,6 +9,8 @@
  * 2026-11-21：原左下角音乐馆圆钮（partials/toolbox.php）并入这里展开组的第一项。
  *
  * 找「音乐」独立页的 permalink；找不到就不渲染这个按钮（与旧 toolbox.php 同逻辑）。 */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgMusicHref = '';
 try {
     $this->widget('Widget_Contents_Page_List')->to($sgMusicPages);

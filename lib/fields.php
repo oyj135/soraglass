@@ -3,6 +3,8 @@
  * 文章自定义字段读取。
  * 源项目 frontmatter 的 cover / description 在此映射为 Typecho 自定义字段。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 function sg_field($archive, string $key, string $default = ''): string
 {
     try {

@@ -7,6 +7,8 @@
  *
  * 空态不写「暂无内容」：写「这一段还没有落笔。」并挂最近的非空区间链接。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgSRange = $GLOBALS['SG_SEASON']['range'] ?? ['posts' => [], 'notes' => [], 'photos' => [], 'empty' => true, 'nearPrev' => [], 'nearNext' => []];
 $sgSGroups = $GLOBALS['SG_SEASON']['groups'] ?? [];
 $sgSRangeMeta = $GLOBALS['SG_SEASON']['rangeMeta'] ?? ['eyebrow' => '这一段', 'title' => '', 'sub' => ''];

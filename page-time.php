@@ -20,6 +20,8 @@
  * 解析全部走「str_replace 圈号 → ASCII 哨兵 + 纯 ASCII 正则」，
  * 不用 /u 修饰符与多字节字符类，避免宿主 PCRE 编码差异导致切分失效。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!defined('SG_ROOT')) {
     require_once __DIR__ . '/functions.php';
 }

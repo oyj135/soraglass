@@ -1,4 +1,6 @@
 <?php
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgWelcomeCfg = sg_sidebar_cfg();
 if ($sgWelcomeCfg['mode'] === 'off') return;
 // 访客模式首屏只占位：定位结果由 sidebar-data.ts 拼成源站那句「来自 省 市 区 的访客…」。

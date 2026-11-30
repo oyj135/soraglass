@@ -13,6 +13,8 @@
  * 年口径：一个公历年 = 该年小寒 → 次年小寒，恰好 24 个节气、365/366 天，
  * 环永远完整、区间无空档。1 月 1 日至小寒前的几天属于**上一年**的冬至区间。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 
 if (!defined('SG_ROOT')) {
     define('SG_ROOT', dirname(__DIR__));

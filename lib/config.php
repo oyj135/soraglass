@@ -1,4 +1,6 @@
 <?php
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!defined('SG_THEME_VERSION')) {
     /* 主题版本号单一事实源：与 index.php 头注释 @version 保持同步（1.2.8）。
        第一百零九轮新增 —— 需要在 HTML 注释里输出指纹，区分「新代码渲染」与「页面级缓存旧快照」。 */

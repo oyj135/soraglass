@@ -4,6 +4,8 @@
  * KPI 总字数 / 篇均字 / 友链 + 时间条（已运行 · 距上次发文 · 更新）+ 年度产出柱状图 + 访客位。
  * 数据全部来自 lib/config.php 的 sg_webinfo()；访客数 / 总访问量由页脚 busuanzi 镜像异步回写。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgWi = sg_webinfo();
 $sgWiMax = 1;
 foreach ($sgWi['bars'] as $sgWiBar) {

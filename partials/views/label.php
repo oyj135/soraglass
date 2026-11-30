@@ -3,6 +3,8 @@
  * 标签视图：标签云 + 篇数，点进 Typecho 原生标签路由。
  * 由 page.php 在 slug = label 时分发进来（旧页面正文里那坨 CSS 文本不再输出）。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgTags = [];
 
 try {

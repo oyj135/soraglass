@@ -5,6 +5,8 @@
  * 2026-11-25：随包示例 MP3 与 playlist.json 已移除，歌单完全依赖后台填写的
  * Meting 兼容端点；留空仍表示不展示歌单（语义不变）。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 function sg_playlist(): array
 {
     $raw = trim((string) sg_opt('sgPlaylist', ''));

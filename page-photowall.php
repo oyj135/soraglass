@@ -4,6 +4,8 @@
  * @package custom
  * Natural-ratio album masonry; ?album= preserves shareable detail URLs.
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!defined('SG_ROOT')) { require_once __DIR__ . '/functions.php'; }
 $this->need('header.php');
 $sgCatalog = sg_gallery_catalog();

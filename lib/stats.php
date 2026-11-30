@@ -9,6 +9,8 @@
  *  - 照片：usr/uploads 下能被相册认出来的图片总数（sg_albums() 累加）。
  * 任何一步失败都回落 0，绝不让首页 500。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 /**
  * 跨请求缓存一个标量/数组结果（P2-9）：复用 sg_cache_file 的落盘目录，TTL 1 小时。
  * 只在「全表扫描」这类昂贵计算上使用；管理员带 ?sg-refresh=1 可强制重算（第一百零八轮起

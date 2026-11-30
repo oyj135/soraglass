@@ -1,5 +1,7 @@
 <?php
 /** Theme bridge; storage and administration belong to the independent plugin. */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 
 /**
  * 懒加载占位（2026-11-17，对齐 Fomalhaut post_lazyload.js / vanilla-lazyload 链路）：

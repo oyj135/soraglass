@@ -9,6 +9,8 @@
  * - 时钟区块仍然不恢复（用户上一轮明确要求删除，本轮也没有加回来）；
  * - 布局按截图：黑色状态行（绿点 + 文案 + 靛蓝时长 + 右侧备案号）→ 1px 分隔线 → 居中两行版权。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 $sgUptime = sg_uptime();
 $sgIcp = trim((string) sg_opt('sgIcp', ''));
 $sgName = trim((string) $this->options->title);

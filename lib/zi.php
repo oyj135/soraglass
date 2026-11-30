@@ -41,6 +41,8 @@
  *   - 共现字取「同句共现」，只对全站频次前 800 的字计算（构建成本从对数级
  *     降到句级），展示时剔除频次前 10 的虚字（的一是……共现谁都是它们）。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 
 if (!defined('SG_ROOT')) {
     define('SG_ROOT', dirname(__DIR__));

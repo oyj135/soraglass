@@ -3,6 +3,8 @@
  * 内联 SVG 图标（不依赖图标库，路径取自 Feather/MIT 风格 24×24 线性图标）。
  * 用法：<?php echo sg_icon('github', 'sg-brand-icon'); ?>
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 function sg_icon(string $name, string $class = ''): string
 {
     $paths = [

@@ -17,6 +17,8 @@
  * 碎语不属于知识档案：多取碎语条数再剔掉，保证普通文章仍能填满一页。
  * 缩略名仍是 timeline，旧链接不失效。
  */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 if (!defined('SG_ROOT')) {
     require_once __DIR__ . '/functions.php';
 }

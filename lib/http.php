@@ -1,5 +1,7 @@
 <?php
 /** A deadline covers the complete cURL attempt; bounded calls never retry via PHP streams. */
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+
 function sg_http_timeout_ms(int $timeout, ?float $deadline): int
 {
     $milliseconds = max(1, $timeout) * 1000;
