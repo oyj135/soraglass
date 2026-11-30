@@ -151,7 +151,8 @@ function addDir(dir, skip = () => false) {
 }
 
 for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
-  if (entry.isFile() && (entry.name.endsWith('.php') || entry.name === 'screenshot.png')) add(entry.name);
+  // LICENSE 必须随包分发：MIT 要求副本保留版权与许可声明
+  if (entry.isFile() && (entry.name.endsWith('.php') || entry.name === 'screenshot.png' || entry.name === 'LICENSE')) add(entry.name);
 }
 addDir('partials');
 addDir('lib');
