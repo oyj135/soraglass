@@ -796,8 +796,15 @@ function themeConfig($form): void
     $form->addInput(new Select('sgAiChat', ['on' => _t('开启'), 'off' => _t('关闭')], 'on', _t('AI 助手'), _t(
         '右侧悬浮按钮里的站内问答面板，<b>与日报共用同一套 Key / 接口 / 模型</b>，不额外填写。关闭后入口整体不渲染。'
     )));
-    $form->addInput(new Select('sgAiChatWebSearch', ['off' => _t('关闭（默认）'), 'on' => _t('开启 DeepSeek 联网搜索')], 'off', _t('AI 助手 · 联网搜索'), _t(
-        '仅 OpenAI 兼容 Chat Completions 接口生效：请求会声明 <code>{"type":"deepseek_web_search"}</code>，由模型自行判断是否搜索。需要中转服务支持此工具；开启后搜索来源会显示在回答下方。'
+    /* AI 助手联网检索采用独立搜索服务，不依赖聊天模型供应商的工具协议。 */
+    $form->addInput(new Select('sgAiChatWebSearch', ['off' => _t('关闭（默认）'), 'on' => _t('开启联网搜索')], 'off', _t('AI 助手 · 联网搜索'), _t(
+        '开启后先用独立搜索 API 搜索，再把网页摘要交给上方配置的聊天模型；适用于当前支持的 OpenAI 兼容、Anthropic 等格式。需填写单独的搜索 API Key 与接口地址。引用只显示经过 URL 校验的搜索结果。'
+    )));
+    $form->addInput(new Text('sgAiChatSearchEndpoint', null, 'https://api.tavily.com/search', _t('AI 助手 · 搜索接口地址'), _t(
+        '默认 Tavily Search API。自定义地址须使用 HTTPS，并兼容其 JSON 请求/响应格式及 Bearer 认证。搜索 Key 会发送到此地址，请确保该地址可信。'
+    )));
+    $form->addInput(new Text('sgAiChatSearchKey', null, '', _t('AI 助手 · 搜索 API Key'), _t(
+        '搜索服务的 API Key（默认服务可在 Tavily 控制台创建）。只发送到配置的搜索地址，不下发浏览器，也不会发送给聊天模型。联网搜索关闭时不使用。'
     )));
     $form->addInput(new Text('sgAiChatDaily', null, '80', _t('AI 助手 · 每日上限'), _t(
         '全站每天最多问答次数，1–100。免费接口一天 100 次时建议留 80，给日报留 20 次。超出后访客会看到「今日额度已用完」。'

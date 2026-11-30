@@ -1,31 +1,23 @@
 <?php
-/** Local transport fixture for test-assistant.mjs. */
+/** Local HTTP router: exercise the real assistant dispatch without a Typecho database. */
+define('SG_ROOT', dirname(__DIR__));
 require __DIR__ . '/../lib/http.php';
 require __DIR__ . '/../lib/ai.php';
 require __DIR__ . '/../lib/assistant.php';
 
-$opts = [];
-function sg_opt($key, $default = '') { return $GLOBALS['opts'][$key] ?? $default; }
+$settings = json_decode((string) file_get_contents(getenv('SG_ASSISTANT_TEST_CONFIG')), true);
+function sg_opt($key, $default = '') { return $GLOBALS['settings'][$key] ?? $default; }
+function sg_options() { return (object) ['siteUrl' => 'http://' . $_SERVER['HTTP_HOST'], 'time' => time()]; }
+function sg_cache_file($name) { return getenv('SG_ASSISTANT_TEST_CACHE') . '/ledger.json'; }
+function sg_user_is_admin() { return false; }
+function sg_sidebar_client_ip() { return '127.0.0.1'; }
+function sg_search_rows($question, $limit) { return []; }
+function sg_note_cids() { return []; }
+function sg_chatter_tag_cids() { return []; }
 
-$opts = [
-    'sgAiChatWebSearch' => $argv[2],
-    'sgAiProvider' => 'openai',
-    'sgAiKey' => 'fixture-key',
-    'sgAiEndpoint' => $argv[1],
-    'sgAiModel' => 'deepseek-v4.1-flash-1017',
-];
-$cfg = sg_assistant_cfg();
-$text = '';
-$refs = [];
-[$received, $error] = sg_assistant_stream(
-    $cfg,
-    [['role' => 'user', 'content' => 'Test question']],
-    static function (string $delta) use (&$text): void { $text .= $delta; },
-    static function (array $annotations) use (&$refs): void { $refs = array_merge($refs, sg_assistant_citation_refs($annotations)); }
-);
-$output = json_encode(compact('received', 'error', 'text', 'refs'), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-if (isset($argv[3])) {
-    file_put_contents($argv[3], $output);
-} else {
-    echo $output;
+if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/ready') {
+    echo 'ready';
+    return;
 }
+sg_assistant_dispatch();
+http_response_code(404);
