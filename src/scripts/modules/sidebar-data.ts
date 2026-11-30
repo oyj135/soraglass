@@ -45,6 +45,7 @@ export function initSidebarData(): void {
   let fetching = false;
   let nextFetch = 0;
   let context: Context = cfg.initial;
+  let contextResolved = false;
   const cacheKey = `sg:sidebar-location:${cfg.endpoint}:${cfg.mode}`;
 
   const greetingOf = (hour: number): string => (hour >= 5 && hour < 11 ? '上午好' : hour >= 11 && hour < 13 ? '中午好' : hour >= 13 && hour < 18 ? '下午好' : hour >= 18 ? '晚上好' : '夜深了');
@@ -115,11 +116,12 @@ export function initSidebarData(): void {
     syncExtra();
     if (!weather) return;
     const current = data.weather;
+    const pending = cfg.weather && !contextResolved && current.status !== 'ok';
     const valid = current.status === 'ok' && typeof current.temperature === 'number' && typeof current.humidity === 'number' && typeof current.condition === 'string';
     // 2026-11-20：主行拆成「大温度 + 城市 / 天气」，数据行按接口实返字段拼 span（缺项直接不输出，
     // 旧缓存没有 feelsLike/wind 时不会留空占位）。一切文本走 textContent，不拼 innerHTML。
     put(weather, '[data-sg-weather-temp]', valid ? `${current.temperature}°` : '--');
-    put(weather, '[data-sg-weather-main]', valid ? (current.city || '当前位置') : '天气暂不可用');
+    put(weather, '[data-sg-weather-main]', valid ? (current.city || '当前位置') : pending ? '天气加载中' : '天气暂不可用');
     put(weather, '[data-sg-weather-cond]', valid ? (current.condition ?? '') : '');
     let update = '';
     if (valid) {
@@ -129,7 +131,7 @@ export function initSidebarData(): void {
     const meta = weather.querySelector<HTMLElement>('[data-sg-weather-meta]');
     if (meta) {
       if (!valid) {
-        put(weather, '[data-sg-weather-meta]', '稍后会自动重试');
+        put(weather, '[data-sg-weather-meta]', pending ? '正在获取当地天气' : '稍后会自动重试');
       } else {
         meta.replaceChildren();
         const cell = (label: string, value: string): void => {
@@ -155,9 +157,9 @@ export function initSidebarData(): void {
         }
       }
     }
-    weather.dataset.state = valid ? (current.stale ? 'stale' : 'ready') : 'error';
+    weather.dataset.state = pending ? 'loading' : valid ? (current.stale ? 'stale' : 'ready') : 'error';
     // 失败原因只放在 data 属性上供站长排查（枚举值，无凭据信息），界面文案仍是「稍后会自动重试」。
-    weather.dataset.reason = valid ? '' : (current.reason ?? '');
+    weather.dataset.reason = pending || valid ? '' : (current.reason ?? '');
     weather.querySelectorAll<HTMLElement>('[data-sg-weather-icon]').forEach(icon => { icon.hidden = !valid || icon.dataset.sgWeatherIcon !== weatherIcon(current.icon ?? ''); });
     const credits = weather.querySelector<HTMLElement>('[data-sg-weather-attributions]');
     if (credits) {
@@ -260,6 +262,7 @@ export function initSidebarData(): void {
       const data: unknown = await response.json();
       if (signal.aborted || !root.isConnected) return;
       if (!validContext(data)) throw new Error('sidebar-payload');
+      contextResolved = true;
       context = data; paintContext(data);
       nextFetch = Date.now() + (cfg.weather && data.weather.status !== 'ok' ? 60000 : cfg.weather ? Math.max(60000, 900000 - (Date.now() - (data.weather.fetchedAt ?? 0) * 1000)) : 43200000);
       if (data.location.status === 'ok') {
@@ -267,6 +270,7 @@ export function initSidebarData(): void {
       }
     } catch {
       if (signal.aborted || !root.isConnected) return;
+      contextResolved = true;
       const oldWeather = context.weather;
       const recent = oldWeather.status === 'ok' && Date.now() - (oldWeather.fetchedAt ?? 0) * 1000 <= 7200000;
       const oldSun = context.sun;

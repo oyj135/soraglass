@@ -99,7 +99,7 @@ function sg_stats(): array
  */
 function sg_webinfo(): array
 {
-    return sg_stats_disk_cache('webinfo', 'sg_webinfo_uncached');
+    return sg_stats_disk_cache('webinfo-v2', 'sg_webinfo_uncached');
 }
 
 /**
@@ -111,7 +111,7 @@ function sg_webinfo_probe(): string
 {
     try {
         $meta = null;
-        $data = sg_stats_disk_cache('webinfo', 'sg_webinfo_uncached', $meta);
+        $data = sg_stats_disk_cache('webinfo-v2', 'sg_webinfo_uncached', $meta);
         $parts = ['soraglass ' . SG_THEME_VERSION];
         if (sg_user_is_admin()) {
             $parts[] = 'cache=' . ($meta['file'] === '' ? 'off' : ($meta['cached'] ? 'hit' : 'fresh'));
@@ -140,6 +140,7 @@ function sg_webinfo_uncached(): array
     $writeDays = [];
     $lastPost = 0;
     $lastModified = 0;
+    $activityStatus = 'unavailable';
     try {
         $db = \Typecho\Db::get();
         $rows = $db->fetchAll(
@@ -161,8 +162,9 @@ function sg_webinfo_uncached(): array
                 $lastModified = $modified;
             }
         }
+        $activityStatus = 'ok';
     } catch (\Throwable $e) {
-        /* 聚合失败时下面全部走兜底值 */
+        // Keep the chart status unavailable: a failed query must not masquerade as real zero counts.
     }
 
     $bars = [];
@@ -189,6 +191,7 @@ function sg_webinfo_uncached(): array
         'sincePost' => $lastPost > 0 ? max(0, (int) floor((time() - $lastPost) / 86400)) : 0,
         'update'    => $lastModified > 0 ? date('n-j', $lastModified) : '—',
         'bars'      => $bars,
+        'activityStatus' => $activityStatus,
         'writeDays' => count($writeDays),
     ];
 }

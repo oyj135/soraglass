@@ -308,6 +308,33 @@ async function main() {
   await evalJs(`document.querySelector('[data-sg-search-close]').click()`);
   await evalJs(`document.documentElement.classList.add('dark')`);
 
+  // 首页阅读入口与方案定义的窄视口回归（静态 DOM 与首页模板同构）。
+  const sectionState = await evalJs(`(() => {
+    const cta = document.querySelector('[data-sg-front-read]');
+    const featured = document.querySelector('#sg-home-content');
+    const lyric = document.querySelector('[data-sg-lyric-bar]');
+    const categories = document.querySelector('.sg-home-cates');
+    return {
+      ctaText: cta?.textContent.trim() ?? '',
+      ctaTarget: cta?.getAttribute('href') ?? '',
+      labelledBy: featured?.getAttribute('aria-labelledby') ?? '',
+      titleId: featured?.querySelector('h2')?.id ?? '',
+      featuredBeforeLyric: !!featured && !!lyric && !!(featured.compareDocumentPosition(lyric) & Node.DOCUMENT_POSITION_FOLLOWING),
+      lyricBeforeCategories: !!lyric && !!categories && !!(lyric.compareDocumentPosition(categories) & Node.DOCUMENT_POSITION_FOLLOWING),
+    };
+  })()`);
+  check('首页 CTA 文案与锚点指向精选文章', sectionState.ctaText === '浏览精选文章' && sectionState.ctaTarget === '#sg-home-content', JSON.stringify(sectionState));
+  check('精选文章区由可见标题命名', sectionState.labelledBy !== '' && sectionState.labelledBy === sectionState.titleId, JSON.stringify(sectionState));
+  check('精选文章 → 歌词 → 分类的阅读顺序', sectionState.featuredBeforeLyric && sectionState.lyricBeforeCategories, JSON.stringify(sectionState));
+
+  for (const width of [360, 390, 430, 768, 1024]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: width <= 430 ? 2 : 1, mobile: width <= 430 }, sessionId);
+    await sleep(120);
+    const responsive = await evalJs(`(() => ({ width: window.innerWidth, documentWidth: document.documentElement.scrollWidth, bodyWidth: document.body.scrollWidth }))()`);
+    check(`首页 ${width}px 视口无横向溢出`, responsive.width === width && Math.max(responsive.documentWidth, responsive.bodyWidth) <= width + 1, JSON.stringify(responsive));
+  }
+  await send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
+
   // 移动端：顶栏隐藏，抽屉入口打开面板
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, sessionId);
   await sleep(300);

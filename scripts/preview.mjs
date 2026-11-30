@@ -396,11 +396,6 @@ const briefing = `
 /* 首屏：静态预览统一用 bg-1（2026-11-25 删 bg-2.svg 后），对齐 home-front.php */
 const front = `
 <section class="sg-front" data-sg-front aria-label="站点首屏">
-  <div class="sg-front-media" aria-hidden="true">
-    <img class="sg-front-img sg-front-img--light" src="${IMG.bg}" alt="" fetchpriority="high">
-    <img class="sg-front-img sg-front-img--dark" src="${IMG.bg}" alt="" fetchpriority="high">
-    <span class="sg-front-veil"></span>
-  </div>
   <div class="sg-front-inner">
     <h1 class="sg-front-title">Xinghuisama<span class="sg-front-title-mark">· 空璃</span></h1>
     <p class="sg-front-sub" data-sg-typewriter="在空璃里写代码、拍照片、记碎碎念。&#10;把每一个夜晚调成深空色。">在空璃里写代码、拍照片、记碎碎念。</p>
@@ -409,6 +404,7 @@ const front = `
       <a class="sg-front-social-link" href="#" title="QQ" aria-label="QQ">${icons.qq}</a>
       <a class="sg-front-social-link" href="#" title="哔哩哔哩" aria-label="哔哩哔哩">${icons.bilibili}</a>
     </div>
+    <a class="sg-front-read" href="#sg-home-content" data-sg-front-read>浏览精选文章</a>
   </div>
   <button class="sg-front-next" type="button" data-sg-front-next aria-label="向下滚动查看正文">
     <span class="sg-front-next-label">向下探索</span>${icons.chevronDown}
@@ -557,10 +553,9 @@ const indexPage = `${head('Soraglass · 空璃')}
             <div class="sg-dots" data-sg-dots></div>
           </section>
         </div>
-        ${homeCates}
-        <section class="sg-home-latest" id="sg-home-content" aria-label="最新文章">
+        <section class="sg-home-latest" id="sg-home-content" tabindex="-1" aria-labelledby="sg-home-featured-title">
           <div class="sg-home-section-head">
-            <h2 class="sg-home-section-title">${icons.bookOpen}最新文章</h2>
+            <h2 class="sg-home-section-title" id="sg-home-featured-title">${icons.bookOpen}精选文章</h2>
           </div>
           <div class="sg-home-grid">
             ${featureCard('把毛玻璃调成呼吸的频率', '背景渐变 15 秒一轮，卡片模糊固定在 12px——再多就糊，再少就透。', '3 天前', '设计札记', 'CSS · 设计')}
@@ -571,6 +566,12 @@ const indexPage = `${head('Soraglass · 空璃')}
             ${featureCard('春节倒计时卡的轻量实现', '内置未来八年春节公历表，前端只做天数差，不引农历算法。', '1 个月前', 'Typecho', 'Typecho · 日历')}
           </div>
         </section>
+        <div class="sg-lyric-bar" data-sg-lyric-bar>
+          <span class="sg-lyric-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <p class="sg-lyric-text" data-sg-lyric-text>点击播放，开始今天的 BGM</p>
+          <span class="sg-lyric-icon" aria-hidden="true">${icons.music}</span>
+        </div>
+        ${homeCates}
         <div class="sg-lyric-bar" data-sg-lyric-bar>
           <span class="sg-lyric-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           <p class="sg-lyric-text" data-sg-lyric-text>点击播放，开始今天的 BGM</p>

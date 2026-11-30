@@ -39,8 +39,13 @@ $sgWiFriendsLink = sg_page_exists('friends') ? sg_page_url('friends') : '';
   <div class="sg-hinfo-chart">
     <div class="sg-hinfo-chart-head">
       <span>年度产出</span>
+      <?php if (($sgWi['activityStatus'] ?? '') === 'ok') : ?>
       <span class="sg-hinfo-chart-sub">共 <b><?php echo (int) $sgWi['writeDays']; ?></b> 个写作日</span>
+      <?php else : ?>
+      <span class="sg-hinfo-chart-sub">年度数据暂不可用</span>
+      <?php endif; ?>
     </div>
+    <?php if (($sgWi['activityStatus'] ?? '') === 'ok') : ?>
     <?php /* 年度产出（2026-11-19 第七轮，逐参数对齐源站 .wi-bars / .wi-years）：
        柱区固定 50px、无轨道底槽，柱体本身是渐变块（宽度上限 22px、顶部 4px 圆角）；
        年份是独立一行，不再挤在每根柱子里 —— 源站 card_webinfo.pug:130-137 就是这个结构。 */ ?>
@@ -58,6 +63,7 @@ $sgWiFriendsLink = sg_page_exists('friends') ? sg_page_url('friends') : '';
       <span class="sg-hinfo-year"><?php echo (int) $sgWiBar['year']; ?></span>
       <?php endforeach; ?>
     </div>
+    <?php endif; ?>
   </div>
   <?php /* 访客位（2026-11-16 第三轮，对齐 Fomalhaut .wi-visit）：数字由 busuanzi 镜像异步回写 */ ?>
   <div class="sg-hinfo-visit">

@@ -87,12 +87,24 @@ foreach (sg_home_articles($sgHomeListLimit) as $sgHomeCard) {
         </section>
         </div>
 
-        <?php /* 歌词条紧跟轮播作明暗分隔带（2026-11-18 视觉改造：原先压在列表与
-           画廊/碎语之间，与两张暗卡连成 ~510px 暗色连块，打断左栏节奏）。 */ ?>
+        <?php
+        /* 首页主要阅读入口：精选文章紧随首屏，供首屏 CTA 直接定位；卡片仍复用归档样式。 */
+        ?>
+        <?php if ($sgHomeListHtml !== '') : ?>
+        <section class="sg-home-latest" id="sg-home-content" tabindex="-1" aria-labelledby="sg-home-featured-title">
+          <div class="sg-home-section-head">
+            <h2 class="sg-home-section-title" id="sg-home-featured-title"><?php echo sg_icon_color('book-open'); ?>精选文章</h2>
+          </div>
+          <div class="sg-home-grid">
+            <?php echo $sgHomeListHtml; ?>
+          </div>
+        </section>
+        <?php endif; ?>
+
+        <?php /* 歌词条与分类作为阅读入口后的辅助探索内容。 */ ?>
         <?php $this->need('partials/lyric-bar.php'); ?>
 
-        <?php /* 分类入口芯片卡（对齐 Fomalhaut 首页分类导航卡）：给首页一个
-           扫视锚点与归档入口，同时补齐主栏高度。无分类时整卡不输出。 */ ?>
+        <?php /* 分类入口芯片卡：提供扫视锚点与归档入口；无分类时整卡不输出。 */ ?>
         <?php $sgHomeCates = sg_home_categories(6); ?>
         <?php if ($sgHomeCates) : ?>
         <section class="sg-glass sg-home-cates" aria-label="分类入口">
@@ -109,20 +121,6 @@ foreach (sg_home_articles($sgHomeListLimit) as $sgHomeCard) {
                 <?php echo sg_icon_color('angle-right'); ?>
               <?php echo $sgHomeCate['url'] !== '' ? '</a>' : '</span>'; ?>
             <?php endforeach; ?>
-          </div>
-        </section>
-        <?php endif; ?>
-
-        <?php
-        /* 首页文章列表：multicard 卡片，形态与归档/分类/标签一致（复用 .sg-feature-card）。 */
-        ?>
-        <?php if ($sgHomeListHtml !== '') : ?>
-        <section class="sg-home-latest" id="sg-home-content" tabindex="-1" aria-label="最新文章">
-          <div class="sg-home-section-head">
-            <h2 class="sg-home-section-title"><?php echo sg_icon_color('book-open'); ?>精选</h2>
-          </div>
-          <div class="sg-home-grid">
-            <?php echo $sgHomeListHtml; ?>
           </div>
         </section>
         <?php endif; ?>
