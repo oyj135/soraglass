@@ -796,6 +796,9 @@ function themeConfig($form): void
     $form->addInput(new Select('sgAiChat', ['on' => _t('开启'), 'off' => _t('关闭')], 'on', _t('AI 助手'), _t(
         '右侧悬浮按钮里的站内问答面板，<b>与日报共用同一套 Key / 接口 / 模型</b>，不额外填写。关闭后入口整体不渲染。'
     )));
+    $form->addInput(new Select('sgAiChatWebSearch', ['off' => _t('关闭（默认）'), 'on' => _t('开启 DeepSeek 联网搜索')], 'off', _t('AI 助手 · 联网搜索'), _t(
+        '仅 OpenAI 兼容 Chat Completions 接口生效：请求会声明 <code>{"type":"deepseek_web_search"}</code>，由模型自行判断是否搜索。需要中转服务支持此工具；开启后搜索来源会显示在回答下方。'
+    )));
     $form->addInput(new Text('sgAiChatDaily', null, '80', _t('AI 助手 · 每日上限'), _t(
         '全站每天最多问答次数，1–100。免费接口一天 100 次时建议留 80，给日报留 20 次。超出后访客会看到「今日额度已用完」。'
     )));

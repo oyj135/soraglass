@@ -11,8 +11,8 @@
  *  3. **正文不经前端上传**。前端只给问题、当前页 cid 与对话历史；
  *     资料由服务端用 sg_search_rows() 检索、按 cid 读库重建 ——
  *     否则这个端点就是一个公开的免费模型代理。
- *  4. **引用链接不由模型产出**。模型只允许说标题，链接由我们自己的
- *     sg_search_permalink() 拼，模型编不出一个不存在的地址。
+ *  4. **引用使用结构化来源**。站内链接由 sg_search_permalink() 生成；开启联网时，
+ *     只读取上游返回的 url_citation，不把模型正文中的网址当作引用。
  *  5. **只有 openai 兼容格式走真流式**。anthropic / gemini 的 SSE 事件形状不同，
  *     为它们各写一套解析不划算：这两类服务商降级为「一次性拿到全文 → 包成 SSE」，
  *     前端代码路径完全一致。
@@ -26,9 +26,9 @@
  */
 
 /**
- * 助手配置。key / endpoint / model 全部来自日报，只单独覆盖「开关、日上限、生成长度」。
+ * 助手配置。key / endpoint / model 全部来自日报；联网开关仅影响助手。
  *
- * @return array{enabled:bool,key:string,endpoint:string,model:string,format:string,daily:int,maxTokens:int}
+ * @return array{enabled:bool,key:string,endpoint:string,model:string,format:string,daily:int,maxTokens:int,webSearch:bool}
  */
 function sg_assistant_cfg(): array
 {
@@ -43,6 +43,8 @@ function sg_assistant_cfg(): array
         /* 免费额度一天 100 次，默认只给助手 80 —— 日报一旦当天没额度就整天没有内容。 */
         'daily'     => max(1, min(100, (int) sg_opt('sgAiChatDaily', '80'))),
         'maxTokens' => 1200,
+        /* DeepSeek 官方联网工具是可选扩展；默认关闭，避免不兼容中转站收到未知参数。 */
+        'webSearch' => sg_opt('sgAiChatWebSearch', 'off') === 'on' && $ai['format'] === 'openai',
     ];
 }
 
@@ -386,17 +388,22 @@ function sg_assistant_materials(string $question, int $cid): array
 }
 
 /** 系统提示词：只许基于资料、不产出链接、控制长度。 */
-function sg_assistant_system(): string
+function sg_assistant_system(bool $webSearch = false): string
 {
-    return implode("\n", [
+    $rules = [
         '你是「空璃」个人站点的 AI 助手，回答访客关于这个站点内容的问题。',
         '规则：',
-        '1. 只依据下方提供的「资料」回答；资料里没有的，直接说「站内资料里没写到」，不要用常识补全，也不要猜。',
-        '2. 不要输出任何网址，也不要写「点击这里」「详见链接」；需要指路时只说文章标题。',
+        $webSearch
+            ? '1. 优先依据下方本站资料；资料不足时可使用联网搜索补充，并清楚区分站内信息与网络信息。'
+            : '1. 只依据下方提供的「资料」回答；资料里没有的，直接说「站内资料里没写到」，不要用常识补全，也不要猜。',
+        $webSearch
+            ? '2. 不要在正文中手写网址；联网来源会由界面自动附上引用。'
+            : '2. 不要输出任何网址，也不要写「点击这里」「详见链接」；需要指路时只说文章标题。',
         '3. 用中文回答，控制在 6 句以内；需要分点时最多 5 条，用「- 」开头。',
         '4. 不评价站长本人，不编造日期、数字、版本号、价格。',
         '5. 与站点内容无关的问题（写代码、闲聊、时政），用一句话礼貌说明这里只答站内内容。',
-    ]);
+    ];
+    return implode("\n", $rules);
 }
 
 /** 把前端传来的历史裁剪成安全的 messages 片段。 */
@@ -441,6 +448,33 @@ function sg_assistant_sse(string $event, array $data): void
     @flush();
 }
 
+/** 过滤模型给出的引用，只允许绝对 HTTP(S) 链接并按 URL 去重。 */
+function sg_assistant_citation_refs(array $annotations): array
+{
+    $refs = [];
+    foreach ($annotations as $annotation) {
+        if (!is_array($annotation)) {
+            continue;
+        }
+        $citation = ($annotation['type'] ?? '') === 'url_citation' ? ($annotation['url_citation'] ?? null) : null;
+        if (!is_array($citation) || !is_string($citation['url'] ?? null)) {
+            continue;
+        }
+        $url = trim($citation['url']);
+        $parts = parse_url($url);
+        if (!is_array($parts) || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            || isset($parts['user']) || isset($parts['pass']) || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            continue;
+        }
+        $title = is_string($citation['title'] ?? null) ? trim($citation['title']) : '';
+        $refs[$url] = ['title' => mb_substr($title !== '' ? $title : $url, 0, 180, 'UTF-8'), 'url' => $url, 'source' => 'web'];
+        if (count($refs) >= 8) {
+            break;
+        }
+    }
+    return array_values($refs);
+}
+
 /**
  * 真流式：向 OpenAI 兼容接口发 stream=true，逐块解析 delta 回调出去。
  *
@@ -450,7 +484,7 @@ function sg_assistant_sse(string $event, array $data): void
  * @param callable(string):void $onDelta
  * @return array{0:bool,1:string}
  */
-function sg_assistant_stream(array $cfg, array $messages, callable $onDelta): array
+function sg_assistant_stream(array $cfg, array $messages, callable $onDelta, ?callable $onCitations = null): array
 {
     $payload = [
         'model'       => $cfg['model'],
@@ -459,6 +493,10 @@ function sg_assistant_stream(array $cfg, array $messages, callable $onDelta): ar
         'max_tokens'  => (int) $cfg['maxTokens'],
         'messages'    => $messages,
     ];
+    if (!empty($cfg['webSearch'])) {
+        /* DeepSeek 扩展格式；模型判断是否需要搜索，不强制 tool_choice。 */
+        $payload['tools'] = [['type' => 'deepseek_web_search']];
+    }
     $body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if (!is_string($body)) {
         return [false, '请求体构造失败。'];
@@ -472,6 +510,27 @@ function sg_assistant_stream(array $cfg, array $messages, callable $onDelta): ar
     $errorBody = '';
     $received = false;
     $upstreamError = '';
+    $consume = static function (string $data) use (&$received, &$upstreamError, $onDelta, $onCitations, $cfg): void {
+        $json = json_decode($data, true);
+        if (!is_array($json)) {
+            return;
+        }
+        if (isset($json['error'])) {
+            $message = is_array($json['error']) ? ($json['error']['message'] ?? null) : $json['error'];
+            $upstreamError = is_string($message) && $message !== '' ? $message : '未知错误';
+            return;
+        }
+        $choice = $json['choices'][0] ?? [];
+        $content = $choice['delta']['content'] ?? $choice['message']['content'] ?? null;
+        $annotations = $choice['delta']['annotations'] ?? $choice['message']['annotations'] ?? null;
+        if (!empty($cfg['webSearch']) && $onCitations !== null && is_array($annotations)) {
+            $onCitations($annotations);
+        }
+        if (is_string($content) && $content !== '') {
+            $received = true;
+            $onDelta($content);
+        }
+    };
 
     $handle = curl_init($cfg['endpoint']);
     curl_setopt_array($handle, sg_http_curl_options() + [
@@ -489,7 +548,7 @@ function sg_assistant_stream(array $cfg, array $messages, callable $onDelta): ar
             'User-Agent: soraglass/1.0 (+https://github.com/oyj135/soraglass)',
             'Cache-Control: no-cache',
         ],
-        CURLOPT_WRITEFUNCTION  => static function ($ch, string $chunk) use (&$buffer, &$status, &$errorBody, &$received, &$upstreamError, $onDelta): int {
+        CURLOPT_WRITEFUNCTION  => static function ($ch, string $chunk) use (&$buffer, &$status, &$errorBody, $consume): int {
             $length = strlen($chunk);
             if ($status === 0) {
                 $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
@@ -500,6 +559,9 @@ function sg_assistant_stream(array $cfg, array $messages, callable $onDelta): ar
             }
 
             $buffer .= $chunk;
+            if (stripos((string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE), 'application/json') === 0) {
+                return $length;
+            }
             while (($pos = strpos($buffer, "\n")) !== false) {
                 $line = rtrim(substr($buffer, 0, $pos), "\r");
                 $buffer = substr($buffer, $pos + 1);
@@ -510,25 +572,7 @@ function sg_assistant_stream(array $cfg, array $messages, callable $onDelta): ar
                 if ($data === '' || $data === '[DONE]') {
                     continue;
                 }
-                $json = json_decode($data, true);
-                if (!is_array($json)) {
-                    continue;
-                }
-                if (isset($json['error'])) {
-                    $upstreamError = is_array($json['error'])
-                        ? (string) ($json['error']['message'] ?? '未知错误')
-                        : (string) $json['error'];
-                    continue;
-                }
-                $delta = $json['choices'][0]['delta']['content'] ?? null;
-                /* 少数中转不发 delta，直接给 message.content（非流式混流），一并兼容 */
-                if ($delta === null) {
-                    $delta = $json['choices'][0]['message']['content'] ?? null;
-                }
-                if (is_string($delta) && $delta !== '') {
-                    $received = true;
-                    $onDelta($delta);
-                }
+                $consume($data);
             }
             return $length;
         },
@@ -536,6 +580,10 @@ function sg_assistant_stream(array $cfg, array $messages, callable $onDelta): ar
     curl_exec($handle);
     $curlError = curl_error($handle);
     curl_close($handle);
+    if ($status >= 200 && $status < 300 && $curlError === '' && trim($buffer) !== '') {
+        $tail = trim($buffer);
+        $consume(strncmp($tail, 'data:', 5) === 0 ? trim(substr($tail, 5)) : $tail);
+    }
 
     if ($status >= 400) {
         $json = json_decode($errorBody, true);
@@ -740,7 +788,7 @@ function sg_assistant_dispatch(): void
     sg_assistant_sse('meta', ['left' => (int) $reserve['left']]);
 
     $context = sg_assistant_materials($question, $cid);
-    $messages = [['role' => 'system', 'content' => sg_assistant_system()]];
+    $messages = [['role' => 'system', 'content' => sg_assistant_system($cfg['webSearch'])]];
     if ($context['block'] !== '') {
         $messages[] = ['role' => 'system', 'content' => "以下是本站资料：\n\n" . $context['block']];
     }
@@ -751,13 +799,20 @@ function sg_assistant_dispatch(): void
 
     $received = false;
     $error = '';
+    $webRefs = [];
+    $onCitations = static function (array $annotations) use (&$webRefs): void {
+        foreach (sg_assistant_citation_refs($annotations) as $ref) {
+            $webRefs[$ref['url']] = $ref;
+        }
+        $webRefs = array_slice($webRefs, 0, 8, true);
+    };
     $onDelta = static function (string $delta) use (&$received): void {
         $received = true;
         sg_assistant_sse('delta', ['t' => $delta]);
     };
 
     if ($cfg['format'] === 'openai') {
-        [$received, $error] = sg_assistant_stream($cfg, $messages, $onDelta);
+        [$received, $error] = sg_assistant_stream($cfg, $messages, $onDelta, $onCitations);
     } elseif ($cfg['format'] === 'anthropic') {
         /* Claude 的非流式请求本身没问题，只是不逐字吐；包成一条 delta 后前端无感 */
         [$received, $error] = sg_assistant_once($cfg, $messages, $onDelta);
@@ -788,7 +843,7 @@ function sg_assistant_dispatch(): void
     }
     sg_assistant_sse('done', [
         'left'    => sg_assistant_left(),
-        'refs'    => $refs,
+        'refs'    => array_slice(array_merge($refs, array_values($webRefs)), 0, 20),
         'partial' => $error !== '',
     ]);
     exit;
