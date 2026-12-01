@@ -21,5 +21,12 @@ if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/ready') {
     echo 'ready';
     return;
 }
+if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/prompt') {
+    echo json_encode([
+        'offline' => sg_assistant_system(false),
+        'online' => sg_assistant_system(true),
+    ], JSON_UNESCAPED_UNICODE);
+    return;
+}
 sg_assistant_dispatch();
 http_response_code(404);

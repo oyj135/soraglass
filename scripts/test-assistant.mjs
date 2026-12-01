@@ -85,6 +85,17 @@ try {
   }
   assert.equal(ready, true, 'PHP test server must become ready');
 
+  const promptResponse = await fetch(`${clientBase}/prompt`);
+  assert.equal(promptResponse.ok, true);
+  const prompts = await promptResponse.json();
+  for (const prompt of Object.values(prompts)) {
+    assert.doesNotMatch(prompt, /这里只答站内内容|只依据下方提供的「资料」回答/);
+    assert.match(prompt, /回答一般知识、写作、编程和日常问题/);
+    assert.match(prompt, /不要仅因问题与本站无关而拒答/);
+  }
+  assert.match(prompts.offline, /不要声称已联网核实/);
+  assert.match(prompts.online, /可使用下方联网搜索资料/);
+
   async function call(overrides = {}) {
     const settings = {
       sgAiChat: 'on',
