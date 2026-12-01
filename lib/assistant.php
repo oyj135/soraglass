@@ -389,6 +389,20 @@ function sg_assistant_materials(string $question, int $cid): array
     return ['materials' => $kept, 'block' => implode("\n\n", $lines)];
 }
 
+/** 为每次助手请求生成可信的站点当前日期，处理服务器时区与站点时区不一致。 */
+function sg_assistant_date_context(?DateTimeImmutable $now = null): string
+{
+    $timezoneName = trim((string) sg_opt('sgCalendarTimezone', 'Asia/Shanghai'));
+    try {
+        $timezone = new DateTimeZone($timezoneName !== '' ? $timezoneName : 'Asia/Shanghai');
+    } catch (Throwable $e) {
+        $timezone = new DateTimeZone('Asia/Shanghai');
+    }
+    $date = ($now ?? new DateTimeImmutable('now'))->setTimezone($timezone)->format('Y-m-d');
+    return '当前日期：' . $date . '；时区：' . $timezone->getName()
+        . '。访客询问“今天几号/今天日期”时，直接以此日期作答，不要用搜索片段中的示例日期替代。';
+}
+
 /** 系统提示词：优先利用站内资料，同时也回答一般问题；引用由界面附加。 */
 function sg_assistant_system(bool $webSearch = false): string
 {
@@ -882,7 +896,10 @@ function sg_assistant_dispatch(): void
             exit;
         }
     }
-    $messages = [['role' => 'system', 'content' => sg_assistant_system($cfg['webSearch'])]];
+    $messages = [
+        ['role' => 'system', 'content' => sg_assistant_system($cfg['webSearch'])],
+        ['role' => 'system', 'content' => sg_assistant_date_context()],
+    ];
     if ($context['block'] !== '') {
         $messages[] = ['role' => 'system', 'content' => "以下是本站资料：\n\n" . $context['block']];
     }

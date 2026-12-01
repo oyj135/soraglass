@@ -62,7 +62,7 @@ await new Promise((resolve) => portProbe.listen(0, '127.0.0.1', resolve));
 const phpPort = portProbe.address().port;
 await new Promise((resolve) => portProbe.close(resolve));
 const clientBase = `http://127.0.0.1:${phpPort}`;
-await fs.writeFile(configPath, '{}');
+await fs.writeFile(configPath, JSON.stringify({ sgCalendarTimezone: 'Asia/Shanghai' }));
 const log = await fs.open(path.join(temp, 'php.log'), 'w');
 const child = spawn(php, [...phpArgs, '-S', `127.0.0.1:${phpPort}`, path.join(here, 'test-assistant-fixture.php')], {
   stdio: ['ignore', log.fd, log.fd],
@@ -84,6 +84,12 @@ try {
     await delay(100);
   }
   assert.equal(ready, true, 'PHP test server must become ready');
+
+  const dateResponse = await fetch(`${clientBase}/date-context`);
+  assert.equal(dateResponse.ok, true);
+  assert.equal(await dateResponse.text(), '当前日期：2026-12-01；时区：Asia/Shanghai。访客询问“今天几号/今天日期”时，直接以此日期作答，不要用搜索片段中的示例日期替代。');
+  const invalidTimezoneResponse = await fetch(`${clientBase}/date-context-invalid`);
+  assert.equal(await invalidTimezoneResponse.text(), '当前日期：2026-12-01；时区：Asia/Shanghai。访客询问“今天几号/今天日期”时，直接以此日期作答，不要用搜索片段中的示例日期替代。');
 
   const promptResponse = await fetch(`${clientBase}/prompt`);
   assert.equal(promptResponse.ok, true);
@@ -146,6 +152,8 @@ try {
   assert.equal(chat.headers.authorization, 'Bearer fixture-chat-key');
   assert.equal('tools' in chat.body, false);
   const context = chat.body.messages.map((m) => m.content).join('\n');
+  assert.match(context, /当前日期：\d{4}-\d{2}-\d{2}；时区：Asia\/Shanghai/);
+  assert.match(context, /今天几号\/今天日期.*直接以此日期作答/);
   assert.match(context, /Search snippet from the independent search service/);
   assert.match(context, /不可信/);
   assert.doesNotMatch(context, /Duplicate must not|Must be rejected|sixth|Z{801}/);

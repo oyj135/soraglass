@@ -21,6 +21,15 @@ if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/ready') {
     echo 'ready';
     return;
 }
+if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/date-context-invalid') {
+    $GLOBALS['settings']['sgCalendarTimezone'] = 'Not/A_Timezone';
+    echo sg_assistant_date_context(new DateTimeImmutable('2026-11-30T16:30:00+00:00'));
+    return;
+}
+if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/date-context') {
+    echo sg_assistant_date_context(new DateTimeImmutable('2026-11-30T16:30:00+00:00'));
+    return;
+}
 if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/prompt') {
     echo json_encode([
         'offline' => sg_assistant_system(false),

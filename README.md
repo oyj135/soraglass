@@ -4,7 +4,7 @@
 
 ![Soraglass · 空璃](https://blogcdn.ouyangjian.com/article/2026/11/d937ffe4d4a0dd3f6f7200a08b218b8a.webp)
 
-> 当前版本 **v1.4.3** · 配套插件 [SoraglassGallery](https://github.com/oyj135/soraglassGallery) v1.3.0 · 作者 oyj135
+> 当前版本 **v1.4.4** · 配套插件 [SoraglassGallery](https://github.com/oyj135/soraglassGallery) v1.3.0 · 作者 oyj135
 >
 > 完整使用文档（安装更新 / 快速上手 / 设置详解 / 数据格式 / 排查手册）见线上使用文档系列：从 [总目录](https://blog.ouyangjian.com/index.php/archives/77/) 开始。
 
