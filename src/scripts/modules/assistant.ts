@@ -6,7 +6,6 @@ import { closeNavigationUI } from './navigation-ui';
    入口按钮用事件委托 —— 右侧竖排按钮组若将来重绘，也不必重新绑。 */
 
 interface Turn { role: 'user' | 'assistant'; content: string }
-interface Ref { title: string; url: string; source?: 'web' }
 
 const STORE_KEY = 'sg-ai-chat';
 const MAX_TURNS = 20;
@@ -253,35 +252,7 @@ export function initAssistant(): void {
     scrollToEnd();
   };
 
-  const renderRefs = (body: HTMLElement, refs: Ref[]): void => {
-    if (!refs.length) return;
-    const wrap = document.createElement('div');
-    wrap.className = 'sg-ai-refs';
-    for (const ref of refs) {
-      if (!ref || typeof ref.title !== 'string' || typeof ref.url !== 'string') continue;
-      let parsed: URL;
-      try {
-        parsed = new URL(ref.url, ref.source === 'web' ? undefined : window.location.href);
-      } catch {
-        continue;
-      }
-      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') continue;
-      const link = document.createElement('a');
-      link.className = 'sg-ai-ref';
-      link.href = parsed.href;
-      if (ref.source === 'web') {
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-      }
-      link.textContent = ref.source === 'web' ? `联网 · ${ref.title}` : ref.title;
-      wrap.append(link);
-    }
-    if (!wrap.childElementCount) return;
-    body.append(wrap);
-    scrollToEnd();
-  };
-
-  const finish = (text: string, refs: Ref[] = [], partial = false): void => {
+  const finish = (text: string, partial = false): void => {
     const value = partial ? `${text}\n\n（已停止）` : text;
     turns.push({ role: 'assistant', content: value.trim() });
     saveTurns(turns);
@@ -296,7 +267,6 @@ export function initAssistant(): void {
     const decoder = new TextDecoder('utf-8');
     let raw = '';
     let buffer = '';
-    let refs: Ref[] = [];
     let failure = '';
 
     const handle = (block: string): void => {
@@ -330,7 +300,6 @@ export function initAssistant(): void {
       }
       if (event === 'done') {
         setLeft(Number(payload.left ?? quota));
-        refs = Array.isArray(payload.refs) ? (payload.refs as Ref[]) : [];
       }
     };
 
@@ -351,7 +320,6 @@ export function initAssistant(): void {
     if (!raw.trim()) throw new Error('模型没有返回内容，请稍后再试。');
 
     textNode.replaceChildren(renderRich(raw));
-    renderRefs(body, refs);
     finish(raw);
     scrollToEnd();
   };
@@ -404,7 +372,7 @@ export function initAssistant(): void {
       const current = textNode?.textContent || '';
       if (current.trim()) {
         textNode?.replaceChildren(renderRich(current));
-        finish(current, [], true);
+        finish(current, true);
       } else {
         body.classList.add('is-failed');
         const note = document.createElement('p');

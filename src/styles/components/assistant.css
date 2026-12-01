@@ -213,28 +213,6 @@ html.dark .sg-ai-text pre { background: rgba(255, 255, 255, .08); }
   font-weight: 700;
 }
 .sg-ai-msg.is-welcome .sg-ai-bubble p { margin: 0; }
-.sg-ai-refs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .3rem;
-  margin-top: .5rem;
-}
-.sg-ai-ref {
-  max-width: min(100%, 13rem);
-  padding: .05rem .45rem;
-  overflow: hidden;
-  border: 1px solid var(--sg-border);
-  border-radius: 999px;
-  font-size: .72rem;
-  color: var(--sg-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color var(--sg-dur-fast) var(--sg-ease), border-color var(--sg-dur-fast) var(--sg-ease);
-}
-.sg-ai-ref:is(:hover, :focus-visible) {
-  color: var(--sg-link-hot);
-  border-color: currentColor;
-}
 .sg-ai-fail { margin: 0; font-size: .8rem; color: var(--sg-muted); }
 
 /* ---------- 状态行 / 输入区 ---------- */

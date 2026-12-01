@@ -8,6 +8,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const assistantUi = await fs.readFile(path.resolve(here, '../src/scripts/modules/assistant.ts'), 'utf8');
+assert.doesNotMatch(assistantUi, /renderRefs|sg-ai-refs|sg-ai-ref/, 'assistant should not append citation rows after the answer');
+console.log('PASS assistant answers do not append reference links');
 const php = process.argv[2] || 'php';
 const phpArgs = (process.env.SG_PHP_ARGS || '').split('|').filter(Boolean);
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'sg-assistant-test-'));
