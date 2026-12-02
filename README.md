@@ -60,14 +60,14 @@
 | `time` | 时光机 | `page-time.php` | 读取主题内 `data/history.md` |
 | `season` | 岁候 | `page-season.php` | 二十四节气 × 黄道十二宫轮盘 |
 
-另有三个页面**无需选择模板**，用默认「独立页」模板创建即可，由 `page.php` 按缩略名自动分发：
+另有四个页面**无需选择模板**，用默认「独立页」模板创建即可，由 `page.php` 按缩略名自动分发：
 
 | 缩略名 | 渲染内容 |
 |---|---|
 | `archives` | 按年月归档的全部文章 |
 | `categories` | 分类总览卡片 |
 | `label` | 标签云 |
-| `overview` | 小站内容统计、创作趋势与热门文章 |
+| `overview` | 小站内容统计、创作趋势与热门文章（也可直接选择 `page-overview.php` 模板） |
 
 > `page-chatter.php` 与 `page-moments.php` 是旧地址兼容模板，刻意不注册到后台下拉，无需创建。
 

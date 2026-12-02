@@ -3,8 +3,8 @@
  * 独立页模板（所有页面的默认落点）。
  *
  * 两个职责：
- * 1. 白名单分发：缩略名命中 archives / categories / label 时，直接渲染对应的
- *    列表视图（partials/views/*）。Typecho 只按 contents.template 选模板文件，
+ * 1. 白名单分发：缩略名命中 archives / categories / label / overview 时，直接渲染对应视图；
+ *    视图文件位于 partials/views/。Typecho 只按 contents.template 选模板文件，
  *    page-{slug}.php 不会自动生效；放在这里就不需要去后台逐个选模板。
  * 2. 兜底：其余页面仍按「封面 + 正文 + 目录」渲染。
  *
@@ -37,7 +37,7 @@ try {
 
 if ($sgView !== '') {
     if ($sgView === 'overview') {
-        $this->need('page-overview.php');
+        $this->need('partials/views/overview.php');
     } else {
         $this->need('partials/views/' . $sgView . '.php');
     }
