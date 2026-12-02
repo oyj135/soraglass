@@ -11,8 +11,8 @@ function sg_opt(string $key, string $default = ''): string {
     $cfg = [
         'sgAiProvider'=>'custom', 'sgAiEndpoint'=>$endpoint.'/model', 'sgAiKey'=>'local-test-key', 'sgAiTopicMode'=>str_starts_with($mode, 'daily') ? 'auto' : 'manual',
         'sgAiModel'=>'fixture', 'sgAiTopics'=>"alpha\nbeta\ngamma", 'sgAiCount'=>'2',
-        'sgAiFeedsAi'=>$endpoint."/feed/a\n".$endpoint.'/feed/b',
-        'sgAiFeedsPaper'=>$endpoint."/feed/c\n".$endpoint.'/feed/d', 'sgBriefingBg'=>'dist/img/ph-1.svg',
+        'sgAiFeedsAi'=>str_ends_with($mode,'only')?'':$endpoint.'/feed/a' . "\n" . $endpoint.'/feed/b',
+        'sgAiFeedsPaper'=>str_ends_with($mode,'only')?'':$endpoint."/feed/c\n".$endpoint.'/feed/d', 'sgAiChatWebSearch'=>(str_starts_with($mode,'daily-search') || $mode === 'manual-search')?'on':'off', 'sgAiChatSearchEndpoint'=>$endpoint.'/search', 'sgAiChatSearchKey'=>'fixture-shared-search-key', 'sgBriefingBg'=>'dist/img/ph-1.svg',
     ];
     return $cfg[$key] ?? $default;
 }
@@ -32,7 +32,15 @@ require SG_ROOT.'/lib/http.php';
 require SG_ROOT.'/lib/fields.php';
 require SG_ROOT.'/lib/ai.php';
 require SG_ROOT.'/lib/ai-daily.php';
-if ($mode === 'daily-generate' || $mode === 'daily-force') {
+require SG_ROOT.'/lib/assistant.php';
+if ($mode === 'daily-search-read') {
+    echo json_encode(['saved' => sg_ai_read_daily(), 'history' => sg_ai_history()]); exit;
+}
+if ($mode === 'manual-search') {
+    $issue = sg_ai_generate_issue(true, '气候模型');
+    echo json_encode(['issue' => $issue, 'error' => sg_ai_error()]); exit;
+}
+if (in_array($mode, ['daily-generate', 'daily-force'], true) || (str_starts_with($mode, 'daily-search') && $mode !== 'daily-search-queued')) {
     $issues = sg_ai_generate_daily($mode === 'daily-force');
     echo json_encode(['issues' => $issues, 'saved' => sg_ai_read_daily(), 'file' => sg_ai_daily_file(), 'error' => sg_ai_error()]); exit;
 }

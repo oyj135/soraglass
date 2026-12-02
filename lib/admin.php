@@ -779,7 +779,7 @@ function themeConfig($form): void
     $form->addInput(new Select('sgAiProvider', $aiProviders, 'openai', _t('AI 日报 · 服务商'), _t(
         '接口地址与模型留空即用该服务商默认值，可在下面两栏覆盖。<b>留空 Key 即关闭 AI 日报。</b>'
     )));
-    $form->addInput(new Select('sgAiTopicMode', ['auto' => _t('AI 每日自动生成 3–5 个主题'), 'manual' => _t('使用手填主题')], 'auto', _t('AI 日报 · 主题来源'), _t('自动模式每日生成一次并缓存；可用宝塔计划任务调用 ai-daily.php。')));
+    $form->addInput(new Select('sgAiTopicMode', ['auto' => _t('AI 每日自动生成 3–5 个主题'), 'manual' => _t('使用手填主题')], 'auto', _t('AI 日报 · 主题来源'), _t('自动模式每日生成一次并缓存；可用宝塔计划任务调用 ai-daily.php。搜索开关开启时按兴趣联网搜；失败回退 RSS。')));
     $form->addInput(new Textarea('sgAiTopics', null, '', _t('AI 日报 · 主题 / 兴趣参考（一行一个）'), _t('自动模式可填兴趣供参考；手动模式每行一个主题，最多 6 个。')));
     $form->addInput(new Text('sgAiEndpoint', null, '', _t('AI 日报 · 接口地址'), _t(
         '留空用服务商默认地址。覆盖时填完整路径，如 <code>https://api.deepseek.com/v1/chat/completions</code>；Gemini 可用 <code>{model}</code> 占位。'
@@ -788,10 +788,10 @@ function themeConfig($form): void
     $form->addInput(new Text('sgAiModel', null, '', _t('AI 日报 · 模型'), _t('留空用默认模型，如 <code>deepseek-chat</code>、<code>glm-4-flash</code>。')));
     $form->addInput(new Text('sgAiCount', null, '6', _t('AI 日报 · 每日条数'), _t('1–12，默认 6。')));
     $form->addInput(new Textarea('sgAiFeedsAi', null, '', _t('AI 日报 · 模型与应用源（RSS）'), _t(
-        '「模型与应用」栏目 RSS，一行一个，如 <code>https://hnrss.org/frontpage</code>。'
+        '「模型与应用」RSS 回退源，一行一个，如 <code>https://hnrss.org/frontpage</code>。搜索成功时优先用搜索结果；搜索不可用或无摘要才读取 RSS。'
     )));
     $form->addInput(new Textarea('sgAiFeedsPaper', null, '', _t('AI 日报 · 研究与探索源（RSS）'), _t(
-        '「研究与探索」栏目 RSS，一行一个，如 <code>https://export.arxiv.org/rss/cs.AI</code>。两组都留空则该块不输出。'
+        '「研究与探索」RSS 回退源，一行一个，如 <code>https://export.arxiv.org/rss/cs.AI</code>。搜索仅缺失的栏目回退；两栏可留空，但须开启助手联网搜索并填写搜索 Key。联网可能产生搜索服务费用。'
     )));
     /* 第一百二十三轮：AI 助手复用上面这套 Key / 接口 / 模型，不另开凭据栏。 */
     $form->addInput(new Select('sgAiChat', ['on' => _t('开启'), 'off' => _t('关闭')], 'on', _t('AI 助手'), _t(
@@ -799,7 +799,7 @@ function themeConfig($form): void
     )));
     /* AI 助手联网检索采用独立搜索服务，不依赖聊天模型供应商的工具协议。 */
     $form->addInput(new Select('sgAiChatWebSearch', ['off' => _t('关闭（默认）'), 'on' => _t('开启联网搜索')], 'off', _t('AI 助手 · 联网搜索'), _t(
-        '开启后先用独立搜索 API 搜索，再把网页摘要交给上方配置的聊天模型；适用于当前支持的 OpenAI 兼容、Anthropic 等格式。需填写单独的搜索 API Key 与接口地址。引用只显示经过 URL 校验的搜索结果。'
+        '开启后先用独立搜索 API 搜索，再把网页摘要交给上方配置的聊天模型；适用于当前支持的 OpenAI 兼容、Anthropic 等格式。需填写单独的搜索 API Key 与接口地址。AI 日报也复用此开关、Key 和接口：搜索成功优先使用搜索候选，失败或无可用摘要时回退 RSS。'
     )));
     $form->addInput(new Text('sgAiChatSearchEndpoint', null, 'https://api.tavily.com/search', _t('AI 助手 · 搜索接口地址'), _t(
         '默认 Tavily Search API。自定义地址须使用 HTTPS，并兼容其 JSON 请求/响应格式及 Bearer 认证。搜索 Key 会发送到此地址，请确保该地址可信。'

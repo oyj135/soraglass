@@ -12,11 +12,11 @@ if (!defined('__TYPECHO_ROOT_URL__')) { define('__TYPECHO_ROOT_URL__', rtrim($si
 if (!defined('__TYPECHO_URL_PREFIX__')) { define('__TYPECHO_URL_PREFIX__', (parse_url($siteUrl, PHP_URL_SCHEME) ?: 'http') . '://' . (parse_url($siteUrl, PHP_URL_HOST) ?: 'localhost')); }
 $_SERVER['HTTP_HOST'] = parse_url($siteUrl, PHP_URL_HOST) ?: 'localhost';
 \Widget\Init::alloc(); require_once __DIR__ . '/functions.php';
-if (!sg_ai_enabled()) { fwrite(STDERR, "AI model or RSS configuration missing\n"); exit(1); }
+if (!sg_ai_enabled()) { fwrite(STDERR, "AI model or search/RSS source configuration missing\n"); exit(1); }
 if (sg_ai_cfg()['topicMode'] === 'manual') { fwrite(STDERR, "Select automatic daily themes in theme settings first\n"); exit(1); }
 $lockFile = sg_cache_file('ai-update-' . md5(SG_ROOT) . '.lock');
 if (!$lockFile || !($lock = @fopen($lockFile, 'c'))) { fwrite(STDERR, "Daily cache directory is not writable\n"); exit(1); }
 if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) { echo "Daily generation already running\n"; exit; }
-try { $GLOBALS['SG_AI_DEADLINE'] = microtime(true) + 35; $GLOBALS['SG_AI_FEED_DEADLINE'] = microtime(true) + 6; $issues = sg_ai_generate_daily(); echo $issues ? 'Daily themes ready: ' . count($issues) . "\n" : "Daily generation incomplete; previous issue retained\n"; }
+try { $GLOBALS['SG_AI_DEADLINE'] = microtime(true) + 35; unset($GLOBALS['SG_AI_FEED_DEADLINE']); $issues = sg_ai_generate_daily(); echo $issues ? 'Daily themes ready: ' . count($issues) . "\n" : "Daily generation incomplete; previous issue retained\n"; }
 finally { flock($lock, LOCK_UN); fclose($lock); }
 exit($issues ? 0 : 1);
