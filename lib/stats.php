@@ -302,6 +302,94 @@ function sg_words_format(int $chars): string
     return number_format($chars);
 }
 
+function sg_overview_data(int $days = 30): array
+{
+    $days = in_array($days, [7, 30, 90], true) ? $days : 30;
+    $today = strtotime(date('Y-m-d'));
+    $start = strtotime('-' . ($days - 1) . ' days', $today);
+    $labels = [];
+    $series = [];
+    for ($offset = 0; $offset < $days; ++$offset) {
+        $stamp = strtotime('+' . $offset . ' days', $start);
+        $key = date('Y-m-d', $stamp);
+        $labels[$key] = date('n/j', $stamp);
+        $series[$key] = 0;
+    }
+
+    $data = [
+        'days' => $days,
+        'posts' => 0,
+        'words' => 0,
+        'views' => 0,
+        'comments' => 0,
+        'published' => array_values($series),
+        'labels' => array_values($labels),
+        'categories' => [],
+        'topPosts' => [],
+        'available' => false,
+    ];
+
+    try {
+        $db = \Typecho\Db::get();
+        $p = $db->getPrefix();
+        $posts = $db->fetchAll(
+            "SELECT cid, title, slug, created FROM {$p}contents WHERE type = 'post' AND status = 'publish' ORDER BY created DESC"
+        );
+        $data['posts'] = count($posts);
+        $data['available'] = true;
+        foreach ($posts as $post) {
+            $created = (int) ($post['created'] ?? 0);
+            $key = $created > 0 ? date('Y-m-d', $created) : '';
+            if (isset($series[$key])) {
+                ++$series[$key];
+            }
+        }
+        $data['published'] = array_values($series);
+
+        $cids = array_values(array_filter(array_map(static fn(array $post): int => (int) ($post['cid'] ?? 0), $posts)));
+        if ($cids) {
+            $in = implode(',', $cids);
+            $viewRows = $db->fetchAll("SELECT cid, str_value, int_value FROM {$p}fields WHERE name = 'views' AND cid IN ({$in})");
+            $views = [];
+            foreach ($viewRows as $viewRow) {
+                $cid = (int) ($viewRow['cid'] ?? 0);
+                $value = max(0, (int) (($viewRow['int_value'] ?? 0) ?: ($viewRow['str_value'] ?? 0)));
+                $views[$cid] = $value;
+                $data['views'] += $value;
+            }
+            usort($posts, static fn(array $a, array $b): int => ($views[(int) ($b['cid'] ?? 0)] ?? 0) <=> ($views[(int) ($a['cid'] ?? 0)] ?? 0));
+            foreach (array_slice($posts, 0, 8) as $post) {
+                $cid = (int) ($post['cid'] ?? 0);
+                $data['topPosts'][] = [
+                    'title' => (string) ($post['title'] ?? ''),
+                    'url' => sg_search_permalink(['type' => 'post', 'cid' => $cid, 'slug' => (string) ($post['slug'] ?? ''), 'created' => (int) ($post['created'] ?? 0)]),
+                    'views' => $views[$cid] ?? 0,
+                ];
+            }
+            $categoryRows = $db->fetchAll(
+                "SELECT m.name, COUNT(DISTINCT r.cid) AS total FROM {$p}relationships r"
+                . " INNER JOIN {$p}metas m ON m.mid = r.mid"
+                . " INNER JOIN {$p}contents c ON c.cid = r.cid"
+                . " WHERE m.type = 'category' AND c.type = 'post' AND c.status = 'publish'"
+                . " GROUP BY m.mid, m.name ORDER BY total DESC LIMIT 8"
+            );
+            foreach ($categoryRows as $category) {
+                $data['categories'][] = ['name' => (string) ($category['name'] ?? ''), 'count' => (int) ($category['total'] ?? 0)];
+            }
+        }
+        $data['words'] = sg_total_words();
+        $comment = $db->fetchObject(
+            $db->select(['COUNT(*)' => 'num'])->from('table.comments')->where('status = ?', 'approved')
+        );
+        $data['comments'] = (int) ($comment->num ?? 0);
+        $data['available'] = true;
+    } catch (\Throwable $e) {
+        // Keep partial data available; never turn a dashboard query failure into a page error.
+    }
+
+    return $data;
+}
+
 /**
  * 文章阅读量（第一百零七轮）：服务端自计数，页面加载时就有数字，不再渲染「—」等 vercount 异步回写。
  * 计数存在文章自定义字段 views（type=str，兼容后台手填与旧数据；vercount 只继续负责侧栏访客数/总访问量）。

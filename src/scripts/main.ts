@@ -65,6 +65,14 @@ function loadTimeModelChart(): void {
     });
 }
 
+function loadOverviewCharts(): void {
+  if (!document.querySelector('[data-sg-page="overview"]')) return;
+  const signal = pageSignal();
+  void import('./modules/overview-charts')
+    .then(({ initOverviewCharts }) => { if (!signal.aborted) safe('overview-charts', initOverviewCharts); })
+    .catch((error) => { if (!signal.aborted && window.console) window.console.warn('[soraglass] overview-charts 加载失败：', error); });
+}
+
 function mountPage(): void {
   // 全局骨架先跑，保证首屏与交互不依赖下面任何可选模块
   safe('core', initCore);
@@ -90,6 +98,7 @@ function mountPage(): void {
   safe('stats-cache', initStatsCache);
   safe('time-machine', initTimeMachine);
   loadTimeModelChart();
+  loadOverviewCharts();
   safe('season', initSeasonWheel);
   safe('season-sky', initSeasonSky);
 }

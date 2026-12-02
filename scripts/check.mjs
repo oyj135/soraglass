@@ -137,7 +137,8 @@ for (const rel of docsRequired) {
 //   vectorizer 是用户的描摹 SVG 素材目录（墨龙/作者卡场景），2026-11-22 登记；
 //   .qa 是会话 QA 目录（评审截图证据 + 本地 dist 预览服务），2026-11-25 登记）
 //   ai-promo-video-maker 是用户导入的第三方宣传视频工程（自带 .git），2026-11-30 登记
-const allowedTop = new Set(['soraglass', 'docs', 'soraglass.zip', 'plugins', 'SoraglassGallery.zip', 'hexo-theme-fomalhaut', '.workbuddy', '.agents', '.zwork', '.kimi-attachments', '.qa', '.git', '壁纸候选', '配色', 'vectorizer', 'test', '预览-六方向.html', '预览-字海.html', 'ai-promo-video-maker']);
+//   宣传片 是用户的博客宣传片素材目录，2026-12-02 登记
+const allowedTop = new Set(['soraglass', 'docs', 'soraglass.zip', 'plugins', 'SoraglassGallery.zip', 'hexo-theme-fomalhaut', '.workbuddy', '.agents', '.zwork', '.kimi-attachments', '.qa', '.git', '壁纸候选', '配色', 'vectorizer', 'test', '预览-六方向.html', '预览-字海.html', 'ai-promo-video-maker', '宣传片']);
 for (const entry of fs.readdirSync(workspace)) {
   if (!allowedTop.has(entry)) errors.push(`[顶层结构] 多余条目 ${entry}，顶层只允许三件套及已列明的参考/协作目录`);
   if (entry.endsWith('.md')) errors.push(`[文档归置] 根目录不应有 ${entry}，沉淀文档统一放 docs/`);

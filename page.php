@@ -20,7 +20,7 @@ $this->need('header.php');
 $sgHome = rtrim((string) $this->options->siteUrl, '/') . '/';
 $sgLead = sg_field($this, 'description', '');
 
-$sgViews = ['archives', 'categories', 'label'];
+$sgViews = ['archives', 'categories', 'label', 'overview'];
 $sgView = '';
 
 try {
@@ -36,7 +36,11 @@ try {
 }
 
 if ($sgView !== '') {
-    $this->need('partials/views/' . $sgView . '.php');
+    if ($sgView === 'overview') {
+        $this->need('page-overview.php');
+    } else {
+        $this->need('partials/views/' . $sgView . '.php');
+    }
     $this->need('footer.php');
     return;
 }

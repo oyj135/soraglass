@@ -67,6 +67,7 @@
 | `archives` | 按年月归档的全部文章 |
 | `categories` | 分类总览卡片 |
 | `label` | 标签云 |
+| `overview` | 小站内容统计、创作趋势与热门文章 |
 
 > `page-chatter.php` 与 `page-moments.php` 是旧地址兼容模板，刻意不注册到后台下拉，无需创建。
 
