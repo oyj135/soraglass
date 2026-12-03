@@ -78,14 +78,12 @@
 .sg-overview th, .sg-overview td { padding: .55rem .65rem; border-bottom: 1px solid var(--sg-line); }
 .sg-overview td { text-align: end; font-variant-numeric: tabular-nums; }
 .sg-overview th { text-align: start; font-weight: 600; }
-.sg-overview-empty, .sg-overview-footnote, .sg-overview-notice { color: var(--sg-muted); font-size: .86rem; }
-.sg-overview-footnote { padding: .5rem 0; line-height: 1.7; }
+.sg-overview-empty, .sg-overview-notice { color: var(--sg-muted); font-size: .86rem; }
 .sg-overview-notice { padding: .8rem 1rem; border: 1px solid var(--sg-line); border-radius: var(--sg-radius-card, var(--sg-radius)); background: var(--sg-card); line-height: 1.7; }
 .sg-overview-summary { display: grid; gap: 0; margin: 1rem 0; }
 .sg-overview-summary > div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .8rem; border-bottom: 1px solid var(--sg-line); }
 .sg-overview-summary dt { color: var(--sg-muted); font-size: .85rem; }
 .sg-overview-summary dd { margin: 0; color: var(--sg-text); font-weight: 700; font-variant-numeric: tabular-nums; }
-.sg-overview-small-note { margin: .75rem 0 0; color: var(--sg-muted); font-size: .78rem; line-height: 1.8; }
 
 /* ---------- 通用按钮 ---------- */
 

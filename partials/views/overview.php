@@ -120,7 +120,6 @@ $sgSources = $sgAnalyticsAvailable && isset($sgAnalytics['sources']) && is_array
 $sgDevices = $sgAnalyticsAvailable && isset($sgAnalytics['devices']) && is_array($sgAnalytics['devices']) ? $sgAnalytics['devices'] : [];
 $sgSources = array_values(array_filter($sgSources, static function ($item): bool { return is_array($item) && isset($item['name'], $item['value']) && (int) $item['value'] > 0; }));
 $sgDevices = array_values(array_filter($sgDevices, static function ($item): bool { return is_array($item) && isset($item['name'], $item['value']) && (int) $item['value'] > 0; }));
-$sgSourceStatus = !$sgAnalyticsEnabled ? '访客统计尚未启用。' : (!$sgAnalyticsAvailable ? '暂时无法读取访客统计，请稍后刷新。' : (!$sgTrafficHasSamples ? '访问记录仅从部署后开始累积；当前周期暂无访客样本。' : '访问来源仅记录归类结果，不保存原始来源地址。'));
 $sgSiteStats = [
     'overviewAvailable' => $sgOverviewAvailable,
     'days' => $sgOverviewDays,
@@ -146,9 +145,9 @@ $sgSiteStats = [
     <div class="sg-overview-intro-copy">
       <p class="sg-overview-eyebrow">SITE ANALYTICS · 空璃小站</p>
       <h1><?php echo sg_e((string) $this->title); ?></h1>
-      <p class="sg-overview-intro">把小站的访问、内容与创作节奏，整理成一张可阅读的地图。</p>
+      <p class="sg-overview-intro">访问、内容与创作节奏，一页浏览。</p>
     </div>
-    <nav class="sg-overview-anchors" aria-label="看板快速导航"><a href="#traffic">流量分析</a><a href="#content">内容分析</a><a href="#popular">热门文章</a><a href="#devices">设备构成</a></nav>
+    <nav class="sg-overview-anchors" aria-label="看板快速导航"><a href="#traffic">流量</a><a href="#content">内容</a><a href="#popular">热门</a><a href="#devices">设备</a></nav>
     <form class="sg-overview-period" method="get" action="<?php echo sg_e((string) $this->permalink); ?>" aria-label="选择统计周期" data-sg-overview-form>
       <label for="sg-overview-period">统计周期</label>
       <select id="sg-overview-period" name="period" data-sg-overview-period>
@@ -161,13 +160,11 @@ $sgSiteStats = [
   </header>
 
   <?php if (!$sgOverviewAvailable) : ?><p class="sg-overview-notice" role="status">文章统计暂时不可用；访客统计状态和可用内容仍会分别显示。</p><?php endif; ?>
-  <p class="sg-overview-notice sg-overview-notice--analytics" role="status"><?php echo sg_e($sgSourceStatus); ?><?php if (!empty($sgAnalytics['startedAt'])) : ?> 数据起始：<?php echo sg_e((string) $sgAnalytics['startedAt']); ?>。<?php endif; ?>日访客合计为所选周期每日 UV 相加，不跨日去重。</p>
-
   <section class="sg-overview-kpis" aria-label="核心指标">
     <article class="sg-overview-kpi"><div class="sg-overview-kpi-top"><span>周期访问量</span><span class="sg-overview-icon" aria-hidden="true">↗</span></div><strong><?php echo $sgPeriodPv === null ? '—' : number_format($sgPeriodPv); ?></strong><small><?php echo $sgPeriodPv === null ? '暂无可用访客样本' : 'PV · 近 ' . $sgOverviewDays . ' 天'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="pv" role="img" aria-label="周期每日访问量趋势"></div></article>
-    <article class="sg-overview-kpi"><div class="sg-overview-kpi-top"><span>日访客合计</span><span class="sg-overview-icon" aria-hidden="true">◉</span></div><strong><?php echo $sgPeriodUv === null ? '—' : number_format($sgPeriodUv); ?></strong><small>每日 UV 相加 · 不跨日去重</small><div class="sg-overview-spark" data-sg-overview-spark="uv" role="img" aria-label="周期每日访客量趋势"></div></article>
+    <article class="sg-overview-kpi"><div class="sg-overview-kpi-top"><span>日访客合计</span><span class="sg-overview-icon" aria-hidden="true">◉</span></div><strong><?php echo $sgPeriodUv === null ? '—' : number_format($sgPeriodUv); ?></strong><small><?php echo $sgPeriodUv === null ? '暂无可用访客样本' : '近 ' . $sgOverviewDays . ' 天'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="uv" role="img" aria-label="周期每日访客量趋势"></div></article>
     <article class="sg-overview-kpi"><div class="sg-overview-kpi-top"><span>公开文章</span><span class="sg-overview-icon" aria-hidden="true">▤</span></div><strong><?php echo $sgOverviewAvailable ? number_format((int) ($sgOverview['posts'] ?? 0)) : '—'; ?></strong><small><?php echo $sgOverviewAvailable ? '累计公开文章 · 本周期新增 ' . number_format(array_sum($sgPublished)) . ' 篇' : '文章统计暂不可用'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="published" role="img" aria-label="每日发布文章数趋势"></div></article>
-    <article class="sg-overview-kpi"><div class="sg-overview-kpi-top"><span>文章可见停留</span><span class="sg-overview-icon" aria-hidden="true">◷</span></div><strong><?php echo $sgAverageStay === null ? '—' : sg_e($sgFormatStay($sgAverageStay)); ?></strong><small><?php echo $sgAverageStay === null ? '暂无有效文章样本' : '仅统计有效可见样本 · 近 ' . $sgOverviewDays . ' 天'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="stay" role="img" aria-label="每日文章可见停留均值趋势"></div></article>
+    <article class="sg-overview-kpi" title="按有效文章页的前台可见样本计算"><div class="sg-overview-kpi-top"><span>平均可见时长</span><span class="sg-overview-icon" aria-hidden="true">◷</span></div><strong><?php echo $sgAverageStay === null ? '—' : sg_e($sgFormatStay($sgAverageStay)); ?></strong><small><?php echo $sgAverageStay === null ? '暂无有效文章样本' : '有效文章页样本 · 近 ' . $sgOverviewDays . ' 天'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="stay" role="img" aria-label="每日文章可见停留均值趋势"></div></article>
   </section>
 
   <section class="sg-overview-grid" id="traffic" aria-label="流量分析">
@@ -225,10 +222,8 @@ $sgSiteStats = [
     <article class="sg-overview-card sg-overview-card--summary">
       <header><div><p class="sg-overview-kicker">CONTENT NOTES</p><h2>内容小结</h2></div></header>
       <?php if ($sgOverviewAvailable) : ?><dl class="sg-overview-summary"><div><dt>文章总字数</dt><dd><?php echo sg_e(sg_words_format((int) ($sgOverview['words'] ?? 0))); ?></dd></div><div><dt>获准评论</dt><dd><?php echo number_format((int) ($sgOverview['comments'] ?? 0)); ?></dd></div><div><dt>本周期发布</dt><dd><?php echo number_format(array_sum($sgPublished)); ?> 篇</dd></div></dl><?php else : ?><p class="sg-overview-empty">文章汇总暂不可用。</p><?php endif; ?>
-      <p class="sg-overview-small-note">文章可见停留统计有效文章页样本；它反映页面在前台可见的时长，不代表完整阅读时长。会话样本为空时不计算均值。</p>
     </article>
   </section>
 
-  <p class="sg-overview-footnote">页面浏览与文章数据分别来源于部署后的真实访问采集和 Typecho 已发布内容；历史访问不倒推，所有图表均保留可展开的数据明细。</p>
   <script type="application/json" data-sg-overview-data><?php echo json_encode($sgSiteStats, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
 </main>

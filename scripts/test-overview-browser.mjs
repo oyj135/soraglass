@@ -232,6 +232,10 @@ try {
   });
   await check('sample: successful charts collapse their readable native details', async () => {
     assert.equal(await p.evaluate(`document.querySelectorAll('.sg-overview-details[open]').length`), 0);
+    assert.equal(await p.evaluate(`document.querySelector('.sg-overview-notice--analytics')`), null, 'successful collection must not show the long analytics disclaimer');
+    const visibleText = await p.evaluate(`document.querySelector('main').textContent`);
+    for (const removed of ['访问来源仅记录归类结果', '不保存原始来源地址', '数据起始：', '不跨日去重', '页面浏览与文章数据分别来源于']) assert.ok(!visibleText.includes(removed), `removed notice text remains: ${removed}`);
+    assert.ok(await p.evaluate(`document.querySelector('.sg-overview-kpi:nth-child(4)').textContent.includes('平均可见时长')`));
     await p.evaluate(`document.querySelector('[data-sg-overview-chart="categories"] summary').click()`);
     assert.equal(await p.evaluate(`document.querySelector('[data-sg-overview-chart="categories"] details').open`), true);
     const full = await p.evaluate(`document.querySelector('[data-sg-overview-chart="categories"] .sg-overview-category-list').textContent`);
@@ -312,8 +316,8 @@ try {
       assert.ok(data.pv.every(value => value === null)); assert.ok(data.uv.every(value => value === null));
       const kpis = await p.evaluate(`[...document.querySelectorAll('.sg-overview-kpi strong')].map(el => el.textContent.trim())`);
       assert.deepEqual(kpis, state === 'empty' ? ['—', '—', '0', '—'] : state === 'disabled' ? ['—', '—', '47', '—'] : ['—', '—', '—', '—']);
-      const message = await p.evaluate(`document.querySelector('.sg-overview-notice--analytics').textContent`);
-      assert.ok(message.includes(state === 'empty' ? '暂无' : state === 'disabled' ? '未启用' : '暂时无法'));
+      const message = await p.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] .sg-overview-chart-empty').textContent`);
+      assert.ok(message.includes(state === 'empty' ? '尚无' : state === 'disabled' ? '未启用' : '暂时无法'));
       assert.equal(await p.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] canvas') !== null`), false);
       assert.equal(await p.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] details').open`), true, 'details stay open when no traffic chart was drawn');
       await p.screenshot(`overview-state-${state}`); return { kpis, message };
