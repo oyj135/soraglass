@@ -28,6 +28,7 @@
 .sg-overview-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; gap: .9rem; margin-bottom: .9rem; scroll-margin-top: 5rem; }
 .sg-overview-grid--equal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sg-overview-grid--popular { grid-template-columns: minmax(0, 1fr); }
+.sg-overview-grid--content { grid-template-columns: minmax(0, 1fr); }
 .sg-overview-card { padding: clamp(1rem, 2.8vw, 1.5rem); }
 .sg-overview-card > * { min-width: 0; }
 .sg-overview-card--wide { min-width: 0; }
@@ -56,7 +57,10 @@
 .sg-overview-figure { margin: .45rem 0 0; }
 .sg-overview-chart { width: 100%; height: 19rem; min-width: 0; margin-block: .6rem; }
 .sg-overview-chart--traffic { height: 20rem; }
-.sg-overview-chart--calendar { height: 19rem; }
+.sg-overview-calendar-heat { margin: .75rem 0 .35rem; padding: 1rem clamp(.75rem, 2vw, 1.25rem); }
+.sg-overview-calendar-heat .sg-heat-title { margin-bottom: .75rem; color: var(--sg-muted); font-size: .82rem; font-weight: 650; letter-spacing: .01em; }
+.sg-overview-calendar-heat .sg-heat-title span { color: var(--sg-text); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.sg-overview-calendar-heat .sg-heat-scroll { scrollbar-color: var(--sg-line) transparent; scrollbar-width: thin; }
 .sg-overview-chart--donut { height: 20rem; }
 .sg-overview-chart--ranking { height: 22rem; }
 .sg-overview-chart-empty { display: grid; min-height: 7rem; place-items: center; margin: .35rem 0; color: var(--sg-muted); font-size: .9rem; }

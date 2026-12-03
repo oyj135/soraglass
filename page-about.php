@@ -229,49 +229,7 @@ if ($sgWeek) {
             <span class="sg-heat-count"><?php echo (int) $sgContrib; ?></span> contributions in the last year
           </h3>
 
-          <div class="sg-heat-scroll" data-sg-heat>
-            <div class="sg-heat-inner">
-              <div class="sg-heat-months" aria-hidden="true">
-                <?php foreach ($sgWeeks as $sgWeekDays) : ?>
-                <?php $sgFirst = $sgWeekDays[0]; ?>
-                <span><?php echo ($sgFirst !== null && (int) date('j', $sgFirst) <= 7) ? date('M', $sgFirst) : ''; ?></span>
-                <?php endforeach; ?>
-              </div>
-
-              <div class="sg-heat-body">
-                <div class="sg-heat-weekdays" aria-hidden="true">
-                  <span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
-                </div>
-
-                <div class="sg-heat-grid" role="img" aria-label="近一年发文热力图，共 <?php echo (int) $sgContrib; ?> 篇">
-                  <?php foreach ($sgWeeks as $sgWeekDays) : ?>
-                    <?php foreach ($sgWeekDays as $sgTs) : ?>
-                      <?php if ($sgTs === null) : ?>
-                        <i class="sg-heat-cell is-blank" aria-hidden="true"></i>
-                      <?php else : ?>
-                        <?php
-                          $sgKey = date('Y-m-d', $sgTs);
-                          $sgNum = (int) ($sgHeat[$sgKey] ?? 0);
-                          $sgLevel = $sgNum === 0 ? 0 : ($sgNum === 1 ? 1 : ($sgNum === 2 ? 2 : ($sgNum === 3 ? 3 : 4)));
-                        ?>
-                        <i class="sg-heat-cell" data-level="<?php echo $sgLevel; ?>" role="img" aria-label="<?php echo sg_e($sgKey . '：' . $sgNum . ' 篇'); ?>" title="<?php echo sg_e($sgKey . '：' . $sgNum . ' 篇'); ?>"></i>
-                      <?php endif; ?>
-                    <?php endforeach; ?>
-                  <?php endforeach; ?>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="sg-heat-legend">
-            <span>Less</span>
-            <i class="sg-heat-cell" data-level="0"></i>
-            <i class="sg-heat-cell" data-level="1"></i>
-            <i class="sg-heat-cell" data-level="2"></i>
-            <i class="sg-heat-cell" data-level="3"></i>
-            <i class="sg-heat-cell" data-level="4"></i>
-            <span>More</span>
-          </div>
+            <?php $this->need('partials/components/heatmap-grid.php'); ?>
         </section>
 
         <?php if ($sgFeed) : ?>

@@ -1,11 +1,11 @@
 import * as echarts from 'echarts/core';
-import { BarChart, HeatmapChart, LineChart, PieChart } from 'echarts/charts';
-import { CalendarComponent, GridComponent, LegendComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
+import { BarChart, LineChart, PieChart } from 'echarts/charts';
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { EChartsCoreOption } from 'echarts/core';
 import { onPageDispose, pageFrame, pageOn } from './lifecycle';
 
-echarts.use([BarChart, HeatmapChart, LineChart, PieChart, CalendarComponent, GridComponent, LegendComponent, TooltipComponent, VisualMapComponent, CanvasRenderer]);
+echarts.use([BarChart, LineChart, PieChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 type TopMode = 'period' | 'cumulative';
 type Post = { title: string; views: number; url: string };
@@ -21,7 +21,6 @@ type OverviewData = {
   categories?: Array<{ name: string; count: number }>;
   sources?: NamedValue[];
   devices?: NamedValue[];
-  calendar?: { range?: string[]; values?: Array<[string, number]> };
   topPosts?: { period?: Post[]; cumulative?: Post[] };
   initialTopMode?: TopMode;
 };
@@ -204,22 +203,6 @@ export function initOverviewCharts(): void {
       series: [{ type: 'bar', data: categories.map(item => item.count), barMaxWidth: 14, showBackground: true, backgroundStyle: { color: gridLine(), opacity: .35, borderRadius: 7 }, itemStyle: { color: colors()[0], borderRadius: [0, 7, 7, 0] }, label: { show: true, position: 'right', color: axisColor(), fontSize: 11 } }],
     }));
   }
-
-  const calendarHost = hostFor('calendar');
-  const calendarValues: Array<[string, number]> = Array.isArray(data.calendar?.values) ? data.calendar.values.filter(item => Array.isArray(item) && /^\d{4}-\d{2}-\d{2}$/.test(item[0]) && numeric(item[1]) !== null) : [];
-  const calendarRange = Array.isArray(data.calendar?.range) ? data.calendar.range.filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value)) : [];
-  if (calendarHost && calendarRange.length === 2 && calendarValues.length) make(calendarHost, () => ({
-    ...common(),
-    tooltip: { ...(common().tooltip as object), position: 'top', formatter: (item: unknown) => {
-      const point = calendarValues[tooltipItem(item).dataIndex ?? 0];
-      return point ? `${point[0]}\n发布与最近更新：${number(point[1])} 篇` : '';
-    } },
-    visualMap: { min: 0, max: Math.max(1, ...calendarValues.map(item => item[1])), calculable: false, orient: 'horizontal', left: 30, bottom: 2, itemWidth: 8, itemHeight: 85, text: ['多', '少'], textStyle: { color: axisColor(), fontSize: 10 }, inRange: { color: [token('--sg-line', '#e9e9e7'), colors()[0]] } },
-    calendar: { range: calendarRange, cellSize: ['auto', 15], top: 34, left: 30, right: 12, bottom: 43,
-      dayLabel: { nameMap: ['日', '一', '二', '三', '四', '五', '六'], firstDay: 1, color: axisColor(), fontSize: 10 },
-      monthLabel: { nameMap: 'cn', color: axisColor(), fontSize: 10 }, yearLabel: { show: false }, splitLine: { show: false }, itemStyle: { borderWidth: 2, borderColor: token('--sg-card-strong', '#fff') } },
-    series: [{ type: 'heatmap', coordinateSystem: 'calendar', data: calendarValues, emphasis: { itemStyle: { borderColor: colors()[1], borderWidth: 1 } } }],
-  }));
 
   const topHost = hostFor('top-posts');
   const topCard = root.querySelector<HTMLElement>('[data-sg-overview-chart="top-posts"]');

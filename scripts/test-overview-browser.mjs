@@ -210,9 +210,13 @@ try {
   await p.viewport(1440);
   await p.navigate('/overview/sample/?period=30');
   await p.scrollCharts();
-  await check('sample: real partial renders six painted charts and four painted sparks', async () => {
+  await check('sample: real partial renders five painted charts, four painted sparks, and shared 365-day heatmap', async () => {
     const snapshot = await p.evaluate(chartSnapshot);
-    assert.equal(snapshot.charts.length, 6, JSON.stringify(snapshot)); assert.equal(snapshot.sparks.length, 4, JSON.stringify(snapshot));
+    assert.equal(snapshot.charts.length, 5, JSON.stringify(snapshot)); assert.equal(snapshot.sparks.length, 4, JSON.stringify(snapshot));
+    const heatmap = await p.evaluate(`(() => { const card = document.querySelector('[data-sg-overview-chart="calendar"]'); const grid = card?.querySelector('.sg-heat-grid'); return { cells: grid?.querySelectorAll('.sg-heat-cell:not(.is-blank)').length || 0, months: card?.querySelectorAll('.sg-heat-months span').length || 0, width: grid?.getBoundingClientRect().width || 0, title: card?.querySelector('.sg-heat-title')?.textContent || '' }; })()`);
+    assert.equal(heatmap.cells, 365, JSON.stringify(heatmap)); assert.ok(heatmap.months >= 52 && heatmap.width > 600, JSON.stringify(heatmap));
+    assert.ok(heatmap.title.includes('最近一年'));
+
     for (const host of [...snapshot.charts, ...snapshot.sparks]) assert.ok(host.renderers >= 1 && host.drawn > 10 && host.width > 20 && host.height > 15, JSON.stringify(host));
     return snapshot;
   });
@@ -294,7 +298,8 @@ try {
       await p.evaluate(`document.querySelector('[data-qa-return]').click()`);
       await p.wait(`document.querySelector('[data-sg-page="overview"]')?.dataset.sgCharted === 'true' && !document.documentElement.classList.contains('sg-navigating')`, 'PJAX remount');
       await p.scrollCharts();
-      const snapshot = await p.evaluate(chartSnapshot); assert.equal(snapshot.charts.length, 6); assert.equal(snapshot.sparks.length, 4);
+      const snapshot = await p.evaluate(chartSnapshot); assert.equal(snapshot.charts.length, 5); assert.equal(snapshot.sparks.length, 4);
+      assert.equal(await p.evaluate(`document.querySelectorAll('[data-sg-overview-chart="calendar"] .sg-heat-grid .sg-heat-cell:not(.is-blank)').length`), 365);
       assert.ok([...snapshot.charts, ...snapshot.sparks].every(host => host.renderers >= 1 && host.surfaces === 1 && host.drawn > 10), JSON.stringify(snapshot));
       assert.equal(await p.evaluate(listenerCount('[data-sg-overview-period]')), 1); assert.equal(await p.evaluate(listenerCount('[data-sg-top-mode="period"]')), 1);
     }
@@ -316,7 +321,7 @@ try {
   }
   await check('no JS: original details and full titles remain readable; native form GET works', async () => {
     const n = await page({ noJs: true }); await n.viewport(390); await n.navigate('/overview/sample/?period=30');
-    assert.equal(await n.evaluate(`document.querySelectorAll('.sg-overview-details[open]').length`), 7);
+    assert.equal(await n.evaluate(`document.querySelectorAll('.sg-overview-details[open]').length`), 6);
     assert.equal(await n.evaluate(`document.querySelectorAll('main canvas, main svg').length`), 0);
     assert.equal(await n.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] tbody').rows.length`), 30);
     assert.ok(await n.evaluate(`document.querySelector('main').textContent.includes('UnbrokenTitle'.repeat(9))`));
@@ -325,7 +330,7 @@ try {
     await n.evaluate(`document.querySelector('[data-sg-overview-period]').value = '7'; document.querySelector('[data-sg-overview-form] button[type="submit"]').click()`);
     await n.wait(`location.search === '?period=7' && document.readyState === 'complete' && ${payloadExpression}.days === 7`, 'no-JS native form GET');
     assert.equal(await n.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] tbody').rows.length`), 7);
-    return { details: 7, nativeGetDays: 7, bounds };
+    return { details: 6, nativeGetDays: 7, bounds };
   });
   await check('runtime: no JavaScript warning/error or failed built resource', async () => {
     assert.deepEqual(consoleProblems, []); assert.deepEqual(resourceProblems, []); return { requests: requests.length };
@@ -335,7 +340,7 @@ try {
 } finally {
   try { await cleanup(); } catch (error) { results.push({ name: 'temporary browser/server cleanup', ok: false, error: error.stack || String(error) }); console.error(error); }
   const failed = results.filter(result => !result.ok);
-  const report = { passed: results.length - failed.length, total: results.length, evidence, php, screenshots, results, consoleProblems, resourceProblems, limitations: ['Fixture aggregates are internal QA values, not a live Typecho database; collector correctness has a separate integration suite.', 'Null preservation is checked in production JSON and HTML details; no private ECharts instance or production test hook is used.', 'Canvas presence, actual nontransparent pixels and ranking repaint are checked; automated assertions do not grade typography or tooltip aesthetics.'] };
+  const report = { passed: results.length - failed.length, total: results.length, evidence, php, screenshots, results, consoleProblems, resourceProblems, limitations: ['Fixture aggregates are internal QA values, not a live Typecho database; collector correctness has a separate integration suite.', 'Null preservation is checked in production JSON and HTML details; no private ECharts instance or production test hook is used.', 'Canvas charts and shared CSS heatmap cells, actual nontransparent pixels and ranking repaint are checked; automated assertions do not grade typography or tooltip aesthetics.'] };
   await fs.writeFile(path.join(evidence, 'report.json'), JSON.stringify(report, null, 2));
   console.log(`\nOverview browser QA: ${report.passed}/${report.total} passed. Report: ${path.join(evidence, 'report.json')}`);
   if (failed.length) process.exitCode = 1;
