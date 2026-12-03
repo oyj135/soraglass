@@ -26,6 +26,7 @@ interface SGConfig {
   nav: { name: string; href: string }[];
   /** 内置占位图（dist/img/ph-*.svg）：外链图片加载失败时前端自动换成它 */
   placeholder: string;
+  analytics?: { enabled: boolean; endpoint: string; cid: number };
 }
 
 interface Window {

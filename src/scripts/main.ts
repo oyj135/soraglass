@@ -27,6 +27,7 @@ import { initSeasonWheel } from './modules/season';
 import { initSeasonSky } from './modules/season-sky';
 import { initSearch } from './modules/search';
 import { initAssistant } from './modules/assistant';
+import { initAnalytics } from './modules/analytics';
 
 /**
  * 单独兜住每个模块的异常。
@@ -76,6 +77,7 @@ function loadOverviewCharts(): void {
 function mountPage(): void {
   // 全局骨架先跑，保证首屏与交互不依赖下面任何可选模块
   safe('core', initCore);
+  safe('analytics', initAnalytics);
 
   // 各模块自己判断 DOM 是否存在，缺失就空跑，不需要按页面分发
   safe('carousel', initCarousels);

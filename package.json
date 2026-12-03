@@ -13,6 +13,9 @@
     "check": "node scripts/check.mjs",
     "test:assistant": "node scripts/test-assistant.mjs",
     "test:ai-daily": "node scripts/test-ai-daily.mjs",
+    "test:analytics": "node scripts/test-analytics.mjs",
+    "test:analytics-client": "node scripts/test-analytics-client.mjs",
+    "test:overview": "node scripts/test-overview-browser.mjs",
     "release": "node scripts/gen-season.mjs && node scripts/release.mjs",
     "verify:browser": "node scripts/verify-browser.mjs"
   },

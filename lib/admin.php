@@ -843,5 +843,10 @@ function themeConfig($form): void
     $form->addInput(new Text('sgPlaylistLimit', null, '50', _t('歌单上限（条）'), _t('默认 50；0 不限。')));
     $form->addInput(new Text('sgIcp', null, '', _t('备案号'), _t('页脚备案号，如 湘ICP备2023030699号；留空不输出。')));
     $form->addInput(new Text('sgUptimeSince', null, '', _t('建站日期'), _t('格式 2024-01-01；留空取最早已发布文章时间。')));
+    $form->addInput(new Radio('sgAnalytics', ['on' => _t('开启（默认）'), 'off' => _t('关闭')], 'on', _t('数据总览 · 匿名访问统计'), _t(
+        '启用第一方统计并公开展示最近 7 / 30 / 90 天聚合图表。从启用后开始积累，不补造历史；与页脚 Vercount 分开计数。'
+        . '访客随机 Cookie 于站点午夜轮换，仅存每日哈希；不保存 IP、原始来源地址或 User-Agent。遵循 DNT / GPC。'
+        . '日聚合保留 90 天，去重标识保留最多 2 个站点自然日；文章停留仅统计可见页面，单次最多 30 分钟。首次运行需数据库建表权限。关闭停止采集并隐藏访问统计，内容统计仍可用。'
+    )));
     $form->addInput(new Text('sgPageSize', null, '200', _t('每页条数上限'), _t('默认 200；0 沿用「设置 → 阅读」每页数。')));
 }

@@ -67,9 +67,23 @@
 | `archives` | 按年月归档的全部文章 |
 | `categories` | 分类总览卡片 |
 | `label` | 标签云 |
-| `overview` | 小站内容统计、创作趋势与热门文章（也可直接选择 `page-overview.php` 模板） |
+| `overview` | ECharts 数据看板：访问趋势、来源、设备、分类、创作日历和热门文章（也可直接选择 `page-overview.php` 模板） |
 
 > `page-chatter.php` 与 `page-moments.php` 是旧地址兼容模板，刻意不注册到后台下拉，无需创建。
+
+## 数据总览的统计口径
+
+后台「外观 → 设置外观 → 数据总览 · 匿名访问统计」默认开启。首次打开前台或总览时自动创建 `sg_analytics_daily`、`sg_analytics_visitors`、`sg_analytics_pages` 三张带 Typecho 前缀的表，需要数据库建表权限；支持 MySQL / SQLite / PostgreSQL 对应适配器。关闭后停止采集并隐藏访问统计，公开内容统计仍可用。
+
+- **历史与周期**：7 / 30 / 90 天按 Typecho 站点时区分桶，访问历史从启用后开始积累，之前显示“尚无采集记录”，不会将文章累计阅读量或 Vercount 总计倒推成历史趋势。总览自身和 PJAX 成功挂载的新页面也计入 PV；后台、预取、禁用 JS 的访问不计，常见爬虫及 DNT / GPC 请求跳过。
+- **访客**：随机第一方 HttpOnly / SameSite=Lax Cookie 在站点午夜轮换，数据库只保留当日哈希。UV 按日去重，周期指标是“日访客合计”，不表示跨日去重人数；禁用 Cookie 或多设备访问会影响去重准确性。
+- **停留**：只统计公开文章页面的可见停留，样本至少 5 秒、单次最多 30 分钟，隐藏标签页时间排除。它不是精确阅读时长或访问会话长度。重复事件和重复累计时长不会重复计数。
+- **内容**：仅公开、已发布、非密码且非未来文章，排除主题碎语；分类可多选，分类数量之和不一定等于文章总数。日历使用发布时间与数据库保留的最近修改时间，不还原历次编辑。累计阅读榜来自原文章 `views` 字段，周期榜来自新增采集，二者口径分开。
+- **存储与排查**：不保存 IP、完整 URL、原始 Referer 或 User-Agent；来源只发分类、设备只存类型。保留最近 90 天日聚合，去重标识最多保留两个站点自然日，由后续采集触发清理。停用或无后续访问时不会运行定时清理。数据库权限不足时显示统计不可用，页面其余功能继续工作。访问总计与页脚 Vercount 独立，数值不要求相同。
+
+不要让页面缓存、CDN 或安全插件缓存/拦截 `?sg-analytics=collect` 的 POST 与 `?sg-analytics=data` 的 GET；接口发送 `Cache-Control: private, no-store`。部署后清除页面缓存与 OPcache，正常浏览几页再刷新总览即可看到首批记录。
+
+本地验证：`npm run test:analytics -- <php路径> <Typecho根目录>` 使用临时 SQLite 数据库，覆盖幂等、事务回滚、隐私、保留期与 HTTP 输入边界，不读取真实站点数据库。`npm run test:analytics-client` 验证前端可见时长、重试与页面生命周期；构建后运行 `npm run test:overview -- <php路径>` 验证真实模板与 ECharts 的桌面、手机、明暗主题及空状态。
 
 ## 更新
 

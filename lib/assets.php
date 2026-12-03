@@ -127,6 +127,15 @@ function sg_runtime_config(): string
         // 图片救援必须使用内置资源，避免依赖同样可能失败的外链。
         'placeholder' => sg_theme_url('dist/img/ph-1.svg'),
         'nav' => [],
+        // Refreshed with the runtime config on every PJAX navigation.
+        'analytics' => [
+            'enabled' => sg_analytics_enabled(),
+            'endpoint' => sg_analytics_endpoint(),
+            'cid' => isset($GLOBALS['SG_CONTEXT']) && $GLOBALS['SG_CONTEXT']->is('post')
+                && (string) $GLOBALS['SG_CONTEXT']->status === 'publish'
+                && (string) $GLOBALS['SG_CONTEXT']->password === ''
+                ? max(0, (int) $GLOBALS['SG_CONTEXT']->cid) : 0,
+        ],
     ];
     $json = json_encode($config, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
     return '<script type="application/json" data-sg-config>' . $json . '</script><script>window.SG=JSON.parse(document.querySelector("[data-sg-config]").textContent);</script>';

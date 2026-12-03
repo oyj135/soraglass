@@ -13,6 +13,7 @@ require_once __DIR__ . '/lib/zi.php';
 require_once __DIR__ . '/lib/playlist.php';
 require_once __DIR__ . '/lib/gallery.php';
 require_once __DIR__ . '/lib/stats.php';
+require_once __DIR__ . '/lib/analytics.php';
 require_once __DIR__ . '/lib/assets.php';
 require_once __DIR__ . '/lib/github.php';
 require_once __DIR__ . '/lib/ai.php';
@@ -34,6 +35,7 @@ function themeInit($archive): void
     sg_sidebar_dispatch();
     sg_sidebar_geo_dispatch();
     sg_search_dispatch();
+    sg_analytics_dispatch();
     /* 助手是长连接：必须在任何 HTML 输出前接管，否则 SSE 会被页面内容污染 */
     sg_assistant_dispatch();
 
