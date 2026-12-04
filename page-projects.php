@@ -1,7 +1,6 @@
 <?php
 /**
- * 项目（2026-11-22 第六十七轮：正文可直接粘项目数组 JSON，数据源优先级见下）
- *
+ * 项目
  * @package custom
  */
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;

@@ -1,24 +1,7 @@
 <?php
 /**
- * 时光机（网站建设时光）
- *
+ * 时光机
  * @package custom
- *
- * 版式参考源站 Fomalhaut「旧时光」（www.fomal.cc/site/time）的年报式布局：
- * 「SITE CHANGELOG」徽章 → 大标题（夜间三色轮询发光）→ 统计行 → 年份筛选胶囊
- * → 大年份分区（竖轴 + 日期节点 + 编号轮次 + 轮内小序号子项）。
- *
- * 数据来自主题包 data/history.md —— 唯一母本是仓库 docs/HISTORY.md
- * （check.mjs 文档归置规则禁止源码树出现 .md，npm run release 时拷入部署包）。
- * 母本格式：`## 日期` 分组 + `- 轮次` 列表；轮次正文里的 `**(1) 小节**` 与
- * ①②③ 等小序号会自动拆成独立的编号子项。
- *
- * 站史里程碑（后台 sgTimeMilestones，留空用内置三条）会并入时间轴，
- * 所以统计行与年份筛选天然覆盖建站以来的全部年份。
- * 使用过的模型与占比（后台 sgTimeModels，每行「模型名|占比」，留空不输出）。
- *
- * 解析全部走「str_replace 圈号 → ASCII 哨兵 + 纯 ASCII 正则」，
- * 不用 /u 修饰符与多字节字符类，避免宿主 PCRE 编码差异导致切分失效。
  */
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 

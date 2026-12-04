@@ -1,6 +1,6 @@
 <?php
 /**
- * 空璃小站数据总览独立页模板（支持后台直接选择）。
+ * 看板
  * @package custom
  */
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;

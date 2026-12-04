@@ -103,6 +103,12 @@ $sgNavIconMap = [
     'archives'  => 'icon-guidang1',
     'timeline'  => 'icon--article',
     'time'      => 'icon-lishi',
+    'overview'  => 'icon-shujutongji1',
+    'page-overview' => 'icon-shujutongji1',
+    '看板'      => 'icon-shujutongji1',
+    '数据看板'  => 'icon-shujutongji1',
+    '数据总览'  => 'icon-shujutongji1',
+    '空璃小站数据总览' => 'icon-shujutongji1',
     /* 标题兑底：Page List 行的 template/slug 在部分环境下取不到（用户页面 slug 可能改过），
        页面标题是最稳定的最后一道匹配。 */
     '时光机'    => 'icon-lishi',

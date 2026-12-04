@@ -1,13 +1,7 @@
 <?php
 /**
  * 音乐
- *
  * @package custom
- *
- * 结构对齐源站 app/music/MusicClient.tsx：左侧唱片 + 曲名 + 进度 + 控制，
- * 右侧「歌词 / 歌单」分段面板（歌词滚动高亮）。
- * 数据统一来自 sg_playlist()：后台只填写 Meting 歌单接口地址。
- * 常驻音频与首页共用，配置说明维护在使用手册。
  */
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 

@@ -2,7 +2,6 @@
 /**
  * 光影画廊
  * @package custom
- * Natural-ratio album masonry; ?album= preserves shareable detail URLs.
  */
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 
