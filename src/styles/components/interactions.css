@@ -13,7 +13,7 @@
   border: 1px solid rgba(255, 255, 255, .28);
   border-radius: 999px;
   background: rgba(2, 6, 23, .35);
-  font-size: 11px;
+  font-size: .75rem;
   font-weight: 900;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -252,7 +252,7 @@ html:not(.dark) .sg-about-title h1 {
   border-radius: 0 0 .06rem .06rem;
   background: linear-gradient(180deg, transparent, rgba(16, 24, 28, .8));
   color: #f2f7f8;
-  font-size: .68rem;
+  font-size: .75rem;
   opacity: 0;
   transform: translateY(.4rem);
   transition: opacity .4s var(--sg-ease), transform .4s var(--sg-ease);
@@ -300,7 +300,7 @@ html:not(.dark) .sg-about-title h1 {
   align-items: center;
   margin-left: auto;
   font-family: ui-monospace, monospace;
-  font-size: .66rem;
+  font-size: .75rem;
   letter-spacing: .2em;
   text-transform: uppercase;
   color: rgba(92, 56, 50, .5);
@@ -343,7 +343,7 @@ html.dark .sg-px-hint { color: rgba(168, 174, 178, .5); }
 html.dark .sg-px-month {
   border-color: rgba(255, 255, 255, .1);
   background: rgba(30, 42, 50, .66);
-  color: var(--sg-fg);
+  color: var(--sg-text);
 }
 
 .sg-px-month img {
@@ -363,7 +363,7 @@ html.dark .sg-px-month {
 .sg-px-month-text b { font-size: .85rem; font-weight: 600; }
 .sg-px-month-text span {
   font-family: ui-monospace, monospace;
-  font-size: .7rem;
+  font-size: .75rem;
   opacity: .62;
 }
 

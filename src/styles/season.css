@@ -119,7 +119,7 @@ html.dark .sg-season {
 }
 .sg-stage-kicker {
   font-family: var(--sg-num);
-  font-size: .66rem;
+  font-size: .75rem;
   letter-spacing: .3em;
   text-transform: uppercase;
   color: var(--sg-warm);
@@ -206,7 +206,7 @@ html.dark .sg-season {
 }
 .sg-reading-k {
   font-family: var(--sg-num);
-  font-size: .72rem; /* 2026-11-28 P1-3：读数键是中文，.64rem → .72rem */
+  font-size: .75rem; /* 2026-11-28 P1-3：读数键是中文，.64rem → .72rem */
   letter-spacing: .2em;
   color: var(--sg-muted);
   white-space: nowrap;
@@ -221,7 +221,7 @@ html.dark .sg-season {
   line-height: 1.2;
 }
 .sg-reading-u {
-  font-size: .72rem; /* 2026-11-28 P1-3：单位行含中文，.66rem → .72rem */
+  font-size: .75rem; /* 2026-11-28 P1-3：单位行含中文，.66rem → .72rem */
   letter-spacing: .08em;
   color: var(--sg-muted);
 }
@@ -342,7 +342,7 @@ html.dark .sg-season {
   top: calc(100% + .55rem);
   transform: translateX(-50%);
   font-family: var(--sg-num);
-  font-size: .6rem;
+  font-size: .75rem;
   letter-spacing: .18em;
   white-space: nowrap;
   color: var(--sg-muted);
@@ -564,7 +564,7 @@ html.dark .sg-season {
 .sg-wheel-draw-cn { font-family: var(--font-serif); font-size: .84rem; letter-spacing: .18em; }
 .sg-wheel-draw-en {
   font-family: var(--sg-num);
-  font-size: .58rem;
+  font-size: .75rem;
   letter-spacing: .16em;
   text-transform: uppercase;
   opacity: .78;
@@ -900,7 +900,7 @@ html.dark .sg-season {
 }
 .sg-wheel-center-sub {
   font-family: var(--sg-num);
-  font-size: .72rem; /* 2026-11-28 P1-3：副题含「N 篇」，.7rem → .72rem */
+  font-size: .75rem; /* 2026-11-28 P1-3：副题含「N 篇」，.7rem → .72rem */
   letter-spacing: .12em;
   line-height: 1.6;
   color: var(--sg-muted);
@@ -931,7 +931,7 @@ html.dark .sg-season {
 }
 .sg-wheel-hou-caption {
   font-family: var(--sg-num);
-  font-size: .72rem; /* 2026-11-28 P1-3：候名是中文，.58rem → .72rem */
+  font-size: .75rem; /* 2026-11-28 P1-3：候名是中文，.58rem → .72rem */
   letter-spacing: .08em;
   color: var(--sg-muted);
   opacity: .85;
@@ -961,7 +961,7 @@ html.dark .sg-season {
   font-size: .82rem;
   color: var(--sg-muted);
 }
-.sg-strip-term em { font-style: normal; font-size: .7rem; color: var(--sg-muted); font-variant-numeric: tabular-nums; }
+.sg-strip-term em { font-style: normal; font-size: .75rem; color: var(--sg-muted); font-variant-numeric: tabular-nums; }
 .sg-strip-term.is-empty { opacity: .45; }
 .sg-strip-term.is-empty em { opacity: .6; }
 .sg-strip-term.is-current { border-color: var(--sg-accent-deep); color: var(--sg-text); }
@@ -987,7 +987,7 @@ html.dark .sg-season {
   position: absolute;
   top: calc(100% + .2rem);
   left: 0;
-  font-size: .72rem; /* 2026-11-28 P1-3：宫名是中文，.68rem → .72rem */
+  font-size: .75rem; /* 2026-11-28 P1-3：宫名是中文，.68rem → .72rem */
   color: var(--sg-muted);
   letter-spacing: .04em;
   white-space: nowrap;
@@ -1068,7 +1068,7 @@ html.dark .sg-season {
   grid-row: 1;
   grid-column: 1;
   align-self: baseline;
-  font-size: .72rem;
+  font-size: .75rem;
   letter-spacing: .24em;
   color: var(--sg-muted);
 }
@@ -1078,7 +1078,7 @@ html.dark .sg-season {
   align-self: baseline;
   justify-self: end;
   font-family: var(--sg-num);
-  font-size: .72rem;
+  font-size: .75rem;
   letter-spacing: .1em;
   color: var(--sg-muted);
 }
@@ -1126,7 +1126,7 @@ html.dark .sg-season {
 .sg-range-hou-btn:hover { background: color-mix(in srgb, var(--sg-text) 3%, transparent); }
 .sg-range-hou-ord {
   font-family: var(--sg-num);
-  font-size: .72rem; /* 2026-11-28 P1-3：候序是中文，.66rem → .72rem */
+  font-size: .75rem; /* 2026-11-28 P1-3：候序是中文，.66rem → .72rem */
   letter-spacing: .18em;
   color: var(--sg-muted);
 }
@@ -1140,7 +1140,7 @@ html.dark .sg-season {
 }
 .sg-range-hou-date {
   font-family: var(--sg-num);
-  font-size: .7rem;
+  font-size: .75rem;
   letter-spacing: .06em;
   color: var(--sg-muted);
   opacity: .75;
@@ -1203,7 +1203,7 @@ html.dark .sg-season {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.sg-range-card-date { flex: 0 0 auto; font-family: var(--sg-num); font-size: .72rem; letter-spacing: .06em; opacity: .82; font-variant-numeric: tabular-nums; } /* 2026-11-28 P1-3：含「第 N 天」，.66rem → .72rem */
+.sg-range-card-date { flex: 0 0 auto; font-family: var(--sg-num); font-size: .75rem; letter-spacing: .06em; opacity: .82; font-variant-numeric: tabular-nums; } /* 2026-11-28 P1-3：含「第 N 天」，.66rem → .72rem */
 /* 展陈区改成纸面之后，无封面卡与纸面同色、只剩一圈描边，看着像表格行。
    给一层浅墨（--sg-chip）让它仍然「是一张卡」。 */
 .sg-range-card.is-plain { aspect-ratio: auto; min-height: 0; background: var(--sg-chip); }
@@ -1236,7 +1236,7 @@ html.dark .sg-season {
 }
 .sg-range-photo { margin: 0; }
 .sg-range-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--sg-radius-inner); }
-.sg-range-photo figcaption { margin-top: .35rem; font-size: .74rem; color: var(--sg-muted); }
+.sg-range-photo figcaption { margin-top: .35rem; font-size: .75rem; color: var(--sg-muted); }
 
 .sg-range-notes { margin-top: 1.6rem; padding-top: .9rem; border-top: 1px dashed var(--sg-line); }
 .sg-range-note { font-family: var(--font-serif); font-size: .92rem; line-height: 1.95; color: var(--sg-muted); }
@@ -1286,7 +1286,7 @@ html.dark .sg-season {
   letter-spacing: .16em;
   color: var(--sg-text);
 }
-.sg-table-note { font-size: .74rem; line-height: 1.7; color: var(--sg-muted); }
+.sg-table-note { font-size: .75rem; line-height: 1.7; color: var(--sg-muted); }
 
 .sg-table {
   width: 100%;
@@ -1308,7 +1308,7 @@ html.dark .sg-season {
   padding-bottom: .55rem;
   border-bottom: 1px solid color-mix(in srgb, var(--sg-text) 34%, transparent);
   font-family: var(--sg-num);
-  font-size: .72rem; /* 2026-11-28 P1-3：表头是中文，.66rem → .72rem */
+  font-size: .75rem; /* 2026-11-28 P1-3：表头是中文，.66rem → .72rem */
   letter-spacing: .22em;
   color: var(--sg-muted);
   white-space: nowrap;
@@ -1336,7 +1336,7 @@ html.dark .sg-season {
   min-width: 1.7em;
   margin-right: .5em;
   font-family: var(--sg-num);
-  font-size: .66rem;
+  font-size: .75rem;
   letter-spacing: .1em;
   color: var(--sg-muted);
   opacity: .7;
@@ -1386,7 +1386,7 @@ html.dark .sg-season {
   border-radius: 3px;
   cursor: pointer;
   font-family: var(--sg-num);
-  font-size: .72rem;
+  font-size: .75rem;
   letter-spacing: .18em;
   color: var(--sg-warm);
   transition: background .16s ease-out, border-color .16s ease-out;
@@ -1444,7 +1444,7 @@ html.dark .sg-season {
   transition: color .16s ease-out;
 }
 .sg-band-span {
-  font-size: .72rem;
+  font-size: .75rem;
   letter-spacing: 0;
   color: var(--sg-muted);
   white-space: nowrap;
@@ -1484,7 +1484,7 @@ html.dark .sg-season {
   padding-top: .45rem;
   border-top: 1px dashed color-mix(in srgb, var(--sg-line) 90%, transparent);
   font-family: var(--sg-num);
-  font-size: .72rem; /* 2026-11-28 P1-3：轴上有「春分」等中文，.6rem → .72rem */
+  font-size: .75rem; /* 2026-11-28 P1-3：轴上有「春分」等中文，.6rem → .72rem */
   letter-spacing: .08em;
   color: var(--sg-muted);
 }
@@ -1515,7 +1515,7 @@ html.dark .sg-season {
   flex-wrap: wrap;
 }
 .sg-years-row { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
-.sg-years-label { font-family: var(--sg-num); font-size: .68rem; letter-spacing: .24em; color: var(--sg-muted); }
+.sg-years-label { font-family: var(--sg-num); font-size: .75rem; letter-spacing: .24em; color: var(--sg-muted); }
 .sg-year {
   padding: .2rem .55rem;
   border-radius: 999px;
@@ -1532,7 +1532,7 @@ html.dark .sg-season {
 .sg-season-note {
   padding-top: clamp(.9rem, 2.4vw, 1.3rem);
   border-top: 1px dashed var(--sg-line);
-  font-size: .74rem;
+  font-size: .75rem;
   line-height: 1.95;
   color: var(--sg-muted);
 }
@@ -1569,8 +1569,8 @@ html.dark .sg-season {
   letter-spacing: .08em;
   color: var(--sg-text);
 }
-.sg-hseason-text span { font-size: .74rem; letter-spacing: .1em; color: var(--sg-muted); }
-.sg-hseason-meta { flex: 0 0 auto; font-family: var(--sg-num); font-size: .7rem; letter-spacing: .04em; color: var(--sg-muted); }
+.sg-hseason-text span { font-size: .75rem; letter-spacing: .1em; color: var(--sg-muted); }
+.sg-hseason-meta { flex: 0 0 auto; font-family: var(--sg-num); font-size: .75rem; letter-spacing: .04em; color: var(--sg-muted); }
 .sg-hseason:hover .sg-hseason-text b { color: var(--sg-link-hot); }
 
 /* ---------- 夜间 ---------- */
@@ -1579,12 +1579,12 @@ html.dark .sg-seal {
     radial-gradient(130% 90% at 30% 18%, rgba(255, 255, 255, .12), transparent 55%),
     radial-gradient(130% 120% at 76% 88%, rgba(0, 0, 0, .18), transparent 62%),
     var(--sg-warm-bright);
-  color: #1b191e;
+  color: var(--sg-text);
   box-shadow:
-    inset 0 0 0 1px rgba(27, 25, 30, .30),
+    inset 0 0 0 1px color-mix(in srgb, var(--sg-warm) 30%, transparent),
     0 2px 8px -3px color-mix(in srgb, var(--sg-warm-bright) 55%, transparent);
 }
-html.dark .sg-seal::before { border-color: rgba(27, 25, 30, .30); }
+html.dark .sg-seal::before { border-color: color-mix(in srgb, var(--sg-warm) 30%, transparent); }
 /* 夜间：右上换成淡朱的月光晕，左上换成雾青；不再借用 --sg-glow-a（夜间是墨色，看不出光） */
 html.dark .sg-season-sheet {
   background:
@@ -1605,8 +1605,7 @@ html.dark .sg-wheel-term-arc { fill: color-mix(in srgb, var(--sg-text) 5%, trans
 /* 夜间：当令 / 求签命中块用暖一档的淡朱（warm-bright），字压焦墨 */
 html.dark .sg-wheel-term.is-current .sg-wheel-term-arc,
 html.dark .sg-wheel-term.is-sel .sg-wheel-term-arc { fill: var(--sg-warm-bright); stroke: var(--sg-warm-bright); }
-html.dark .sg-wheel-term.is-current .sg-wheel-term-label,
-html.dark .sg-wheel-term.is-sel .sg-wheel-term-label { fill: #1b191e; }
+html.dark .sg-wheel-term.is-sel .sg-wheel-term-label { fill: var(--sg-text); }
 
 /* 第六十七轮 求签时段：盘一转起来（is-drawing）与落章停驻（is-stamped）期间，
    当令块退回普通节气色，命中块是盘面上唯一的朱印；跳转后由服务端重新排座次。
@@ -1722,16 +1721,16 @@ html.dark .sg-range-card-body { background: linear-gradient(to top, rgba(8, 7, 1
   .sg-wheel-gong-label { display: none; }
   .sg-wheel-year-label { display: none; }
   .sg-wheel-years { flex-wrap: nowrap; }
-  .sg-wheel-years .sg-year { padding: .18rem .42rem; font-size: .74rem; }
+  .sg-wheel-years .sg-year { padding: .18rem .42rem; font-size: .75rem; }
   .sg-wheel-year-step { width: 1.7rem; height: 1.7rem; font-size: .9rem; }
   .sg-wheel-center-name { font-size: 1.02rem; letter-spacing: .04em; }
-  .sg-wheel-center-sub { font-size: .6rem; letter-spacing: .06em; }
+  .sg-wheel-center-sub { font-size: .75rem; letter-spacing: .06em; }
   .sg-wheel-plot::after { display: none; }
   .sg-wheel-draw-en { display: none; }
   .sg-stage-gauges { gap: .7rem 1rem; }
-  .sg-gauge-k { font-size: .72rem; letter-spacing: .16em; } /* 2026-11-28 P1-3：表键是中文，.64rem → .72rem */
+  .sg-gauge-k { font-size: .75rem; letter-spacing: .16em; } /* 2026-11-28 P1-3：表键是中文，.64rem → .72rem */
   .sg-gauge-v { font-size: .95rem; }
-  .sg-wheel-center-sub { font-size: .72rem; letter-spacing: .06em; } /* P1-3：含「N 篇」，.6rem → .72rem */
+  .sg-wheel-center-sub { font-size: .75rem; letter-spacing: .06em; } /* P1-3：含「N 篇」，.6rem → .72rem */
 
   /* 2026-11-28 P1-12 遗留：窄屏上盘面裁切后日轨弧与晷影只剩残段，观感像 bug；
      日点也一起收（三候进度已由滑条与候注承担）。 */
@@ -1757,11 +1756,11 @@ html.dark .sg-range-card-body { background: linear-gradient(to top, rgba(8, 7, 1
   .sg-table { font-size: .78rem; }
   .sg-table th, .sg-table td { padding: .5rem .45rem; }
   .sg-table tbody th { font-size: .86rem; }
-  .sg-table tbody th::before { min-width: 1.4em; font-size: .6rem; }
-  .sg-table td.is-num { font-size: .74rem; }
-  .sg-table td:nth-child(3) { font-size: .74rem; }
+  .sg-table tbody th::before { min-width: 1.4em; font-size: .75rem; }
+  .sg-table td.is-num { font-size: .75rem; }
+  .sg-table td:nth-child(3) { font-size: .75rem; }
   .sg-table td.is-link { width: 2rem; }
-  .sg-table-more summary { font-size: .66rem; padding: .35rem .7rem; }
+  .sg-table-more summary { font-size: .75rem; padding: .35rem .7rem; }
 }
 
 

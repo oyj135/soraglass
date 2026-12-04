@@ -216,6 +216,27 @@ function initHeat(): void {
 }
 
 
+function initAboutFlip(): void {
+  document.querySelectorAll<HTMLElement>('.sg-about-flip').forEach((card) => {
+    const toggle = (): void => {
+      const flipped = card.classList.toggle('is-flipped');
+      card.setAttribute('aria-label', flipped
+        ? '作者名片，已翻面；点击查看作者身份'
+        : '作者名片，点击翻面查看联系方式');
+    };
+    pageOn(card, 'click', (event) => {
+      if ((event.target as HTMLElement).closest('a')) return;
+      toggle();
+    });
+    pageOn(card, 'keydown', (event) => {
+      const key = (event as KeyboardEvent).key;
+      if (key !== 'Enter' && key !== ' ') return;
+      event.preventDefault();
+      toggle();
+    });
+  });
+}
+
 export function initCore(): void {
   initTheme();
   initNav();
@@ -225,5 +246,6 @@ export function initCore(): void {
   initSplash();
   initSegments();
   initHeat();
+  initAboutFlip();
   initImageFallback();
 }

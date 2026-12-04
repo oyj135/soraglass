@@ -46,7 +46,7 @@ $sgHead = ['title' => (string) $this->title, 'sub' => sg_page_sub($this, '在光
       </a>
       <?php endforeach; ?>
     </div>
-    <button type="button" class="sg-gallery-more" data-gallery-albums-more <?php if ($sgCatalog['pages'] <= 1) echo 'hidden'; ?>>加载更多相册</button>
+    <button type="button" class="sg-btn sg-btn--ghost sg-gallery-more" data-gallery-albums-more <?php if ($sgCatalog['pages'] <= 1) echo 'hidden'; ?>>加载更多相册</button>
     <?php else: ?>
     <div class="sg-glass sg-notfound"><span class="sg-notfound-code">空</span><h2>收藏即将开始</h2><p><?php echo isset($GLOBALS['SG_GALLERY_ERROR']) ? sg_e($GLOBALS['SG_GALLERY_ERROR']) : '这里会留给值得记住的瞬间。'; ?></p></div>
     <?php endif; ?>
@@ -63,7 +63,7 @@ $sgHead = ['title' => (string) $this->title, 'sub' => sg_page_sub($this, '在光
       </a>
       <?php endforeach; ?>
     </div>
-    <button type="button" class="sg-gallery-more" data-gallery-photos-more <?php if ($sgPhotoPage['pages'] <= 1) echo 'hidden'; ?>>加载更多照片</button>
+    <button type="button" class="sg-btn sg-btn--ghost sg-gallery-more" data-gallery-photos-more <?php if ($sgPhotoPage['pages'] <= 1) echo 'hidden'; ?>>加载更多照片</button>
   </section>
   <?php endforeach; ?>
   <script type="application/json" data-gallery-catalog><?php echo json_encode($sgCatalog + ['openAlbum' => $sgOpenAlbum], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>

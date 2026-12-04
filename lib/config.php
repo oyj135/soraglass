@@ -20,6 +20,28 @@ function sg_context($archive): void
     $GLOBALS['SG_CONTEXT'] = $archive;
 }
 
+/** 阅读模式仅用于文章与 page.php 默认正文模板，不覆盖专用独立页。 */
+function sg_is_reading_page($archive): bool
+{
+    try {
+        if ($archive->is('post')) {
+            return true;
+        }
+        if (!$archive->is('page')) {
+            return false;
+        }
+        $slug = (string) $archive->slug;
+        $template = (string) ($archive->template ?? '');
+        $specialSlugs = ['about', 'friends', 'projects', 'nav', 'photowall', 'timeline', 'time', 'music', 'season', 'chatter', 'notes', 'moments', 'archives', 'categories', 'label', 'overview'];
+        if (in_array($slug, $specialSlugs, true) || ($template !== '' && $template !== 'page.php')) {
+            return false;
+        }
+        return true;
+    } catch (\Throwable $e) {
+        return false;
+    }
+}
+
 function sg_options()
 {
     // 首选：模板/themeInit 注入的归档上下文

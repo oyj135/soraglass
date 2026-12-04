@@ -155,7 +155,7 @@ $sgSiteStats = [
         <option value="<?php echo $sgDays; ?>"<?php echo $sgOverviewDays === $sgDays ? ' selected' : ''; ?>><?php echo $sgLabel; ?></option>
         <?php endforeach; ?>
       </select>
-      <button type="submit">更新</button>
+      <button class="sg-btn" type="submit">更新</button>
     </form>
   </header>
 
@@ -206,7 +206,7 @@ $sgSiteStats = [
 
   <section class="sg-overview-grid sg-overview-grid--popular" id="popular" aria-label="热门文章">
     <article class="sg-overview-card sg-overview-card--wide" data-sg-overview-chart="top-posts" data-top-mode="<?php echo sg_e($sgInitialTopMode); ?>">
-      <header><div><p class="sg-overview-kicker">MOST READ</p><h2>热门文章</h2></div><div class="sg-overview-switch" role="group" aria-label="热门文章排行口径" hidden><button type="button" data-sg-top-mode="period" aria-pressed="<?php echo $sgInitialTopMode === 'period' ? 'true' : 'false'; ?>">所选周期</button><button type="button" data-sg-top-mode="cumulative" aria-pressed="<?php echo $sgInitialTopMode === 'cumulative' ? 'true' : 'false'; ?>">累计阅读</button></div></header>
+      <header><div><p class="sg-overview-kicker">MOST READ</p><h2>热门文章</h2></div><div class="sg-overview-switch sg-seg" role="group" aria-label="热门文章排行口径" hidden><button class="sg-seg-btn" type="button" data-sg-top-mode="period" aria-pressed="<?php echo $sgInitialTopMode === 'period' ? 'true' : 'false'; ?>">所选周期</button><button class="sg-seg-btn" type="button" data-sg-top-mode="cumulative" aria-pressed="<?php echo $sgInitialTopMode === 'cumulative' ? 'true' : 'false'; ?>">累计阅读</button></div></header>
       <figure class="sg-overview-figure"><div class="sg-overview-chart sg-overview-chart--ranking" role="img" aria-label="热门文章阅读量排名横向柱状图，文章链接和完整标题见下方明细"></div></figure>
       <details class="sg-overview-details" open><summary>所选周期文章明细（近 <?php echo $sgOverviewDays; ?> 天）</summary><?php if ($sgAnalyticsTop) : ?><div class="sg-overview-table-wrap" tabindex="0" role="region" aria-label="所选周期热门文章"><table><thead><tr><th scope="col">文章</th><th scope="col">阅读量</th></tr></thead><tbody><?php foreach ($sgAnalyticsTop as $sgPost) : ?><tr><th scope="row"><?php if ($sgPost['url'] !== '') : ?><a href="<?php echo sg_e($sgPost['url']); ?>"><?php echo sg_e($sgPost['title']); ?></a><?php else : ?><?php echo sg_e($sgPost['title']); ?><?php endif; ?></th><td><?php echo number_format($sgPost['views']); ?></td></tr><?php endforeach; ?></tbody></table></div><?php else : ?><p class="sg-overview-empty">当前周期暂无文章阅读样本。</p><?php endif; ?></details>
       <details class="sg-overview-details" open><summary>累计阅读文章明细</summary><?php if ($sgOverviewTop) : ?><div class="sg-overview-table-wrap" tabindex="0" role="region" aria-label="累计阅读热门文章"><table><thead><tr><th scope="col">文章</th><th scope="col">阅读量</th></tr></thead><tbody><?php foreach ($sgOverviewTop as $sgPost) : ?><tr><th scope="row"><?php if ($sgPost['url'] !== '') : ?><a href="<?php echo sg_e($sgPost['url']); ?>"><?php echo sg_e($sgPost['title']); ?></a><?php else : ?><?php echo sg_e($sgPost['title']); ?><?php endif; ?></th><td><?php echo number_format($sgPost['views']); ?></td></tr><?php endforeach; ?></tbody></table></div><?php else : ?><p class="sg-overview-empty">暂无累计阅读数据。</p><?php endif; ?></details>

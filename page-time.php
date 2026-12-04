@@ -344,7 +344,7 @@ usort($sgTimeModels, static fn (array $a, array $b): int => $b['ratio'] <=> $a['
   </section>
   <?php endforeach; ?>
   <?php else : ?>
-  <div class="sg-time-empty sg-glass">
+  <div class="sg-time-empty">
     <p>时光轴还没有记录。</p>
     <p class="sg-time-empty-hint">在仓库 <code>docs/HISTORY.md</code> 里按「## 日期 + - 条目」补几行，跑 <code>npm run release</code> 重新打包即可看到这里。</p>
   </div>

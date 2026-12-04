@@ -75,18 +75,18 @@
 
 .sg-hzi-text span {
   font-family: var(--font-sans, sans-serif);
-  font-size: .68rem;
-  color: var(--sg-faint);
+  font-size: .75rem;
+  color: var(--sg-muted);
 }
 
 .sg-hzi-tag {
   margin-left: auto;
   flex: none;
   font-family: var(--font-sans, sans-serif);
-  font-size: .68rem;
+  font-size: .75rem;
   letter-spacing: .3em;
   text-indent: .3em;
-  color: var(--sg-faint);
+  color: var(--sg-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -703,7 +703,6 @@ ${foot(true)}`;
 
 const pageHead = (title, sub, opts = {}) => `
 <div class="sg-page-head">
-  <a class="sg-back" href="#">${icons.arrowLeft}返回上一级</a>
   <div class="sg-page-head-row${opts.center ? ' is-centered' : ''}">
     <div>
       <h1 class="sg-page-title">${title}</h1>
@@ -736,7 +735,7 @@ const archivePage = `${head('归档 - Soraglass')}
     <a class="sg-filter-btn" href="#">Typecho<span class="sg-filter-count">6</span></a>
     <a class="sg-filter-btn" href="#">配色<span class="sg-filter-count">4</span></a>
   </div>
-  <section class="sg-reading-list sg-reading-surface" aria-label="文章列表">
+  <section class="sg-reading-list" aria-label="文章列表">
     ${featureCard('把毛玻璃调成呼吸的频率', '背景渐变 15 秒一轮，卡片模糊固定在 12px——再多就糊，再少就透。', '3 天前', '设计札记', 'CSS · 设计')}
     ${featureCard('Typecho 主题里那些会踩的坑', '自定义模板必须写 @package custom；themeUrl 属性可能是空串。', '5 天前', 'Typecho', 'Typecho · PHP')}
     ${featureCard('夜里把深空调成 #020617', '夜间模式不是简单反色，卡片透明度与光晕都要重新配。', '1 周前', '配色', 'CSS · 配色')}
@@ -763,7 +762,7 @@ const searchPage = `${head('搜索：玻璃 - Soraglass')}
     <input type="search" name="s" maxlength="40" placeholder="输入关键词，回车搜索" value="玻璃" aria-label="搜索关键词" autocomplete="off">
     <button class="sg-btn" type="submit">搜索</button>
   </form>
-  <section class="sg-reading-list sg-reading-surface" aria-label="搜索结果">
+  <section class="sg-reading-list" aria-label="搜索结果">
     ${featureCard('把毛玻璃调成呼吸的频率', '毛玻璃的采样根锁死后，质感只剩一层半透明底在硬撑。', '3 天前', '设计札记', 'CSS · 设计')}
     ${featureCard('玻璃质感的昼夜两档', '夜间抽屉的玻璃配方：墨底 .78 + blur 18。', '1 周前', '设计札记', 'CSS · 配色')}
     ${featureCard('关于本站', '空璃是一块会呼吸的玻璃，记录技术与生活。', '1 个月前', '', '')}
@@ -1466,6 +1465,15 @@ for (let g = 0; g < 12; g++) fs.writeFileSync(path.join(dist, `preview-season-g$
 
 fs.writeFileSync(path.join(dist, 'preview-index.html'), indexPage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-post.html'), postPage, 'utf8');
+const pagePage = `${head('关于本站 - Soraglass')}
+<main class="sg-main sg-article-layout" data-sg-page="page">
+  <header class="sg-post-banner"><h1 class="sg-post-banner-title">关于本站</h1><div class="sg-post-banner-meta"><div class="sg-post-meta-line"><span class="sg-post-meta-item is-updated">更新于 2026-12-04</span></div></div></header>
+  <section class="sg-post-waves" aria-hidden="true"><svg viewBox="0 24 150 28" preserveAspectRatio="none"><path d="M -160 44 c 30 0 58 -18 88 -18 s 58 18 88 18 s 58 -18 88 -18 s 58 18 88 18 v 44 h -352 Z" fill="var(--sg-reading-surface)"/></svg></section>
+  <article class="sg-glass sg-article sg-reading-surface"><div class="sg-article-body"><div class="sg-prose" data-sg-article><p>默认独立页正文预览。</p></div></div></article>
+  <aside class="sg-aside"><div class="sg-aside-pin" data-sg-aside-pin><section class="sg-glass sg-author-card">${profile}</section><section class="sg-glass sg-toc" data-sg-toc hidden></section></div></aside>
+</main>
+${foot(true)}`;
+fs.writeFileSync(path.join(dist, 'preview-page.html'), pagePage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-archive.html'), archivePage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-search.html'), searchPage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-friends.html'), friendsPage, 'utf8');

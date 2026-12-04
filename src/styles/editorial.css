@@ -26,15 +26,6 @@
 }
 .sg-main[data-sg-page="archive"] { gap: 1.75rem; }
 .sg-main[data-sg-page="archive"] .sg-page-head { margin-bottom: .25rem; }
-.sg-main[data-sg-page="archive"] .sg-page-head-row { align-items: flex-start; }
-.sg-main[data-sg-page="archive"] .sg-page-title {
-  color: var(--sg-text);
-  font-size: clamp(1.875rem, 3vw, 2.5rem);
-  letter-spacing: 0;
-  background-image: none;
-  -webkit-text-fill-color: currentColor;
-}
-/* 归档页副标题：字体族与字距单独设定，字号跟主体一起放大（2026-11-20 由 .875rem 提到 1rem） */
 .sg-main[data-sg-page="archive"] .sg-page-sub { font-family: var(--font-sans); font-size: 1rem; letter-spacing: 0; }
 /* 2026-11-16 第二十轮：列表卡已统一为 .sg-feature-card 栅格（栅格定义在 components.css），
    overflow 不能用 hidden，否则会裁掉卡片 hover 的上浮与阴影。下方 .sg-post-card 系列
@@ -259,7 +250,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(4, 18, 24, .86), rgba(4, 18, 24, .62) 45%, rgba(4, 18, 24, .40));
+  background: linear-gradient(to top, rgba(37, 34, 41, .86), rgba(37, 34, 41, .62) 45%, rgba(37, 34, 41, .40));
   pointer-events: none;
 }
 
@@ -609,7 +600,7 @@
   white-space: nowrap;
 }
 
-.sg-term-card-latest time { flex: none; color: var(--sg-faint); font-size: .7rem; }
+.sg-term-card-latest time { flex: none; color: var(--sg-muted); font-size: .75rem; }
 
 .sg-term-card-latest:is(:hover, :focus-visible) { color: var(--sg-link-hot); }
 .sg-term-card-latest:is(:hover, :focus-visible) svg { color: var(--sg-link-hot); }
@@ -811,7 +802,7 @@ html.sg-readmode [data-sg-readmode-toggle] { color: var(--sg-accent-ink); border
 .sg-nav-group-item.is-active {
   color: #fff;
   font-weight: 700;
-  background: #9d3b2f;
+  background: var(--sg-warm-fill);
 }
-html.dark .sg-nav-group-item.is-active { color: #fff; background: #9d3b2f; }
+html.dark .sg-nav-group-item.is-active { color: #fff; background: var(--sg-warm-fill); }
 

@@ -46,24 +46,29 @@ if ($sgView !== '') {
 }
 ?>
 <main id="sg-main" tabindex="-1" class="sg-main sg-article-layout" data-sg-page="page" data-sg-cid="<?php echo (int) $this->cid; ?>">
-  <article class="sg-glass sg-article">
-    <div class="sg-cover">
-      <img src="<?php echo sg_e(sg_cover($this)); ?>" alt="<?php echo sg_e((string) $this->title); ?>">
+  <header class="sg-post-banner">
+    <h1 class="sg-post-banner-title"><?php echo sg_e((string) $this->title); ?></h1>
+    <div class="sg-post-banner-meta">
+      <div class="sg-post-meta-line">
+        <span class="sg-post-meta-item is-updated"><?php echo sg_icon_color('update'); ?>更新于 <?php $this->date('Y-m-d H:i'); ?></span>
+      </div>
     </div>
+  </header>
+  <section class="sg-post-waves" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
+      <defs><path id="sg-gentle-wave" d="M -160 44 c 30 0 58 -18 88 -18 s 58 18 88 18 s 58 -18 88 -18 s 58 18 88 18 v 44 h -352 Z"/><linearGradient id="sg-rainbow" x1="0" y1="0" x2="150" y2="0"><stop offset="0" stop-color="#eae5d6"/><stop offset=".5" stop-color="#a8aeb2"/><stop offset="1" stop-color="#eae5d6"/></linearGradient></defs>
+      <g class="parallax"><use href="#sg-gentle-wave" x="48" y="0" fill="url(#sg-rainbow)" fill-opacity=".5"/><use href="#sg-gentle-wave" x="48" y="3" fill="url(#sg-rainbow)" fill-opacity=".4"/><use href="#sg-gentle-wave" x="48" y="5" fill="url(#sg-rainbow)" fill-opacity=".5"/><use href="#sg-gentle-wave" x="48" y="7" fill="url(#sg-rainbow)" fill-opacity=".65"/></g>
+    </svg>
+  </section>
+  <article class="sg-glass sg-article sg-reading-surface">
     <div class="sg-article-body">
-      <a class="sg-back" href="<?php echo sg_e($sgHome); ?>"><?php echo sg_icon_color('arrow-left'); ?>返回上一级</a>
-      <header class="sg-article-head">
-        <h1><?php $this->title(); ?></h1>
-        <div class="sg-meta">
-          <span class="sg-meta-chip"><?php echo sg_icon_color('update'); ?>更新于 <?php $this->date('Y-m-d H:i:s'); ?></span>
-        </div>
-      </header>
       <?php if ($sgLead !== '') : ?><p class="sg-lead"><?php echo sg_e($sgLead); ?></p><?php endif; ?>
       <div class="sg-prose" data-sg-article><?php $this->content(); ?></div>
     </div>
   </article>
   <aside class="sg-aside">
     <div class="sg-aside-pin" data-sg-aside-pin>
+      <?php $this->need('partials/author-card.php'); ?>
       <?php $this->need('partials/toc.php'); ?>
     </div>
   </aside>

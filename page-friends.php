@@ -57,7 +57,7 @@ $sgFriends = array_map(static function (array $row) use ($sgString): array {
   <?php sg_page_head($sgHead); ?>
 
   <?php if ($sgFriendProse !== '') : ?>
-  <div class="sg-prose" style="margin-bottom:2rem"><?php $this->content(); ?></div>
+  <div class="sg-glass sg-card-pad sg-page-prose"><div class="sg-prose"><?php $this->content(); ?></div></div>
   <?php endif; ?>
 
   <?php if ($sgFriends) : ?>

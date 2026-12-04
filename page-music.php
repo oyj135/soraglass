@@ -85,7 +85,7 @@ $sgHead = [
         <div id="sg-music-panel-lyrics" class="sg-music-lyrics" role="tabpanel" aria-labelledby="sg-music-tab-lyrics" tabindex="0" data-sg-lyrics data-sg-music-panel="lyrics">
           <div class="sg-music-empty" data-sg-lyrics-empty>
             <?php echo sg_icon_color('disc'); ?>
-            <p>正在等待旋律…</p>
+            <p><?php echo $sgTracks ? '正在等待旋律…' : '歌单为空，请先添加音乐后再播放。'; ?></p>
           </div>
         </div>
 

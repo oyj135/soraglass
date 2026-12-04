@@ -156,7 +156,7 @@ html.dark .sg-post-meta-cate:hover { color: var(--sg-accent-ink); }
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(4, 18, 24, .86), rgba(4, 18, 24, .62) 45%, rgba(4, 18, 24, .40));
+  background: linear-gradient(to top, rgba(37, 34, 41, .86), rgba(37, 34, 41, .62) 45%, rgba(37, 34, 41, .40));
   pointer-events: none;
 }
 /* 文字层：雾面底同步 .sg-feature-quote（42% 深底 + 6px 模糊 + 细白描边），
@@ -341,7 +341,7 @@ html.dark .sg-prose a { color: var(--sg-indigo-soft); }
 .sg-side-list { display: flex; flex-direction: column; gap: 1rem; list-style: none; margin: 0; padding: 0; }
 .sg-side-list a { display: block; font-size: .875rem; font-weight: 500; transition: color .3s; }
 .sg-side-list a:hover { color: var(--sg-link-hot); }
-.sg-side-list time { display: block; margin-top: .25rem; font-size: 10px; font-weight: 700; color: var(--sg-faint); text-transform: uppercase; }
+.sg-side-list time { display: block; margin-top: .25rem; font-size: .75rem; font-weight: 700; color: var(--sg-muted); text-transform: uppercase; }
 
 .sg-toc { position: sticky; top: 7rem; padding: 1.5rem; }
 .sg-toc-rail { position: absolute; left: 1.5rem; top: 3.75rem; bottom: 1.5rem; width: 2px; border-radius: 999px; background: var(--sg-line); }
@@ -352,29 +352,40 @@ html.dark .sg-prose a { color: var(--sg-indigo-soft); }
 .sg-toc-list .sg-toc-lv3 a { padding-left: 1.75rem; font-size: .8125rem; }
 
 /* ---------- 独立页页头 ----------
-   2026-11-20 第十二轮：日间去掉瓷白实色卡（用户反馈顶图被挡住）。
-   页面下方项目卡 / 文章卡本身就是 24% 白玻璃（壁纸透过来 + 模糊），
-   页头曾是整页唯一一块实色，观感上"糊住"顶图；去掉后壁纸在顶部完整露出。
-   文字改用主题已有的「壁纸字」配方：近黑字 + 白色描边光晕（夜间 token 自动反转成
-   浅字 + 暗光晕），与首页首屏 .sg-front、相册 .sg-curated-heading 同一套语言。
-   页头因此不再需要内边距，高度由标题本身决定。 */
-.sg-page-head { position: relative; z-index: 0; margin-bottom: 2.25rem; }
-@media (min-width: 768px) { .sg-page-head { margin-bottom: 3.5rem; } }
+   维持透明悬浮不设实底卡片，仅在文字后方补一层局部渐变暗纱遮罩，
+   确保任意壁纸亮度下（日间中亮图 / 夜间）标题与副标题对比度 ≥4.5:1。 */
+.sg-page-head {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  margin-bottom: 2.25rem;
+  padding: .85rem 1.25rem;
+}
+.sg-page-head::before {
+  content: '';
+  position: absolute;
+  inset: -.5rem -1rem;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--sg-radius-outer);
+  background: radial-gradient(ellipse 76% 96% at 24% 50%, rgba(2, 6, 23, .60) 0%, rgba(2, 6, 23, .46) 56%, rgba(2, 6, 23, 0) 100%);
+}
+.sg-page-head:has(.is-centered)::before {
+  background: radial-gradient(ellipse 74% 96% at 50% 50%, rgba(2, 6, 23, .60) 0%, rgba(2, 6, 23, .46) 56%, rgba(2, 6, 23, 0) 100%);
+}
+@media (min-width: 768px) { .sg-page-head { margin-bottom: 3.5rem; padding: 1.1rem 1.75rem; } }
 
 .sg-page-head-row { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
 @media (min-width: 768px) { .sg-page-head-row { flex-direction: row; align-items: center; justify-content: space-between; } }
 .sg-page-head-row.is-centered { flex-direction: column; align-items: center; text-align: center; gap: 1.25rem; }
 
-/* 2026-11-20 第十九轮：页头文字统一白色 + 加粗（用户要求），昼夜同一套。
-   白字必须加深色投影托底（亮壁纸上纯白字对比度趋近 1:1），因此日间不再有
-   「近黑字」覆盖块；夜间沿用原有暗光晕，额外叠一层实影更稳。 */
 .sg-page-title {
   font-size: 2.25rem;
   font-weight: 900;
   letter-spacing: .1em;
   line-height: 1.2;
   color: var(--sg-wall-white-ink);
-  text-shadow: var(--sg-wall-white-edge);
+  text-shadow: none;
 }
 @media (min-width: 768px) { .sg-page-title { font-size: 3rem; } }
 
@@ -385,15 +396,13 @@ html.dark .sg-prose a { color: var(--sg-indigo-soft); }
   font-weight: 600;
   letter-spacing: .05em;
   color: var(--sg-wall-white-ink);
-  text-shadow: var(--sg-wall-white-halo);
+  text-shadow: none;
 }
 @media (min-width: 768px) { .sg-page-sub { font-size: 1.125rem; } }
 
-/* 2026-11-21 用户回调：页头白字恢复四向深硬影托底（第三十轮曾把影子连同可读性
-   一起去掉，白字压亮壁纸时发虚）。大字用 edge 档、小字用 halo 档。 */
 html:not(.dark) .sg-page-title {
   color: var(--sg-wall-white-ink);
-  text-shadow: var(--sg-wall-white-edge);
+  text-shadow: none;
   font-weight: 900;
   letter-spacing: .1em;
   line-height: 1.2;
@@ -401,7 +410,7 @@ html:not(.dark) .sg-page-title {
 }
 html:not(.dark) .sg-page-sub {
   color: var(--sg-wall-white-ink);
-  text-shadow: var(--sg-wall-white-halo);
+  text-shadow: none;
   line-height: 1.7;
 }
 
@@ -433,9 +442,8 @@ html:not(.dark) .sg-curated-heading > span {
   text-shadow: none;
 }
 html.dark .sg-curated-heading > span { background: rgba(15, 20, 34, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 2px 10px rgba(0, 0, 0, .3); }
-/* 落点②：碎语页 #标签 角标（压在卡片右缘壁纸上） */
-.sg-tl-tag { padding: .14rem .55rem; border-radius: 999px; background: rgba(255, 255, 255, .68); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 2px 10px rgba(15, 23, 42, .08); text-shadow: none; }
-html.dark .sg-tl-tag { background: rgba(15, 20, 34, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 2px 10px rgba(0, 0, 0, .3); }
+/* 落点②：碎语页 #标签 角标（落入宣纸胶囊体系，昼夜各自读得清） */
+.sg-tl-tag { padding: .14rem .55rem; border-radius: 999px; background: var(--sg-chip); border: 1px solid var(--sg-line); text-shadow: none; }
 /* 2026-11-21 第五十轮：夜间页头标题/副标题同步文章标题的三色轮询发光。
    标题由 interactions.css 的渐变透明字改为月白纯色字（渐变透明字挂不上 text-shadow）；
    副标题本来就是实字，直接复用 sg-post-neon keyframes（就近定义在 article.css 顶部）。 */
@@ -480,11 +488,11 @@ html.dark .sg-page-sub { animation: sg-post-neon 12s linear infinite; }
   box-shadow: 0 2px 10px color-mix(in srgb, var(--sg-accent-deep) 35%, transparent);
 }
 .sg-filter-btn.is-active .sg-filter-count { opacity: .9; }
-/* 暗色下 deep 档被提亮为浅青，需换回深色文字才读得清 */
+/* 暗色同步玄墨实底压白字（与 --sg-filter-active 体系一致，避免与 --sg-accent-deep 语义倒置） */
 html.dark .sg-filter-btn.is-active {
-  background: var(--sg-accent);
-  border-color: var(--sg-accent-soft);
-  color: #04171b;
+  background: var(--sg-filter-active);
+  border-color: var(--sg-accent-ink);
+  color: #fff;
   box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
 }
 .sg-filter-count { opacity: .7; margin-left: .25rem; font-weight: 500; }
@@ -502,14 +510,14 @@ html.dark .sg-filter-btn.is-active {
    悬停保留本站观感：整卡上浮 4px + 主色光晕 + 封面微放大（源站 .site-card:hover .img scale 1.02）。
    卡片高度由内容决定，同排等高靠网格 stretch（layout.css），页面下方不会位移。 */
 .sg-project {
-  --sg-proj-radius: 1.125rem;   /* 源站 18px */
+  --sg-proj-radius: var(--sg-radius-outer);
   --sg-proj-zoom: 1.03;         /* 源站 1.02，略强一点 */
   position: relative;
   display: flex;
   flex-direction: column;
   padding: 5px;                 /* 源站 .site-card padding: 5px */
   overflow: hidden;             /* 兜底：封面放大不越出圆角 */
-  border: 1px solid var(--sg-proj-border);
+  border: 1px solid var(--sg-card-border);
   border-radius: var(--sg-proj-radius);
   background: var(--sg-card);
   box-shadow: 0 1px 2px rgba(37, 34, 41, .04);
@@ -584,7 +592,7 @@ html.dark .sg-project-shot {
 /* 悬停：整卡上浮 + 抬影 + 主色光晕（源站只给图片换阴影，上浮与光晕是本站保留的观感） */
 .sg-project:is(:hover, :focus-within) {
   transform: translateY(-4px);
-  border-color: color-mix(in srgb, var(--sg-accent) 34%, var(--sg-proj-border));
+  border-color: color-mix(in srgb, var(--sg-accent) 34%, var(--sg-card-border));
   box-shadow:
     0 18px 38px -14px rgba(37, 34, 41, .34),
     0 8px 18px -10px rgba(37, 34, 41, .20),
@@ -657,7 +665,7 @@ html.dark .sg-project:is(:hover, :focus-within) {
   padding: .12rem .5rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--sg-accent) 16%, transparent);
-  font-size: .62rem;
+  font-size: .75rem;
   font-weight: 700;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -701,9 +709,9 @@ html.dark .sg-project-badge { color: var(--sg-indigo-soft); }
   align-items: center;
   gap: .75rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: .7rem;
+  font-size: .75rem;
   letter-spacing: .02em;
-  color: var(--sg-faint);
+  color: var(--sg-muted);
 }
 
 .sg-project-lang,
@@ -742,7 +750,7 @@ html.dark .sg-project-lang i { filter: brightness(1.55) saturate(1.15); }
   border: 1px solid var(--sg-proj-tag-border);
   border-radius: 999px;
   background: var(--sg-proj-tag-bg);
-  font-size: .72rem; /* 2026-11-28 P1-3：中文项目标签，.68rem → .72rem */
+  font-size: .75rem; /* 2026-11-28 P1-3：中文项目标签，.68rem → .72rem */
   font-weight: 600;
   letter-spacing: .01em;
   color: var(--sg-proj-tag-fg);
@@ -761,9 +769,9 @@ html.dark .sg-project-lang i { filter: brightness(1.55) saturate(1.15); }
   padding-top: .6875rem;
   border-top: 1px solid var(--sg-line);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: .7rem;
+  font-size: .75rem;
   letter-spacing: .02em;
-  color: var(--sg-faint);
+  color: var(--sg-muted);
 }
 
 .sg-project-meta { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -787,7 +795,7 @@ html.dark .sg-project-lang i { filter: brightness(1.55) saturate(1.15); }
   align-items: center;
   gap: .15rem;
   font-family: var(--font-serif);
-  font-size: .72rem;
+  font-size: .75rem;
   font-weight: 700;
   letter-spacing: 0;
   color: var(--sg-indigo-deep);
@@ -838,7 +846,7 @@ html:not(.dark) .sg-projects-source {
 .sg-projects-diag { margin-top: 1rem; font-size: .75rem; line-height: 1.7; text-align: center; color: var(--sg-muted); }
 
 .sg-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; padding-top: .5rem; }
-.sg-tags span { padding: .15rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--sg-accent) 15%, transparent); font-size: .72rem; font-weight: 700; color: #4f5553; }
+.sg-tags span { padding: .15rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--sg-accent) 15%, transparent); font-size: .75rem; font-weight: 700; color: var(--sg-muted); }
 html.dark .sg-tags span { color: var(--sg-accent-soft); }
 
 /* ---------- 照片墙 ---------- */
@@ -862,7 +870,7 @@ html.dark .sg-tags span { color: var(--sg-accent-soft); }
     transform var(--sg-dur-card) var(--sg-ease),
     box-shadow var(--sg-dur-card) var(--sg-ease);
 }
-.sg-note time { font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .05em; color: var(--sg-faint); }
+.sg-note time { font-size: .75rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .05em; color: var(--sg-muted); }
 .sg-note h3 { font-size: 1.1rem; }
 .sg-note p { font-size: .9rem; line-height: 1.8; color: var(--sg-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .sg-note-more { font-size: .8125rem; font-weight: 700; color: var(--sg-accent-ink); }
@@ -942,7 +950,10 @@ html.dark .sg-tags span { color: var(--sg-accent-soft); }
   transition: color .3s, background-color .3s;
 }
 
-.sg-notes-sort button.is-active { color: var(--sg-fg); background: color-mix(in srgb, var(--sg-accent) 16%, transparent); }
+.sg-notes-sort button.is-active {
+  color: #fff;
+  background: var(--sg-accent);
+}
 
 /* ---------- 碎语页卡片网格（2026-11-29：行优先 → JS 瀑布流） ----------
    行优先栅格的行高由该行最高卡片决定：一行里只要有一张带大图的卡片，同排
@@ -1001,7 +1012,7 @@ html.dark .sg-tags span { color: var(--sg-accent-soft); }
 }
 .sg-moment-bubble.is-expanded { -webkit-line-clamp: unset; display: block; }
 .sg-moment-bubble.is-clampable { cursor: pointer; }
-.sg-moment-bubble.is-clampable:hover { color: var(--sg-fg); }
+.sg-moment-bubble.is-clampable:hover { color: var(--sg-text); }
 .sg-moment-media { margin-top: .7rem; display: grid; gap: .3rem; }
 .sg-moment-media.is-one { grid-template-columns: minmax(0, 1fr); }
 .sg-moment-media.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1069,13 +1080,20 @@ html.dark .sg-tags span { color: var(--sg-accent-soft); }
 
 .sg-note-thumb:hover img { transform: scale(var(--sg-thumb-zoom)); }
 
+/* 独立页（友链 / 项目 / 导航 / 碎语）非数据型正文介绍区统一落在宣纸卡内 */
+.sg-page-prose {
+  max-width: 62rem;
+  margin: 0 auto 2rem;
+}
+
 /* 页头与正文都收在同一个阅读宽度里，避免「标题居中、正文左对齐」的错位 */
 .sg-main[data-sg-page="notes"] .sg-page-head { margin-bottom: 2.25rem; }
-.sg-main[data-sg-page="notes"] .sg-prose {
+.sg-main[data-sg-page="notes"] .sg-page-prose {
   max-width: 56rem;
-  margin-inline: auto;
+  margin-top: 1.5rem;
   margin-bottom: 1.75rem;
-  color: var(--sg-muted);
+}
+.sg-main[data-sg-page="notes"] .sg-prose {
   font-size: .9375rem;
 }
 
@@ -1091,7 +1109,7 @@ html.dark .sg-tags span { color: var(--sg-accent-soft); }
 .sg-track { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .6rem .75rem; border: 0; border-radius: var(--sg-radius-inner); background: transparent; text-align: left; transition: background-color .3s; }
 .sg-track:hover { background: color-mix(in srgb, var(--sg-accent) 10%, transparent); }
 .sg-track.is-active { background: color-mix(in srgb, var(--sg-accent) 18%, transparent); }
-.sg-track-index { width: 1.5rem; font-family: ui-monospace, monospace; font-size: .8rem; color: var(--sg-faint); }
+.sg-track-index { width: 1.5rem; font-family: ui-monospace, monospace; font-size: .8rem; color: var(--sg-muted); }
 .sg-track-main { flex: 1; min-width: 0; }
 .sg-track-title { font-size: .9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sg-track-artist { font-size: .75rem; color: var(--sg-muted); }
@@ -1121,7 +1139,7 @@ html.dark .sg-tags span { color: var(--sg-accent-soft); }
 
 .sg-card-body { display: flex; flex: 1; flex-direction: column; gap: .5rem; padding: 1.25rem; }
 .sg-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.sg-card-date { font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .05em; color: var(--sg-faint); }
+.sg-card-date { font-size: .75rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .05em; color: var(--sg-muted); }
 .sg-card-title { font-size: 1.1rem; line-height: 1.5; }
 .sg-card-title a { transition: color .3s; }
 .sg-card-title a:hover { color: var(--sg-link-hot); }
@@ -1194,7 +1212,7 @@ html.dark .sg-feature-card:hover { box-shadow: 0 25px 50px -12px rgb(0 0 0 / .6)
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(4, 18, 24, .86), rgba(4, 18, 24, .62) 45%, rgba(4, 18, 24, .40));
+  background: linear-gradient(to top, rgba(37, 34, 41, .86), rgba(37, 34, 41, .62) 45%, rgba(37, 34, 41, .40));
   pointer-events: none;
 }
 /* 引号摘要：位于封面内，默认常显。
@@ -1344,9 +1362,8 @@ html.dark .sg-feature-card { background: var(--sg-card-strong); }
   height: 26px;
   padding: 0 11px 0 9px;
   border-radius: 999px;
-  /* 2026-11-22：源站橙红角标改走主题竹青系（与导航当前页 #3c5c5f 同族），
-     昼夜都用深档渐变，白字对比度稳定；不再随 --sg-warm 夜间反转成浅朱。 */
-  background-image: linear-gradient(135deg, #5f8f8b 0%, #3c5c5f 52%, #244345 100%);
+  /* 印朱实底 token 夜间锁深，确保两种主题均有足够的白字对比度。 */
+  background: var(--sg-warm-fill);
   color: #fff;
   text-shadow: none;
   font-size: 12px;
@@ -1355,7 +1372,7 @@ html.dark .sg-feature-card { background: var(--sg-card-strong); }
   letter-spacing: 1px;
   white-space: nowrap;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(34, 67, 69, .32), inset 0 0 0 1px rgba(255, 255, 255, .28);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--sg-warm-fill) 32%, transparent), inset 0 0 0 1px rgba(255, 255, 255, .28);
   pointer-events: none;
   /* 钉住的形态：以左上角钉点为轴微倾 + 轻微摇摆（像纸条被图钉钉在板上） */
   transform: rotate(-3deg) translateZ(0);

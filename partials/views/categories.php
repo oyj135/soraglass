@@ -29,7 +29,6 @@ $sgHead = [
     'title'  => (string) $this->title,
     'sub'    => $sgRows ? '共 ' . count($sgRows) . ' 个分类' : '还没有分类',
     'center' => true,
-    'back'   => true,
 ];
 ?>
 <main id="sg-main" tabindex="-1" class="sg-main sg-main--pad" data-sg-page="categories">
@@ -40,6 +39,7 @@ $sgHead = [
     <span class="sg-notfound-code">0</span>
     <h1>还没有分类</h1>
     <p>在后台「管理 → 分类」新建分类后，这里会自动列出来。</p>
+    <div class="sg-notfound-actions"><a class="sg-btn sg-btn--ghost" href="<?php echo sg_e(sg_page_url('archives')); ?>"><?php echo sg_icon_color('folder'); ?>浏览全部归档</a></div>
   </div>
   <?php else : ?>
   <div class="sg-term-grid">

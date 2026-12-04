@@ -49,7 +49,7 @@ $sgAvatar = sg_media((string) sg_opt('sgAvatarUrl', ''), sg_theme_url('dist/img/
   <?php sg_page_head($sgHead); ?>
 
   <?php if (trim((string) $this->content) !== '') : ?>
-  <div class="sg-prose" style="margin:2rem auto 0;max-width:62rem"><?php $this->content(); ?></div>
+  <div class="sg-glass sg-card-pad sg-page-prose"><div class="sg-prose"><?php $this->content(); ?></div></div>
   <?php endif; ?>
 
   <?php if ($sgNotes) : ?>
@@ -150,7 +150,7 @@ $sgAvatar = sg_media((string) sg_opt('sgAvatarUrl', ''), sg_theme_url('dist/img/
     <h1>还没有碎语</h1>
     <p>写一篇文章、勾上「碎语」分类（缩略名 <code>notes</code>）并发布，这里就会按时间排起来。</p>
     <div class="sg-notfound-actions">
-      <a class="sg-btn" href="<?php echo sg_e($sgHome); ?>"><?php echo sg_icon_color('arrow-left'); ?>回到首页</a>
+      <a class="sg-btn sg-btn--ghost" href="<?php echo sg_e($sgHome); ?>"><?php echo sg_icon_color('arrow-left'); ?>回到首页</a>
     </div>
   </div>
   <?php endif; ?>

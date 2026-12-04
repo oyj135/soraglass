@@ -31,7 +31,6 @@ $sgHead = [
     'title'  => (string) $this->title,
     'sub'    => $sgTags ? '共 ' . count($sgTags) . ' 个标签' : '还没有标签',
     'center' => true,
-    'back'   => true,
 ];
 ?>
 <main id="sg-main" tabindex="-1" class="sg-main sg-main--pad" data-sg-page="label">
@@ -42,6 +41,7 @@ $sgHead = [
     <span class="sg-notfound-code">0</span>
     <h1>还没有标签</h1>
     <p>给文章添加标签后，这里会按使用次数排列成标签云。</p>
+    <div class="sg-notfound-actions"><a class="sg-btn sg-btn--ghost" href="<?php echo sg_e(sg_page_url('archives')); ?>"><?php echo sg_icon_color('folder'); ?>浏览全部归档</a></div>
   </div>
   <?php else : ?>
   <div class="sg-glass sg-tag-cloud">

@@ -29,21 +29,22 @@ while ($this->next()) {
     $this->need('partials/card-post.php');
 }
 $sgCardsHtml = (string) ob_get_clean();
+$sgHead = [
+    'title'  => '',
+    'sub'    => $sgVisibleCount > 0 ? '本页 ' . $sgVisibleCount . ' 篇记录' : '暂未找到相关内容',
+    'center' => true,
+];
+ob_start();
+$this->archiveTitle(array(
+    'category' => _t('分类 %s'),
+    'tag'      => _t('标签 %s'),
+    'author'   => _t('%s 的文章'),
+    'date'     => _t('%s 的文章')
+), '', '');
+$sgHead['title'] = html_entity_decode((string) ob_get_clean(), ENT_QUOTES, 'UTF-8');
 ?>
 <main id="sg-main" tabindex="-1" class="sg-main sg-main--pad" data-sg-page="archive">
-  <div class="sg-page-head">
-    <div class="sg-page-head-row is-centered">
-      <div>
-        <h1 class="sg-page-title"><?php $this->archiveTitle(array(
-          'category' => _t('分类 %s'),
-          'tag'      => _t('标签 %s'),
-          'author'   => _t('%s 的文章'),
-          'date'     => _t('%s 的文章')
-        ), '', ''); ?></h1>
-        <p class="sg-page-sub"><?php echo $sgVisibleCount > 0 ? '本页 ' . $sgVisibleCount . ' 篇记录' : '暂未找到相关内容'; ?></p>
-      </div>
-    </div>
-  </div>
+  <?php sg_page_head($sgHead); ?>
 
   <?php $this->widget('Widget_Metas_Tag_Cloud', 'sort=count&ignoreZeroCount=1&desc=1&limit=16')->to($sgTagCloud); ?>
   <?php if ($sgTagCloud->have()) : ?>
@@ -60,7 +61,7 @@ $sgCardsHtml = (string) ob_get_clean();
   <?php endif; ?>
 
   <?php if ($sgVisibleCount > 0) : ?>
-  <section class="sg-reading-list sg-reading-surface" aria-label="文章列表">
+  <section class="sg-reading-list" aria-label="文章列表">
     <?php echo $sgCardsHtml; ?>
   </section>
   <?php else : ?>
@@ -69,7 +70,7 @@ $sgCardsHtml = (string) ob_get_clean();
     <h1>没有匹配的内容</h1>
     <p>从标签里挑一个方向再试试。</p>
     <div class="sg-notfound-actions">
-      <a class="sg-btn" href="<?php echo sg_e($sgHome); ?>"><?php echo sg_icon_color('arrow-left'); ?>回到首页</a>
+      <a class="sg-btn sg-btn--ghost" href="<?php echo sg_e($sgHome); ?>"><?php echo sg_icon_color('arrow-left'); ?>回到首页</a>
       <a class="sg-btn sg-btn--ghost" href="<?php echo sg_e(sg_page_url('archives')); ?>"><?php echo sg_icon_color('folder'); ?>浏览全部归档</a>
     </div>
   </div>

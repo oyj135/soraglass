@@ -43,7 +43,7 @@ try {
       <?php echo sg_icon_color('sun', 'sg-i-sun'); ?>
       <?php echo sg_icon_color('moon', 'sg-i-moon'); ?>
     </button>
-    <?php if ($this->is('post') || $this->is('page')) : ?>
+    <?php if (sg_is_reading_page($this)) : ?>
     <button class="sg-rightside-btn" type="button" data-sg-readmode-toggle aria-label="切换阅读模式" aria-pressed="false">
       <?php echo sg_icon_color('book-open'); ?>
     </button>

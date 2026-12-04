@@ -128,11 +128,8 @@ $sgTagUrl = static function (string $tag): string {
     if ($tag !== '') { $sgQuery['tag'] = $tag; }
     return '?' . (($sgQuery) ? http_build_query($sgQuery) : '');
 };
-// 标签胶囊配色（2026-11-17，对齐源站彩色标签）：按标签名 md5 稳定取色，同名永远同色。
-$sgTagPalette = ['#36cfc9', '#5ba0f0', '#b37feb', '#f5b942', '#ff85c0', '#4cc38a', '#ff9f43', '#ff6b6b', '#69c0ff', '#95de64'];
-$sgTagColor = static function (string $name) use ($sgTagPalette): string {
-    return $sgTagPalette[hexdec(md5($name)) % count($sgTagPalette)];
-};
+// 标签使用主题统一的低饱和强调色，避免 JSON/CSS 输出体系外色值。
+$sgTagColor = static fn (string $name): string => 'var(--sg-accent-ink)';
 
 $sgSub = sg_page_sub($this, '总计 ' . $sgTotal . ' 篇研究记录');
 if ($sgTotal !== count($sgAllPosts)) {

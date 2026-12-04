@@ -33,7 +33,7 @@
 /* 卡片本体 = 整卡链接（源站 .site-card）：细边框 + 5px 内距 + 18px 圆角，
    底色用站内玻璃卡面（源站 light 是半透明底、dark 是 #343434e8，思路一致）。 */
 .sg-flink-item {
-  --sg-flink-radius: 1.125rem;   /* 源站 18px */
+  --sg-flink-radius: var(--sg-radius-outer);
   --sg-flink-zoom: 1.03;         /* 源站 .site-card:hover .img { scale: 1.02 }，这里略强一点 */
   position: relative;
   display: flex;

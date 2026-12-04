@@ -97,7 +97,7 @@ html.dark .sg-assistant-panel {
 }
 .sg-assistant-left {
   margin-left: auto;
-  font-size: .72rem;
+  font-size: .75rem;
   color: var(--sg-muted);
   white-space: nowrap;
 }
@@ -109,7 +109,7 @@ html.dark .sg-assistant-panel {
   border: 0;
   border-radius: .3rem;
   background: transparent;
-  font-size: .72rem;
+  font-size: .75rem;
   color: var(--sg-muted);
   transition: color var(--sg-dur-fast) var(--sg-ease), background var(--sg-dur-fast) var(--sg-ease);
 }
@@ -220,7 +220,7 @@ html.dark .sg-ai-text pre { background: rgba(255, 255, 255, .08); }
   flex: none;
   margin: 0;
   padding: 0 .85rem;
-  font-size: .72rem;
+  font-size: .75rem;
   color: var(--sg-muted);
 }
 .sg-assistant-status:not([hidden]) { padding-bottom: .5rem; }
@@ -288,7 +288,7 @@ html.dark .sg-assistant-send:is(:hover, :focus-visible) {
   flex: none;
   margin: 0;
   padding: 0 .85rem .6rem;
-  font-size: .68rem;
+  font-size: .75rem;
   color: var(--sg-muted);
   opacity: .8;
 }

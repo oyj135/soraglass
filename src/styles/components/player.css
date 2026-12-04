@@ -103,7 +103,7 @@ html.dark .sg-player-card::after {
 .sg-player-lyric {
   width: 100%;
   min-height: 1.05rem;
-  font-size: .7rem;
+  font-size: .75rem;
   font-weight: 600;
   letter-spacing: .02em;
   text-align: center;
@@ -121,7 +121,7 @@ html.dark .sg-player-lyric { color: var(--sg-accent-soft); }
   display: flex;
   align-items: center;
   gap: .35rem;
-  font-size: 11px;
+  font-size: .75rem;
   font-weight: 700;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
@@ -415,7 +415,7 @@ html.dark .sg-player-controls .sg-player-play:hover {
   border-radius: 999px;
   background: var(--sg-chip);
   color: var(--sg-text);
-  font-size: .7rem;
+  font-size: .75rem;
   font-weight: 700;
   letter-spacing: .02em;
   white-space: nowrap;
@@ -555,7 +555,7 @@ html.dark .sg-music-controls .sg-music-mute.is-active { color: var(--sg-accent-s
   text-shadow: 0 6px 22px color-mix(in srgb, var(--sg-accent) 45%, transparent);
 }
 
-html.dark .sg-lyric-line.is-active { color: #f1f5ff; }
+html.dark .sg-lyric-line.is-active { color: var(--sg-text); }
 
 .sg-music-empty {
   display: grid;

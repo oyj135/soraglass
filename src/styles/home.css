@@ -46,15 +46,9 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: rgba(0, 0, 0, var(--sg-front-veil, .42));
+  background: rgba(0, 0, 0, var(--sg-front-veil, .52));
   pointer-events: none;
 }
-@media (prefers-reduced-motion: reduce), (pointer: coarse), (max-width: 899px) {
-  .sg-front::before { background: rgba(0, 0, 0, .42); }
-}
-/* 夜间首屏不压遮罩（2026-11-21 用户要求）：壁纸保持原亮度，
-   配合夜间无全屏遮罩，首屏就是壁纸本色 + 白字。 */
-html.dark .sg-front::before { background: transparent; }
 /* 首屏文案层；日间深墨字 + 浅色提亮遮罩，夜间宣纸白 + 低饱和竹青霓虹。 */
 .sg-front-inner {
   position: relative;
@@ -187,10 +181,18 @@ html:not(.dark) .sg-front-title { text-wrap: balance; }
 .sg-home-latest { scroll-margin-top: 5rem; margin-top: -.5rem; }
 .sg-home-section-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
 .sg-home-section-title { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.25rem; font-weight: 700; }
-/* 日间「精选」文字压白色（2026-11-21 用户指定），前面 book-open 图标保留竹青彩色，
-   两者色相拉开；夜间标题本就随正文色（浅色），不重复声明。 */
-html:not(.dark) .sg-home-section-title { color: #fff; }
+/* 日间「精选」标题加局部深墨玻璃胶囊衬底，避免纯白文字直接压亮部壁纸；图标用亮雾青与纯白拉开色相 */
+html:not(.dark) .sg-home-section-title {
+  color: #fff;
+  padding: .24rem .85rem;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, var(--sg-front-veil, .52));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .20), 0 2px 10px rgba(0, 0, 0, .18);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
 .sg-home-section-title svg { width: 1.15rem; height: 1.15rem; color: var(--sg-accent-ink); }
+html:not(.dark) .sg-home-section-title svg { color: var(--sg-accent-soft); }
 
 /* 首页文章栅格（2026-11-18 视觉改造）：≥1280 三列（卡宽 ≈293px，同源站 multicard）、
    572–1279 两列、更窄单列；6 篇在三种列数下都整行收尾。行/列间距同源站 20px。
@@ -460,7 +462,6 @@ html:not(.dark) a.sg-home-cate:hover {
    #site-title 纯白、#site-subtitle 浅灰。**白字一律不带描边/阴影**（用户明确要求），
    可读性全部交给遮罩浓度。 */
 html:not(.dark) .sg-front { color: #fff; }
-html:not(.dark) .sg-front::before { background: rgba(0, 0, 0, .30); }
 html:not(.dark) .sg-front-title { color: #fff; text-shadow: none; }
 html:not(.dark) .sg-front-sub { color: #fff; text-shadow: none; }
 html:not(.dark) .sg-front-caret { background: #fff; }
@@ -469,7 +470,7 @@ html:not(.dark) .sg-front-read {
   background: rgba(2, 6, 23, .55);
   color: #fff;
 }
-html:not(.dark) .sg-front-read:is(:hover, :focus-visible) { background: #9d3b2f; color: #fff; } /* 2026-11-22：朱批实底（原 --sg-filter-active 玄墨） */
+html:not(.dark) .sg-front-read:is(:hover, :focus-visible) { background: var(--sg-warm-fill); color: #fff; }
 html:not(.dark) .sg-front-social-link {
   border-color: rgba(255, 255, 255, .38);
   background: rgba(255, 255, 255, .10);

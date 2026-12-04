@@ -36,7 +36,7 @@ $sgNavProse = ($sgRaw !== '' && !$sgFromBody) ? $sgRaw : '';
   <?php sg_page_head($sgHead); ?>
 
   <?php if ($sgNavProse !== '') : ?>
-  <div class="sg-prose sg-navbox-prose"><?php $this->content(); ?></div>
+  <div class="sg-glass sg-card-pad sg-page-prose sg-navbox-prose"><div class="sg-prose"><?php $this->content(); ?></div></div>
   <?php endif; ?>
 
   <?php if (!$sgNavGroups) : ?>
@@ -45,7 +45,7 @@ $sgNavProse = ($sgRaw !== '' && !$sgFromBody) ? $sgRaw : '';
     <h1>导航清单还没有配置</h1>
     <p>编辑本页，正文直接粘贴 JSON 即可：以 <code>[</code> 开头的分组数组，一项一个分组，组内 sites 一项一个站点（name / url 必填，desc / icon 可省略）。</p>
     <div class="sg-notfound-actions">
-      <a class="sg-btn" href="<?php echo sg_e(rtrim((string) $this->options->siteUrl, '/') . '/'); ?>"><?php echo sg_icon_color('arrow-left'); ?>回到首页</a>
+      <a class="sg-btn sg-btn--ghost" href="<?php echo sg_e(rtrim((string) $this->options->siteUrl, '/') . '/'); ?>"><?php echo sg_icon_color('arrow-left'); ?>回到首页</a>
     </div>
   </div>
   <?php else : ?>

@@ -167,7 +167,7 @@ html.dark .sg-navbox-ico { background: #f4f1ea; }
 }
 
 /* —— 页面介绍文字（正文非 JSON 时渲染，宽度与主栏一致） —— */
-.sg-navbox-prose { margin: 2.5rem auto 0; max-width: 62rem; }
+.sg-navbox-prose { margin: 0 auto 2rem; max-width: 62rem; }
 
 /* —— 窄屏：锚点栏降级为顶部吸顶胶囊条 —— */
 @media (max-width: 1279.98px) {
