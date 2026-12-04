@@ -8,12 +8,12 @@
  */
 import * as echarts from 'echarts/core';
 import { BarChart } from 'echarts/charts';
-import { GridComponent, TooltipComponent, MarkPointComponent } from 'echarts/components';
+import { GridComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { EChartsCoreOption } from 'echarts/core';
 import { onPageDispose } from './lifecycle';
 
-echarts.use([BarChart, GridComponent, TooltipComponent, MarkPointComponent, CanvasRenderer]);
+echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 /** 读当前主题 token（canvas 不能用 var()，取值后传给 ECharts） */
 const token = (name: string, fallback: string): string =>
@@ -43,8 +43,8 @@ export function initTimeModelChart(): void {
   const axisMax = Math.min(100, Math.max(5, Math.ceil(maxRatio * 1.15 / 5) * 5));
 
   const buildOption = (): EChartsCoreOption => {
-    const deep = token('--sg-warm', '#9d3b2f');
-    const light = token('--sg-warm-bright', '#c96a5b');
+    const deep = token('--sg-accent-deep', '#5f6563');
+    const light = token('--sg-accent-2', '#919795');
     const line = token('--sg-line', 'rgba(37,34,41,.14)');
     const muted = token('--sg-muted', '#5f6563');
     const ink = token('--sg-text', '#252229');
@@ -54,7 +54,7 @@ export function initTimeModelChart(): void {
       animation: !reduced,
       animationDuration: 900,
       animationEasing: 'cubicOut',
-      grid: { left: 8, right: 14, top: 38, bottom: 4, containLabel: true },
+      grid: { left: 8, right: 14, top: 14, bottom: 4, containLabel: true },
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
@@ -89,24 +89,16 @@ export function initTimeModelChart(): void {
         type: 'bar',
         data: models.map((m) => m.ratio),
         barMaxWidth: 44,
+        barBorderRadius: [8, 8, 0, 0],
+        showBackground: true,
+        backgroundStyle: { color: line, opacity: .32, borderRadius: [8, 8, 0, 0] },
         itemStyle: {
-          borderRadius: [7, 7, 0, 0],
-          // 上浅下深朱砂渐变（源站紫色渐变的 Soraglass 换色版）
+          borderRadius: [8, 8, 0, 0],
+          // 青瓷灰青渐变，与首页及总览横柱共享配色。
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
             { offset: 0, color: light },
             { offset: 1, color: deep },
           ]),
-        },
-        // 极值水滴标记（参考图最高/最低柱上的 pin）
-        markPoint: {
-          symbol: 'pin',
-          symbolSize: [34, 44],
-          label: { show: true, position: 'inside', color: '#fff', fontSize: 11, fontWeight: 700, formatter: '{c}%' },
-          itemStyle: { color: deep },
-          data: [
-            { type: 'max', name: '最高' },
-            { type: 'min', name: '最低' },
-          ],
         },
       }],
     } as EChartsCoreOption;

@@ -226,12 +226,14 @@ try {
     assert.deepEqual(data.pv.slice(-4), [120, 0, 240, 360]); assert.deepEqual(data.uv.slice(-4), [80, 0, 160, 240]); assert.deepEqual(data.stay.slice(-4), [60, null, 120, 200]);
     const kpis = await p.evaluate(`[...document.querySelectorAll('.sg-overview-kpi strong')].map(el => el.textContent.trim())`);
     assert.deepEqual(kpis, ['720', '480', '47', '2 分 30 秒']);
-    const first = await p.evaluate(`[...document.querySelector('[data-sg-overview-chart="traffic"] tbody tr').querySelectorAll('td')].map(el => el.textContent)`);
-    assert.deepEqual(first, ['—', '—', '—', '—']);
+    assert.equal(await p.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] .sg-overview-chart') !== null`), true);
+    const first = await p.evaluate(`(${payloadExpression}).traffic[0]`);
+    assert.deepEqual(first, { pv: null, uv: null, seconds: null, sessions: null });
     return { kpis, firstUncollectedDay: first };
   });
   await check('sample: successful charts collapse their readable native details', async () => {
     assert.equal(await p.evaluate(`document.querySelectorAll('.sg-overview-details[open]').length`), 0);
+    assert.equal(await p.evaluate(`document.querySelector('.sg-overview-daily-data')`), null, 'daily details card and table are removed');
     assert.equal(await p.evaluate(`document.querySelector('.sg-overview-notice--analytics')`), null, 'successful collection must not show the long analytics disclaimer');
     const visibleText = await p.evaluate(`document.querySelector('main').textContent`);
     for (const removed of ['访问来源仅记录归类结果', '不保存原始来源地址', '数据起始：', '不跨日去重', '页面浏览与文章数据分别来源于']) assert.ok(!visibleText.includes(removed), `removed notice text remains: ${removed}`);
@@ -319,22 +321,24 @@ try {
       const message = await p.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] .sg-overview-chart-empty').textContent`);
       assert.ok(message.includes(state === 'empty' ? '尚无' : state === 'disabled' ? '未启用' : '暂时无法'));
       assert.equal(await p.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] canvas') !== null`), false);
-      assert.equal(await p.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] details').open`), true, 'details stay open when no traffic chart was drawn');
+      assert.equal(await p.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] details')`), null, 'daily traffic details are no longer wrapped in a disclosure');
+      assert.equal(await p.evaluate(`document.querySelector('.sg-overview-daily-data')`), null, 'daily details card remains removed in unavailable states');
       await p.screenshot(`overview-state-${state}`); return { kpis, message };
     });
   }
   await check('no JS: original details and full titles remain readable; native form GET works', async () => {
     const n = await page({ noJs: true }); await n.viewport(390); await n.navigate('/overview/sample/?period=30');
-    assert.equal(await n.evaluate(`document.querySelectorAll('.sg-overview-details[open]').length`), 6);
+    assert.equal(await n.evaluate(`document.querySelectorAll('.sg-overview-details[open]').length`), 5);
+    assert.equal(await n.evaluate(`document.querySelector('.sg-overview-daily-data')`), null);
     assert.equal(await n.evaluate(`document.querySelectorAll('main canvas, main svg').length`), 0);
-    assert.equal(await n.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] tbody').rows.length`), 30);
+
     assert.ok(await n.evaluate(`document.querySelector('main').textContent.includes('UnbrokenTitle'.repeat(9))`));
     const bounds = await n.evaluate(overflowExpression); await n.screenshot('overview-390-no-js');
     assert.ok(bounds.html <= 391 && bounds.body <= 391 && !bounds.offenders.length, JSON.stringify(bounds));
     await n.evaluate(`document.querySelector('[data-sg-overview-period]').value = '7'; document.querySelector('[data-sg-overview-form] button[type="submit"]').click()`);
     await n.wait(`location.search === '?period=7' && document.readyState === 'complete' && ${payloadExpression}.days === 7`, 'no-JS native form GET');
-    assert.equal(await n.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] tbody').rows.length`), 7);
-    return { details: 6, nativeGetDays: 7, bounds };
+
+    return { details: 5, nativeGetDays: 7, bounds };
   });
   await check('runtime: no JavaScript warning/error or failed built resource', async () => {
     assert.deepEqual(consoleProblems, []); assert.deepEqual(resourceProblems, []); return { requests: requests.length };

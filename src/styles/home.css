@@ -430,20 +430,19 @@ html.dark :is(.sg-hinfo-kpi-item, .sg-hinfo-visit-item):is(:hover, :focus-visibl
 .sg-hinfo-chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin-bottom: .6rem; font-size: .78rem; font-weight: 600; color: var(--sg-text); }
 .sg-hinfo-chart-sub { font-family: var(--font-sans); font-size: .72rem; /* 2026-11-28 P1-3：中文说明，.66rem → .72rem */ font-weight: 400; color: var(--sg-faint); }
 .sg-hinfo-chart-sub b { color: var(--sg-warm); font-variant-numeric: tabular-nums; }
-/* 年度产出：源站 .wi-bars（高 50px、gap 6px、柱宽上限 22px、渐变到 30% 透明）
-   + 独立 .wi-years 年份行；数字 10px / 50% 不透明压在柱顶上方 2px。 */
-.sg-hinfo-bars { display: flex; align-items: flex-end; gap: .375rem; height: 3.125rem; }
+/* 年度产出：纸墨刻度。低彩度青瓷柱、统一基线与独立年份行。 */
+.sg-hinfo-bars { display: flex; align-items: flex-end; gap: .375rem; height: 4rem; padding-bottom: .15rem; border-bottom: 1px solid var(--sg-line); }
 .sg-hinfo-bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-.sg-hinfo-bar-n { font-family: var(--font-sans); font-size: .625rem; line-height: 1.2; margin-bottom: 2px; color: var(--sg-warm); font-variant-numeric: tabular-nums; }
+.sg-hinfo-bar-n { font-family: var(--font-sans); font-size: .75rem; line-height: 1.2; margin-bottom: .2rem; color: var(--sg-muted); font-variant-numeric: tabular-nums; }
 .sg-hinfo-bar-fill {
   display: block;
   width: 100%;
   max-width: 1.375rem;
-  border-radius: 4px 4px 2px 2px;
-  background: linear-gradient(to top, var(--sg-accent), color-mix(in srgb, var(--sg-accent) 30%, transparent));
+  border-radius: .45rem .45rem 0 0;
+  background: linear-gradient(to top, var(--sg-accent-deep), var(--sg-accent-2));
 }
 .sg-hinfo-years { display: flex; gap: .375rem; margin-top: .25rem; }
-.sg-hinfo-year { flex: 1 1 0; min-width: 0; text-align: center; font-family: var(--font-sans); font-size: .625rem; color: var(--sg-warm); opacity: .85; font-variant-numeric: tabular-nums; }
+.sg-hinfo-year { flex: 1 1 0; min-width: 0; text-align: center; font-family: var(--font-sans); font-size: .75rem; color: var(--sg-muted); font-variant-numeric: tabular-nums; }
 /* 访客位（对齐 Fomalhaut .wi-visit）：两位大数字 + 标签，busuanzi 回写前显示 — */
 .sg-hinfo-visit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .85rem; padding-top: .8rem; border-top: 1px solid var(--sg-line); }
 .sg-hinfo-visit-item { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .55rem .2rem; border-radius: var(--sg-radius-inner); background: var(--sg-chip); transition: background-color .25s ease-in-out, transform .25s ease-in-out; }

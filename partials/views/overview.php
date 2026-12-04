@@ -170,12 +170,8 @@ $sgSiteStats = [
   <section class="sg-overview-grid" id="traffic" aria-label="流量分析">
     <article class="sg-overview-card sg-overview-card--wide" data-sg-overview-chart="traffic">
       <header><div><p class="sg-overview-kicker">VISITORS · <?php echo $sgOverviewDays; ?> DAYS</p><h2>访问趋势</h2></div><span>PV / UV · 近 <?php echo $sgOverviewDays; ?> 天</span></header>
-      <figure class="sg-overview-figure"><?php if ($sgAnalyticsAvailable && $sgTrafficHasSamples) : ?><div class="sg-overview-chart sg-overview-chart--traffic" role="img" aria-label="每日 PV 与 UV 折线图，数据明细可展开查看"></div><?php else : ?><p class="sg-overview-chart-empty"><?php echo sg_e(!$sgAnalyticsEnabled ? '访客统计未启用' : (!$sgAnalyticsAvailable ? '暂时无法读取访客统计' : '部署后尚无可展示的访问历史')); ?></p><?php endif; ?></figure>
-      <details class="sg-overview-details" open><summary>查看每日访问明细</summary>
-        <?php if ($sgTraffic) : ?><div class="sg-overview-table-wrap" tabindex="0" role="region" aria-label="每日 PV、UV 和可见停留明细"><table><caption>访客统计明细（近 <?php echo $sgOverviewDays; ?> 天）</caption><thead><tr><th scope="col">日期</th><th scope="col">PV</th><th scope="col">UV</th><th scope="col">可见停留秒数</th><th scope="col">样本数</th></tr></thead><tbody>
-          <?php foreach ($sgTraffic as $sgIndex => $sgDay) : $sgDay = is_array($sgDay) ? $sgDay : []; ?><tr><th scope="row"><?php echo sg_e((string) ($sgLabels[$sgIndex] ?? ($sgAnalytics['dates'][$sgIndex] ?? ''))); ?></th><td><?php echo isset($sgDay['pv']) && $sgDay['pv'] !== null ? number_format((int) $sgDay['pv']) : '—'; ?></td><td><?php echo isset($sgDay['uv']) && $sgDay['uv'] !== null ? number_format((int) $sgDay['uv']) : '—'; ?></td><td><?php echo isset($sgDay['seconds']) && $sgDay['seconds'] !== null ? number_format((int) $sgDay['seconds']) : '—'; ?></td><td><?php echo isset($sgDay['sessions']) ? number_format((int) $sgDay['sessions']) : '—'; ?></td></tr><?php endforeach; ?>
-        </tbody></table></div><?php else : ?><p class="sg-overview-empty">当前周期尚无访问明细。</p><?php endif; ?>
-      </details>
+      <figure class="sg-overview-figure"><?php if ($sgAnalyticsAvailable && $sgTrafficHasSamples) : ?><div class="sg-overview-chart sg-overview-chart--traffic" role="img" aria-label="每日 PV 与 UV 折线图"></div><?php else : ?><p class="sg-overview-chart-empty"><?php echo sg_e(!$sgAnalyticsEnabled ? '访客统计未启用' : (!$sgAnalyticsAvailable ? '暂时无法读取访客统计' : '部署后尚无可展示的访问历史')); ?></p><?php endif; ?></figure>
+
     </article>
     <article class="sg-overview-card" data-sg-overview-chart="sources">
       <header><div><p class="sg-overview-kicker">DISCOVERY</p><h2>访问来源</h2></div></header>

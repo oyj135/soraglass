@@ -1736,7 +1736,7 @@ html.dark [data-sg-gallery] .sg-gallery-masonry .sg-photo {
   margin: 0 auto;
   padding: .75rem .5rem .25rem;
   box-sizing: border-box;
-  background: var(--sg-chip);
+  background: var(--sg-card);
   border: 1px solid var(--sg-line);
   border-radius: var(--sg-radius-inner);
 }

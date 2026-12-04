@@ -105,6 +105,10 @@ export function initOverviewCharts(): void {
   });
   const axisColor = (): string => token('--sg-muted', '#777');
   const gridLine = (): string => token('--sg-line', '#ddd');
+  const barFill = (): echarts.graphic.LinearGradient => new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+    { offset: 0, color: token('--sg-accent-deep', '#5f6563') },
+    { offset: 1, color: token('--sg-accent-2', '#919795') },
+  ]);
   const closeDetails = (host: HTMLElement): void => host.closest('.sg-overview-card')?.querySelectorAll<HTMLDetailsElement>('.sg-overview-details').forEach(details => { details.open = false; });
   const make = (host: HTMLElement, option: () => EChartsCoreOption): echarts.ECharts | null => {
     host.hidden = false;
@@ -198,9 +202,9 @@ export function initOverviewCharts(): void {
         const item = categories[tooltipItem(items).dataIndex ?? 0];
         return item ? `${item.name}\n${number(item.count)} 篇文章` : '';
       } },
-      xAxis: { type: 'value', minInterval: 1, axisLabel: { color: axisColor(), fontSize: 10 }, splitLine: { lineStyle: { color: gridLine(), type: 'dashed' } } },
-      yAxis: { type: 'category', inverse: true, data: categories.map(item => item.name), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: axisColor(), fontSize: 11, width: 100, overflow: 'truncate' } },
-      series: [{ type: 'bar', data: categories.map(item => item.count), barMaxWidth: 14, showBackground: true, backgroundStyle: { color: gridLine(), opacity: .35, borderRadius: 7 }, itemStyle: { color: colors()[0], borderRadius: [0, 7, 7, 0] }, label: { show: true, position: 'right', color: axisColor(), fontSize: 11 } }],
+      xAxis: { type: 'value', minInterval: 1, splitNumber: 4, axisLabel: { color: axisColor(), fontSize: 12 }, splitLine: { lineStyle: { color: gridLine(), type: 'dashed' } } },
+      yAxis: { type: 'category', inverse: true, data: categories.map(item => item.name), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: axisColor(), fontSize: 12, width: 100, overflow: 'truncate' } },
+      series: [{ type: 'bar', data: categories.map(item => item.count), barMaxWidth: 14, barBorderRadius: [0, 8, 8, 0], showBackground: true, backgroundStyle: { color: gridLine(), opacity: .32, borderRadius: 8 }, itemStyle: { color: barFill() }, label: { show: true, position: 'right', color: axisColor(), fontSize: 12 } }],
     }));
   }
 
@@ -218,9 +222,9 @@ export function initOverviewCharts(): void {
         const post = values[tooltipItem(items).dataIndex ?? 0];
         return post ? `${post.title}\n${topMode === 'period' ? '周期访问' : '累计阅读'}：${number(post.views)}` : '';
       } },
-      xAxis: { type: 'value', minInterval: 1, axisLabel: { color: axisColor(), fontSize: 10 }, splitLine: { lineStyle: { color: gridLine(), type: 'dashed' } } },
-      yAxis: { type: 'category', inverse: true, data: values.map(post => compactTitle(post.title, 15)), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: axisColor(), width: 160, overflow: 'truncate', fontSize: 11 } },
-      series: [{ type: 'bar', data: values.map(post => post.views), barMaxWidth: 15, itemStyle: { color: colors()[0], borderRadius: [0, 7, 7, 0] }, label: { show: true, position: 'right', color: axisColor(), fontSize: 11 }, emphasis: { itemStyle: { color: colors()[1] } } }],
+      xAxis: { type: 'value', minInterval: 1, splitNumber: 4, axisLabel: { color: axisColor(), fontSize: 12 }, splitLine: { lineStyle: { color: gridLine(), type: 'dashed' } } },
+      yAxis: { type: 'category', inverse: true, data: values.map(post => compactTitle(post.title, 15)), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: axisColor(), width: 160, overflow: 'truncate', fontSize: 12 } },
+      series: [{ type: 'bar', data: values.map(post => post.views), barMaxWidth: 15, barBorderRadius: [0, 8, 8, 0], showBackground: true, backgroundStyle: { color: gridLine(), opacity: .32, borderRadius: 8 }, itemStyle: { color: barFill() }, label: { show: true, position: 'right', color: axisColor(), fontSize: 12 }, emphasis: { itemStyle: { color: token('--sg-accent-ink', '#5f6563') } } }],
     };
   };
   const renderTop = (): void => {

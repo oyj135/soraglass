@@ -15,6 +15,7 @@
     "test:ai-daily": "node scripts/test-ai-daily.mjs",
     "test:analytics": "node scripts/test-analytics.mjs",
     "test:analytics-client": "node scripts/test-analytics-client.mjs",
+    "test:bar-chart-style": "node scripts/test-bar-chart-style.mjs",
     "test:overview": "node scripts/test-overview-browser.mjs",
     "release": "node scripts/gen-season.mjs && node scripts/release.mjs",
     "verify:browser": "node scripts/verify-browser.mjs"
