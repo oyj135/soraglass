@@ -41,7 +41,7 @@ $this->archiveTitle(array(
     'author'   => _t('%s 的文章'),
     'date'     => _t('%s 的文章')
 ), '', '');
-$sgHead['title'] = html_entity_decode((string) ob_get_clean(), ENT_QUOTES, 'UTF-8');
+$sgHead['title'] = trim(html_entity_decode((string) ob_get_clean(), ENT_QUOTES, 'UTF-8')) ?: '文章归档';
 ?>
 <main id="sg-main" tabindex="-1" class="sg-main sg-main--pad" data-sg-page="archive">
   <?php sg_page_head($sgHead); ?>
@@ -67,7 +67,7 @@ $sgHead['title'] = html_entity_decode((string) ob_get_clean(), ENT_QUOTES, 'UTF-
   <?php else : ?>
   <div class="sg-glass sg-notfound">
     <span class="sg-notfound-code">0</span>
-    <h1>没有匹配的内容</h1>
+    <h2>没有匹配的内容</h2>
     <p>从标签里挑一个方向再试试。</p>
     <div class="sg-notfound-actions">
       <a class="sg-btn sg-btn--ghost" href="<?php echo sg_e($sgHome); ?>"><?php echo sg_icon_color('arrow-left'); ?>回到首页</a>

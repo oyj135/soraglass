@@ -40,7 +40,7 @@ $sgHead = [
   <?php else : ?>
   <div class="sg-glass sg-notfound">
     <span class="sg-notfound-code">0</span>
-    <h1>没有匹配的内容</h1>
+    <h2>没有匹配的内容</h2>
     <p>换个关键词试试，或者从归档里逛逛。</p>
     <div class="sg-notfound-actions">
       <a class="sg-btn sg-btn--ghost" href="<?php echo sg_e($sgHome); ?>"><?php echo sg_icon_color('arrow-left'); ?>回到首页</a>

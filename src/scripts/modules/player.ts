@@ -9,7 +9,7 @@
  *   控制    [data-sg-play] [data-sg-prev] [data-sg-next] [data-sg-mode] [data-sg-volume] [data-sg-mute]
  *   歌单    [data-sg-track="<index>"]
  *
- * 站内导航保留音频节点，重新绑定页面控件；完整刷新仍用 localStorage 续播。
+ * 站内导航保留音频节点，重新绑定页面控件；完整刷新恢复选择/进度，点击播放后续播。
  */
 import { config,readStore,writeStore } from './runtime';
 import { toast } from './feedback';
@@ -277,9 +277,10 @@ export function initPlayer(): void {
   let index = Number.isInteger(saved.index) && saved.index >= 0 && saved.index < tracks.length ? saved.index : 0;
   let mode: Mode = saved.mode === 'single' || saved.mode === 'random' ? saved.mode : 'loop';
   const volume = typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : 0.8;
+  let pendingTime = Number.isFinite(saved.time) && saved.time > 0 ? saved.time : 0;
 
   audio.volume = volume;
-  audio.preload = 'metadata';
+  audio.preload = 'none';
   const visuals = createPlayerVisuals(audio);
   onPageDispose(visuals.unmount);
 
@@ -299,7 +300,7 @@ export function initPlayer(): void {
   const persist = (): void => {
     writeStore(STATE_KEY, {
       index,
-      time: audio.currentTime,
+      time: pendingTime || audio.currentTime,
       playing: !audio.paused,
       volume: audio.volume,
       mode,
@@ -486,7 +487,8 @@ export function initPlayer(): void {
     const track = tracks[index];
     if (!track?.url) return;
 
-    if (!preserveAudio) { audio.src = track.url; audio.load(); visuals.track(); }
+    // 只有明确选歌/切歌或已开始的播放队列会走此分支；首屏和 PJAX 只画元数据。
+    if (!preserveAudio) { pendingTime = 0; audio.src = track.url; audio.load(); visuals.track(); }
 
     const cover = track.cover || '';
     roots.forEach((root) => {
@@ -528,8 +530,9 @@ export function initPlayer(): void {
       const playButton = q(root, '[data-sg-play]');
       playButton?.setAttribute('aria-pressed', on ? 'true' : 'false');
       playButton?.setAttribute('aria-label', on ? '暂停' : '播放');
+      root.classList.toggle('is-error', Boolean(audio.error));
       const status = q(root, '[data-sg-playback-status]');
-      if (status) status.textContent = on ? '正在播放' : '已暂停';
+      if (status) status.textContent = audio.error ? '音频暂不可用' : (on ? '正在播放' : '已暂停');
     });
     visuals.sync();
     if (on) syncLyricLine();
@@ -542,58 +545,56 @@ export function initPlayer(): void {
        3. AbortError       → 切歌时上一次 play() 被主动取消，属于正常现象，不能报错。 */
   let errorStreak = 0;
   let armed = false;
+  let playSeq = 0;
 
   const armResume = (): void => {
-    if (armed) return;
     armed = true;
     roots.forEach((root) => {
       root.classList.add('is-blocked');
-      /* 浏览器拦下自动播放时，音频确实是暂停的 —— 但直接显示「已暂停」会被读成
-         「音乐断了」。这里把状态改成一句可执行的提示，并给播放键加呼吸提示（CSS）。 */
+      // 策略拦截后仍需明确点击播放，不能把普通页面操作当作播放许可。
       const status = q(root, '[data-sg-playback-status]');
-      if (status) status.textContent = '点一下继续播放';
+      if (status) status.textContent = '点击播放按钮继续';
     });
-    const resume = (): void => {
-      document.removeEventListener('pointerdown', resume, true);
-      armed = false;
-      roots.forEach((root) => { root.classList.remove('is-blocked'); });
-      play();
-    };
-    // capture 阶段挂载：卡片整块可点跳转，冒泡阶段可能到不了 document
-    document.addEventListener('pointerdown', resume, true);
   };
 
   const play = (quiet = false): void => {
+    const url = tracks[index]?.url;
+    if (!url) return;
+    if (!quiet) errorStreak = 0;
+    if (!audio.getAttribute('src') || audio.error) {
+      audio.src = url;
+      audio.load();
+      visuals.track();
+    }
     visuals.resume();
+    const seq = ++playSeq;
     const attempt = audio.play();
     if (!attempt || typeof attempt.then !== 'function') return;
     void attempt.catch((error: unknown) => {
+      if (seq !== playSeq) return; // 旧播放请求不能跳过用户刚选的新歌。
       const name = error instanceof Error ? error.name : '';
       if (name === 'AbortError') return;
       if (name === 'NotAllowedError') {
         armResume();
-        if (!quiet) toast('浏览器要求先点一下页面才能出声，点任意位置继续');
+        if (!quiet) toast('浏览器暂未允许播放，请点击播放按钮重试');
         return;
       }
       errorStreak += 1;
-      if (errorStreak <= tracks.length) {
+      if (errorStreak < tracks.length) {
         if (!quiet) toast('这首的音频打不开，已跳到下一首');
         apply(index + 1);
         play(true);
         return;
       }
       errorStreak = 0;
+      audio.pause();
       toast('歌单里的音频暂时无法播放，请检查 Meting 接口返回的音源');
     });
   };
 
   const toggle = (): void => {
-    if (!audio.getAttribute('src')) {
-      toast('这首歌还没有音频地址，请检查歌单配置');
-      return;
-    }
     if (audio.paused) play();
-    else audio.pause();
+    else { playSeq++; audio.pause(); }
   };
 
   const step = (dir: number): void => {
@@ -644,31 +645,27 @@ export function initPlayer(): void {
     });
   };
 
-  apply(index);
+  apply(index, true); // 首屏只展示歌单元数据，不绑定音频流。
   markTrack();
   setPlaying(false);
   paintMode();
 
-  // 进度恢复：metadata 未就绪时 duration 是 NaN，必须等 loadedmetadata
-  if (saved.time > 0) {
-    audio.addEventListener('loadedmetadata', () => {
-      audio.currentTime = Math.min(saved.time, Number.isFinite(audio.duration) ? audio.duration : saved.time);
-      syncTime();
-      persist();
-    }, { once: true });
-  }
+  // 首次显式播放才加载 metadata；此前保存音量/模式不能冲掉待恢复进度。
+  audio.addEventListener('loadedmetadata', () => {
+    if (!pendingTime) return;
+    audio.currentTime = Math.min(pendingTime, Number.isFinite(audio.duration) ? audio.duration : pendingTime);
+    pendingTime = 0;
+    syncTime();
+    persist();
+  });
 
-  // 上一页在播的，回来自动续播；被浏览器拦下就等第一次点击（安静处理，不弹 toast）
-  if (saved.playing) {
-    play(true);
-  }
-
-  audio.addEventListener('play', () => { errorStreak = 0; armed = false; roots.forEach(root => root.classList.remove('is-blocked','is-error')); setPlaying(true); persist(); });
+  audio.addEventListener('play', () => { armed = false; roots.forEach(root => root.classList.remove('is-blocked','is-error')); setPlaying(true); persist(); });
   audio.addEventListener('pause', () => { setPlaying(false); persist(); });
   audio.addEventListener('timeupdate', () => { syncTime(); syncLyricLine(); });
   audio.addEventListener('loadedmetadata', syncTime);
   audio.addEventListener('durationchange', syncTime);
   audio.addEventListener('playing', () => {
+    errorStreak = 0; // play 只代表请求开始，真正出声后才能清除连续失败计数。
     roots.forEach(root => { const status = q(root,'[data-sg-playback-status]'); if (status) status.textContent = '正在播放'; });
     visuals.sync();
   });
@@ -832,6 +829,7 @@ export function initPlayer(): void {
     syncTime();
     syncLyricLine();         // 歌词停在当前这一句，而不是 apply 铺下的第一句
     setPlaying(!audio.paused);
+    if (armed) armResume();
     visuals.mount(); onPageDispose(visuals.unmount);
   };
 

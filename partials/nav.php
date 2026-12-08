@@ -48,7 +48,7 @@ $sgHiddenSlugs = array_merge(['tree'], $sgMergedSlugs);
 $sgNotesEntry = null;
 $sgNotesIsReal = false;
 foreach ($sgPages as $sgPage) {
-    $sgPageTpl = preg_replace('/\.php$/i', '', (string) $sgPage['template']);
+    $sgPageTpl = preg_replace('/^(?:page-)|\.php$/i', '', basename((string) $sgPage['template']));
     if ($sgPage['slug'] === 'notes' || $sgPageTpl === 'notes') {
         $sgNotesEntry = $sgPage;
         $sgNotesIsReal = true;
@@ -72,7 +72,9 @@ $sgNavItems = [];
 foreach ($sgPages as $sgPage) {
     /* 旧碎语地址（chatter/moments）与 tree 永不出现在导航；
        真碎语页与其它页面一样，按自己的层级位置自然进入导航（不在这里特殊插入）。 */
-    if (in_array($sgPage['slug'], $sgHiddenSlugs, true)) {
+    $sgPageTpl = preg_replace('/^(?:page-)|\.php$/i', '', basename((string) $sgPage['template']));
+    if (in_array($sgPage['slug'], $sgHiddenSlugs, true)
+        || ($sgNotesIsReal && ($sgPage['slug'] === 'notes' || $sgPageTpl === 'notes') && $sgPage['cid'] !== $sgNotesEntry['cid'])) {
         continue;
     }
     $sgNavItems[] = $sgPage;
@@ -92,86 +94,79 @@ $sgNavHints = [
     'timeline' => '按主题整理的知识条目',
 ];
 
-/* 导航图标（2026-11-21 定档）：改用源站 iconfont CDN 多色 symbol（header.php 的 4 个 async JS 注入），
-   每枚内嵌独立品牌色、真彩色质感，与全站语义图标同源；原先是 sg_icon + 内联色（假彩色）。 */
-$sgNavIconMap = [
-    /* 书签盒（原网址导航）：模板名 / slug / 改名前后的标题都覆盖，保证后台改名后图标不丢 */
-    'page-nav'  => 'icon-lianjie',
-    'nav'       => 'icon-lianjie',
-    '书签盒'    => 'icon-lianjie',
-    '网址导航'  => 'icon-lianjie',
-    'archives'  => 'icon-guidang1',
-    'timeline'  => 'icon--article',
-    'time'      => 'icon-lishi',
-    'overview'  => 'icon-shujutongji1',
-    'page-overview' => 'icon-shujutongji1',
-    '看板'      => 'icon-shujutongji1',
-    '数据看板'  => 'icon-shujutongji1',
-    '数据总览'  => 'icon-shujutongji1',
-    '空璃小站数据总览' => 'icon-shujutongji1',
-    /* 标题兑底：Page List 行的 template/slug 在部分环境下取不到（用户页面 slug 可能改过），
-       页面标题是最稳定的最后一道匹配。 */
-    '时光机'    => 'icon-lishi',
-    /* 岁候（第八十二轮）：icon-suihou 是本主题自绘的节气罗盘（nav.php 顶部内联 symbol）——
-       iconfont 集里没有合适的节气图标，自绘保证常驻、PJAX 安全；
-       slug 级匹配意味着后台改名后图标仍在 */
-    'page-season' => 'icon-suihou',
-    'season'      => 'icon-suihou',
-    '岁候'        => 'icon-suihou',
-    'notes'     => 'icon-liuyan',
-    'chatter'   => 'icon-liuyan',
-    'moments'   => 'icon-liuyan',
-    'music'     => 'icon-yinle',
-    'photowall' => 'icon-tupian',
-    'gallery'   => 'icon-tupian',
-    'friends'   => 'icon-pengyouquan',
-    'about'     => 'icon-shejiaoxinxi',
-    'projects'  => 'icon-codeoptimization',
+/* 只匹配标准模板/slug，不用站长自定义标题猜测栏目归属。 */
+$sgNavKey = static function (array $page): string {
+    $template = preg_replace('/\.php$/i', '', basename((string) ($page['template'] ?? '')));
+    $template = preg_replace('/^page-/', '', $template);
+    return $template !== '' ? $template : (string) ($page['slug'] ?? '');
+};
+$sgNavGroups = [
+    'archives' => '文章', 'timeline' => '文章', 'time' => '文章', 'notes' => '文章',
+    'chatter' => '文章', 'moments' => '文章', 'categories' => '文章', 'label' => '文章',
+    'photowall' => '画廊', 'gallery' => '画廊',
+    'nav' => '百宝箱', 'projects' => '百宝箱', 'music' => '百宝箱', 'overview' => '百宝箱', 'ai-daily' => '百宝箱',
+    'about' => '关于', 'friends' => '关于',
 ];
-$sgNavIcon = static function (array $sgPage) use ($sgNavIconMap): string {
-    /* 图标按 模板名（contents.template 去掉 .php）→ slug → 页面标题 三级匹配 ——
-       模板/slug 在部分环境下取不到，标题是用户在导航上直接可见的稳定标识。 */
-    $sgTpl = preg_replace('/\.php$/i', '', (string) ($sgPage['template'] ?? ''));
-    $sgSymbol = $sgNavIconMap[$sgTpl]
-        ?? $sgNavIconMap[$sgPage['slug']]
-        ?? $sgNavIconMap[trim((string) $sgPage['title'])]
-        ?? null;
-    if ($sgSymbol === null) {
-        return '';
-    }
-    return '<span class="sg-nav-ico"><svg aria-hidden="true"><use href="#' . $sgSymbol . '"></use></svg></span>';
+$sgNavGroupFor = static function (array $page) use ($sgNavKey, $sgNavGroups): string {
+    return $sgNavGroups[$sgNavKey($page)] ?? $sgNavGroups[$page['slug'] ?? ''] ?? '';
+};
+$sgNavIconMap = [
+    'archives' => 'archive', 'timeline' => 'book-open', 'time' => 'clock',
+    'notes' => 'message', 'chatter' => 'message', 'moments' => 'message',
+    'categories' => 'folder', 'label' => 'tag', 'season' => 'calendar',
+    'nav' => 'link', 'projects' => 'code', 'music' => 'music', 'overview' => 'activity',
+    'ai-daily' => 'book-open', 'photowall' => 'image', 'gallery' => 'image',
+    'about' => 'user', 'friends' => 'users',
+];
+$sgNavIcon = static function (array $page) use ($sgNavKey, $sgNavIconMap): string {
+    $icon = $sgNavIconMap[$sgNavKey($page)] ?? $sgNavIconMap[$page['slug'] ?? ''] ?? 'link';
+    return '<span class="sg-nav-ico">' . sg_icon($icon) . '</span>';
 };
 
-/* ---------- 分组导航（2026-11-22） ---------- */
-
-/* cid 索引：原生父子聚合用 */
+/* 先保全原生自定义组（包括有效父页自己的 URL），标准入口再归入四组。
+   用已去重的可见页面建树，隐藏父页不会把可见子页一并吞掉。 */
 $sgByCid = [];
-foreach ($sgPages as $sgPage) {
-    if ($sgPage['cid'] > 0) {
-        $sgByCid[$sgPage['cid']] = $sgPage;
-    }
+foreach ($sgNavItems as $sgPage) {
+    if ((int) ($sgPage['cid'] ?? 0) > 0) $sgByCid[(int) $sgPage['cid']] = $sgPage;
 }
 $sgChildrenOf = [];
-foreach ($sgPages as $sgPage) {
-    if ($sgPage['parent'] > 0 && isset($sgByCid[$sgPage['parent']])) {
-        $sgChildrenOf[$sgPage['parent']][] = $sgPage;
+foreach ($sgNavItems as $sgPage) {
+    $parent = (int) ($sgPage['parent'] ?? 0);
+    if ($parent > 0 && isset($sgByCid[$parent])) $sgChildrenOf[$parent][] = $sgPage;
+}
+$sgNavSeq = [];
+$sgGrouped = [];
+$sgStandardPositions = [];
+$sgCollectGroup = static function (array $page) use (&$sgCollectGroup, &$sgGrouped, $sgChildrenOf): array {
+    $cid = (int) ($page['cid'] ?? 0);
+    if ($cid > 0 && isset($sgGrouped[$cid])) return [];
+    if ($cid > 0) $sgGrouped[$cid] = true;
+    $items = [$page];
+    foreach ($sgChildrenOf[$cid] ?? [] as $child) {
+        $items = array_merge($items, $sgCollectGroup($child));
+    }
+    return $items;
+};
+/* 自定义父组优先归集，子页顺序不影响是否重复输出。 */
+foreach ($sgNavItems as $sgItem) {
+    $cid = (int) ($sgItem['cid'] ?? 0);
+    if (isset($sgChildrenOf[$cid]) && $sgNavGroupFor($sgItem) === '' && $sgNavKey($sgItem) !== 'season'
+        && !isset($sgGrouped[$cid]) && !isset($sgByCid[(int) ($sgItem['parent'] ?? 0)])) {
+        $sgNavSeq[] = ['type' => 'group', 'name' => $sgItem['title'], 'items' => $sgCollectGroup($sgItem)];
     }
 }
-
-/* 组装顶栏渲染序列：条目 = ['type' => link|group, ...]，按原生父子页聚合（组出现在父页的排序位置）。 */
-$sgNavSeq = [];
 foreach ($sgNavItems as $sgItem) {
-    /* 唯一的合成条目「碎语」没有 cid/parent 键，全部用 ?? 归零防 PHP 8 未定义键告警 */
-    if ((int) ($sgItem['cid'] ?? 0) > 0 && isset($sgChildrenOf[(int) $sgItem['cid']])) {
-        /* 父页 → 组按钮；子页收进面板（父页自身不再重复列出，组按钮已是它的入口）。
-           组图标回落第一个子页的彩色图标。 */
-        $sgNavSeq[] = ['type' => 'group', 'name' => $sgItem['title'], 'items' => $sgChildrenOf[(int) $sgItem['cid']]];
+    if (isset($sgGrouped[(int) ($sgItem['cid'] ?? 0)])) continue;
+    $group = $sgNavGroupFor($sgItem);
+    if ($group === '') {
+        $sgNavSeq[] = ['type' => 'link', 'item' => $sgItem];
         continue;
     }
-    if ((int) ($sgItem['parent'] ?? 0) > 0 && isset($sgByCid[(int) $sgItem['parent']])) {
-        continue; // 子页已归组，顶层不再输出
+    if (!isset($sgStandardPositions[$group])) {
+        $sgStandardPositions[$group] = count($sgNavSeq);
+        $sgNavSeq[] = ['type' => 'group', 'name' => $group, 'items' => []];
     }
-    $sgNavSeq[] = ['type' => 'link', 'item' => $sgItem];
+    $sgNavSeq[$sgStandardPositions[$group]]['items'][] = $sgItem;
 }
 
 /* 顶栏超限兜底：首页 + 序列 > 8 个位置时，从尾部摘直链进「更多」组（组按钮不动） */
@@ -238,23 +233,22 @@ $sgGroupHasActive = static function (array $sgSeqEntry) use ($sgActiveKey): bool
 </svg>
 <header class="sg-nav" data-sg-nav>
   <div class="sg-nav-inner">
-    <a class="sg-brand" href="<?php echo sg_e($sgHome); ?>"><?php echo sg_e($sgBrandTitle); ?><span class="sg-brand-accent"><?php echo sg_e($sgBrandSuffix); ?></span><?php echo sg_e($sgBrandAfter); ?></a>
-    <?php /* 滚动后顶栏中央显示当前页名（2026-11-19 A1，对齐源站 #name-container）：
-       文字由 JS 填充（当前页标题），点击回到顶部；悬停露出「回到顶部」提示。 */ ?>
+    <a class="sg-brand" href="<?php echo sg_e($sgHome); ?>" aria-label="<?php echo sg_e($sgBrandTitle . $sgBrandSuffix . $sgBrandAfter); ?>"><span class="sg-brand-full"><?php echo sg_e($sgBrandTitle); ?><span class="sg-brand-accent"><?php echo sg_e($sgBrandSuffix); ?></span></span><span class="sg-brand-short"><?php echo sg_e($sgBrandAfter !== '' ? $sgBrandAfter : $sgBrandTitle); ?></span></a>
+    <?php /* 兼容挂点保留且持续隐藏，主导航不再被滚动页名替换。 */ ?>
     <a class="sg-nav-page" data-sg-nav-page href="#" data-tip="回到顶部" hidden></a>
     <nav class="sg-nav-links" aria-label="主导航">
-      <a class="sg-nav-link<?php echo $sgActive === 'index' ? ' is-active' : ''; ?>"<?php echo $sgActive === 'index' ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgHome); ?>"><span class="sg-nav-ico"><svg aria-hidden="true"><use href="#icon-home"></use></svg></span>首页<?php if ($sgActive === 'index') : ?><span class="sg-nav-dot"></span><?php endif; ?></a>
+      <a class="sg-nav-link<?php echo $sgActive === 'index' ? ' is-active' : ''; ?>"<?php echo $sgActive === 'index' ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgHome); ?>"><span class="sg-nav-ico"><?php echo sg_icon('home'); ?></span>首页<?php if ($sgActive === 'index') : ?><span class="sg-nav-dot"></span><?php endif; ?></a>
       <?php foreach ($sgNavSeq as $sgSeqEntry) : ?>
       <?php if ($sgSeqEntry['type'] === 'link') : $sgPage = $sgSeqEntry['item']; ?>
       <a class="sg-nav-link<?php echo $sgActiveKey === $sgPage['slug'] ? ' is-active' : ''; ?>"<?php echo $sgActiveKey === $sgPage['slug'] ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgPage['url']); ?>"<?php echo isset($sgNavHints[$sgPage['slug']]) ? ' title="' . sg_e($sgNavHints[$sgPage['slug']]) . '"' : ''; ?>><?php echo $sgNavIcon($sgPage); ?><?php echo sg_e($sgPage['title']); ?><?php if ($sgActiveKey === $sgPage['slug']) : ?><span class="sg-nav-dot"></span><?php endif; ?></a>
       <?php else : ?>
       <div class="sg-nav-group<?php echo $sgGroupHasActive($sgSeqEntry) ? ' is-active-group' : ''; ?>" data-sg-nav-group>
-        <button class="sg-nav-link sg-nav-group-btn" type="button" aria-expanded="false" aria-haspopup="true">
-          <?php echo $sgGroupIcon($sgSeqEntry); ?><?php echo sg_e($sgSeqEntry['name']); ?><?php echo sg_icon_color('chevron-down'); ?>
+        <button class="sg-nav-link sg-nav-group-btn" type="button" aria-expanded="false">
+          <?php echo $sgGroupIcon($sgSeqEntry); ?><?php echo sg_e($sgSeqEntry['name']); ?><?php echo sg_icon('chevron-down'); ?>
         </button>
-        <div class="sg-nav-group-menu" role="menu">
+        <div class="sg-nav-group-menu">
           <?php foreach ($sgSeqEntry['items'] as $sgPage) : ?>
-          <a class="sg-nav-group-item<?php echo $sgActiveKey === $sgPage['slug'] ? ' is-active' : ''; ?>"<?php echo $sgActiveKey === $sgPage['slug'] ? ' aria-current="page"' : ''; ?> role="menuitem" href="<?php echo sg_e($sgPage['url']); ?>"<?php echo isset($sgNavHints[$sgPage['slug']]) ? ' title="' . sg_e($sgNavHints[$sgPage['slug']]) . '"' : ''; ?>><?php echo $sgNavIcon($sgPage); ?><?php echo sg_e($sgPage['title']); ?></a>
+          <a class="sg-nav-group-item<?php echo $sgActiveKey === $sgPage['slug'] ? ' is-active' : ''; ?>"<?php echo $sgActiveKey === $sgPage['slug'] ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgPage['url']); ?>"<?php echo isset($sgNavHints[$sgPage['slug']]) ? ' title="' . sg_e($sgNavHints[$sgPage['slug']]) . '"' : ''; ?>><?php echo $sgNavIcon($sgPage); ?><?php echo sg_e($sgPage['title']); ?></a>
           <?php endforeach; ?>
         </div>
       </div>
@@ -262,37 +256,36 @@ $sgGroupHasActive = static function (array $sgSeqEntry) use ($sgActiveKey): bool
       <?php endforeach; ?>
       <?php if ($sgNavMoreItems) : ?>
       <div class="sg-nav-group<?php echo $sgMoreActive ? ' is-active-group' : ''; ?>" data-sg-nav-group>
-        <button class="sg-nav-link sg-nav-group-btn" type="button" aria-expanded="false" aria-haspopup="true">
-          更多<?php echo sg_icon_color('chevron-down'); ?>
+        <button class="sg-nav-link sg-nav-group-btn" type="button" aria-expanded="false">
+          更多<?php echo sg_icon('chevron-down'); ?>
         </button>
-        <div class="sg-nav-group-menu" role="menu">
+        <div class="sg-nav-group-menu">
           <?php foreach ($sgNavMoreItems as $sgPage) : ?>
-          <a class="sg-nav-group-item<?php echo $sgActiveKey === $sgPage['slug'] ? ' is-active' : ''; ?>"<?php echo $sgActiveKey === $sgPage['slug'] ? ' aria-current="page"' : ''; ?> role="menuitem" href="<?php echo sg_e($sgPage['url']); ?>"<?php echo isset($sgNavHints[$sgPage['slug']]) ? ' title="' . sg_e($sgNavHints[$sgPage['slug']]) . '"' : ''; ?>><?php echo $sgNavIcon($sgPage); ?><?php echo sg_e($sgPage['title']); ?></a>
+          <a class="sg-nav-group-item<?php echo $sgActiveKey === $sgPage['slug'] ? ' is-active' : ''; ?>"<?php echo $sgActiveKey === $sgPage['slug'] ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgPage['url']); ?>"<?php echo isset($sgNavHints[$sgPage['slug']]) ? ' title="' . sg_e($sgNavHints[$sgPage['slug']]) . '"' : ''; ?>><?php echo $sgNavIcon($sgPage); ?><?php echo sg_e($sgPage['title']); ?></a>
           <?php endforeach; ?>
         </div>
       </div>
       <?php endif; ?>
     </nav>
-    <?php /* 搜索入口（2026-11-29）：打开常驻 dialog（partials/search.php），Ctrl/⌘+K 同款；
-       移动端整个 .sg-nav 隐藏，入口在抽屉里 */ ?>
-    <button class="sg-nav-search" type="button" data-sg-search-open aria-label="搜索" aria-haspopup="dialog" aria-controls="sg-search">
-      <?php echo sg_icon('search'); ?><kbd aria-hidden="true">Ctrl K</kbd>
-    </button>
+    <div class="sg-nav-actions">
+      <button class="sg-nav-search" type="button" data-sg-search-open aria-label="搜索" aria-haspopup="dialog" aria-controls="sg-search">
+        <?php echo sg_icon('search'); ?><kbd aria-hidden="true">Ctrl K</kbd>
+      </button>
+      <button class="sg-disc" type="button" data-sg-sheet-open aria-label="打开导航" aria-expanded="false" aria-haspopup="dialog" aria-controls="sg-sheet">
+        <span class="sg-disc-label" aria-hidden="true">菜单</span>
+        <span class="sg-disc-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+    </div>
   </div>
 </header>
 
-<button class="sg-disc" type="button" data-sg-sheet-open aria-label="打开导航" aria-expanded="false" aria-controls="sg-sheet">
-  <span class="sg-disc-label" aria-hidden="true">菜单</span>
-  <span class="sg-disc-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-</button>
-
-<dialog class="sg-sheet" id="sg-sheet" data-sg-sheet aria-labelledby="sg-sheet-title">
+<dialog class="sg-sheet" id="sg-sheet" data-sg-sheet aria-labelledby="sg-sheet-title" inert>
   <div class="sg-sheet-panel">
     <div class="sg-sheet-head">
       <h2 id="sg-sheet-title">站点导航</h2>
       <button class="sg-sheet-close" type="button" data-sg-sheet-close aria-label="关闭导航" autofocus>关闭</button>
     </div>
-    <a class="sg-sheet-link<?php echo $sgActive === 'index' ? ' is-active' : ''; ?>"<?php echo $sgActive === 'index' ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgHome); ?>"><span class="sg-nav-ico"><svg aria-hidden="true"><use href="#icon-home"></use></svg></span>首页</a>
+    <a class="sg-sheet-link<?php echo $sgActive === 'index' ? ' is-active' : ''; ?>"<?php echo $sgActive === 'index' ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgHome); ?>"><span class="sg-nav-ico"><?php echo sg_icon('home'); ?></span>首页</a>
     <?php foreach ($sgNavSeq as $sgSeqEntry) : ?>
     <?php if ($sgSeqEntry['type'] === 'link') : $sgPage = $sgSeqEntry['item']; ?>
     <a class="sg-sheet-link<?php echo $sgActiveKey === $sgPage['slug'] ? ' is-active' : ''; ?>"<?php echo $sgActiveKey === $sgPage['slug'] ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgPage['url']); ?>"<?php echo isset($sgNavHints[$sgPage['slug']]) ? ' title="' . sg_e($sgNavHints[$sgPage['slug']]) . '"' : ''; ?>><?php echo $sgNavIcon($sgPage); ?><?php echo sg_e($sgPage['title']); ?></a>
@@ -310,8 +303,8 @@ $sgGroupHasActive = static function (array $sgSeqEntry) use ($sgActiveKey): bool
     <?php endforeach; ?>
     <?php endif; ?>
     <hr class="sg-divider">
-    <button class="sg-sheet-link" type="button" data-sg-search-open aria-haspopup="dialog" aria-controls="sg-search"><?php echo sg_icon_color('search'); ?> 搜索</button>
-    <button class="sg-sheet-link" type="button" data-sg-theme-toggle><?php echo sg_icon_color('sun', 'sg-i-sun'); ?><?php echo sg_icon_color('moon', 'sg-i-moon'); ?> 切换昼夜</button>
+    <button class="sg-sheet-link" type="button" data-sg-search-open aria-haspopup="dialog" aria-controls="sg-search"><?php echo sg_icon('search'); ?> 搜索</button>
+    <button class="sg-sheet-link" type="button" data-sg-theme-toggle><?php echo sg_icon('sun', 'sg-i-sun'); ?><?php echo sg_icon('moon', 'sg-i-moon'); ?> 切换昼夜</button>
   </div>
 </dialog>
 <?php /* 搜索面板必须放在 [data-sg-nav] / [data-sg-sheet] 之外：

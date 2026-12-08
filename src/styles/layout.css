@@ -9,6 +9,17 @@
    hidden 会把 body 变成滚动容器，粘性导航跟着失效；clip 只裁不建容器。 */
 html,
 body { overflow-x: clip; }
+html { scroll-padding-top: calc(var(--sg-nav-height) + 1rem + env(safe-area-inset-top, 0px)); }
+/* 暖暮叠层使用原纸墨，不替换用户壁纸；覆盖旧夜间纯黑蒙版。 */
+html .sg-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: linear-gradient(180deg, transparent, var(--sg-wall-wash) 45%, var(--sg-wall-wash));
+  pointer-events: none;
+}
+html.dark body .sg-bg::after { background: linear-gradient(180deg, transparent, var(--sg-wall-wash) 45%, var(--sg-wall-wash)); }
 
 /* 跳到正文（2026-11-13 第三十二轮）：键盘用户的第一个 Tab 落点。
    平时用 transform 移出视口而不是 display:none —— 后者会让元素不可聚焦，
@@ -39,7 +50,7 @@ body { overflow-x: clip; }
   width: 95%;
   max-width: 72rem;
   margin-inline: auto;
-  padding: 6rem 0 2.5rem;
+  padding: calc(6rem + env(safe-area-inset-top, 0px)) 0 calc(2.5rem + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
@@ -50,7 +61,7 @@ body { overflow-x: clip; }
 .sg-main--narrow { max-width: 56rem; }
 
 @media (min-width: 768px) {
-  .sg-main { width: 90%; padding-top: 7rem; }
+  .sg-main { width: 90%; padding-top: calc(7rem + env(safe-area-inset-top, 0px)); }
   .sg-main--pad { padding-inline: .5rem; }
 }
 

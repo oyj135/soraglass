@@ -18,6 +18,9 @@ function initGoUp(): void {
   const percent = btn.querySelector<HTMLElement>('[data-sg-go-up-percent]');
   if (!icon || !percent) return;
 
+  const tools = document.querySelector<HTMLElement>('[data-sg-rightside]');
+  const compact = window.matchMedia('(max-width: 1023.98px)');
+  let lastY = window.scrollY;
   let last = -1;
   let top = false;
   let ticking = false;
@@ -26,6 +29,16 @@ function initGoUp(): void {
     ticking = false;
     const doc = document.documentElement;
     const scrolled = window.scrollY || doc.scrollTop;
+    if (tools) {
+      const protectedState = tools.contains(document.activeElement)
+        || tools.querySelector('[data-sg-rightside-config]')?.getAttribute('aria-expanded') === 'true';
+      if (!compact.matches || scrolled <= 16 || protectedState || scrolled < lastY - 2) {
+        tools.classList.remove('is-scroll-hidden');
+      } else if (scrolled > lastY + 2) {
+        tools.classList.add('is-scroll-hidden');
+      }
+    }
+    lastY = scrolled;
     const total = Math.max(doc.scrollHeight, document.body.scrollHeight) - doc.clientHeight;
     const result = total > 0 ? Math.round((scrolled / total) * 100) : 0;
     if (result < 95) {
@@ -49,6 +62,11 @@ function initGoUp(): void {
     pageFrame(update);
   }, { passive: true });
   pageOn(window, 'resize', update, { passive: true });
+  pageOn(compact, 'change', update);
+  if (tools) {
+    pageOn(tools, 'focusin', () => tools.classList.remove('is-scroll-hidden'));
+    onPageDispose(() => tools.classList.remove('is-scroll-hidden'));
+  }
   update();
 
   pageOn(btn, 'click', () => {
@@ -72,6 +90,7 @@ function initConfig(): void {
 
   const setOpen = (open: boolean): void => {
     if (!open && group.contains(document.activeElement)) btn.focus({ preventScroll: true });
+    if (open) btn.closest('[data-sg-rightside]')?.classList.remove('is-scroll-hidden');
     group.classList.toggle('is-open', open);
     btn.classList.toggle('is-open', open);
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');

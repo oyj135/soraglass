@@ -1,304 +1,149 @@
-/* ---------- 导航 ----------
-   复刻源站 fomalhaut head.styl 的导航行为（第十七轮）：
-   · 方向切换（对齐源站「向下标题 / 向上菜单」）：下滑顶栏常驻贴顶、内容切成居中
-     页名，上滑恢复完整菜单；对应源站 nav-fixed/nav-visible 两套 display 开关。
-   · 滚过 56px 进入固定态补源站同款阴影（nav-fixed box-shadow 0 5px 6px -5px）
-   · 载入淡入（源站 #nav opacity 0 → .show，.5s）
-   · 「更多」下拉 = 源站 sub_menus .3s .1s both（editorial.css），箭头旋转 .3s */
+/* 单一固定顶栏：链接始终可用，滚动只切换透明压图 / card-strong 纸面玻璃。 */
 .sg-nav {
+  --sg-nav-ink: var(--sg-wall-white-ink);
+  --sg-nav-hot: var(--sg-wall-white-ink);
+  --sg-nav-mark: color-mix(in srgb, var(--sg-warm-bright) 45%, var(--sg-wall-white-ink));
   position: fixed;
   inset: 0 0 auto;
   z-index: 50;
-  /* 2026-11-21 第三十五轮（用户定档）：
-     顶部（y < 56）= 完全透明，只有一层自上下渐隐的 scrim 兜白字；
-     下滑后（is-scrolled）= 出背景色（日间浅玻璃 / 夜间深玻璃）+ 模糊，
-     导航栏与居中页名共用这一条底，回到顶部再平滑退回透明。
-     旧写法把「无底色」写死成昼夜恒定，导致下滑时白字压在浅卡片上消失，已废。 */
+  padding-top: env(safe-area-inset-top, 0px);
   background: transparent;
-  transition: background-color .35s var(--sg-ease), box-shadow .35s var(--sg-ease);
+  color: var(--sg-nav-ink);
+  transition: background-color .3s var(--sg-ease), box-shadow .3s var(--sg-ease);
 }
-
-/* 顶部 scrim 单独放伪元素：background-color 才能与滚动态玻璃底平滑过渡
-   （gradient 与 color 之间不可插值）。z-index:-1 落在导航自身层叠上下文里，
-   只压背景、不盖文字。 */
-/* 2026-11-23 第七十四轮：scrim 由 .18 / .30 提到 .52 / .55，与首屏 --sg-front-veil 同档。
-   原档是按深壁纸定的：壁纸一亮（#cfcabb 一带）白字只剩 2.18:1，站名与导航整条发灰。
-   按 AGENS §8.2 的遮罩表：壁纸亮于 #b3ada0 就要 ≥.55，亮于 #cfcabb 要 ≥.62，
-   所以后台换亮壁纸时这里还要跟着调（现状 .52 兜中亮壁纸，更亮的需换深色图）。 */
+/* 顶部约 120px 的保护渐变：文字所在行保持深度，底缘才渐隐；不加文字阴影。 */
 .sg-nav::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: calc(7.5rem + env(safe-area-inset-top, 0px));
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(2, 6, 23, .52), rgba(2, 6, 23, 0));
-  opacity: 1;
-  transition: opacity .35s var(--sg-ease);
+  background: linear-gradient(180deg, var(--sg-nav-scrim) 0%, var(--sg-nav-scrim) 48%, transparent 100%);
+  transition: opacity .3s var(--sg-ease);
 }
-html.dark .sg-nav::before { background: linear-gradient(180deg, rgba(2, 6, 23, .55), rgba(2, 6, 23, 0)); }
+.sg-nav.is-scrolled {
+  --sg-nav-ink: var(--sg-text);
+  --sg-nav-hot: var(--sg-link-hot);
+  --sg-nav-mark: var(--sg-warm);
+  background: var(--sg-card-strong);
+  backdrop-filter: blur(18px) saturate(.85);
+  box-shadow: var(--sg-shadow-reading);
+  border-bottom: 1px solid var(--sg-card-border);
+}
 .sg-nav.is-scrolled::before { opacity: 0; }
-
-/* 向下滚（is-hidden）：顶栏常驻贴顶，让位给居中页名（源站向下标题态），
-   不再整条滑出——页名是顶栏子元素，若整条 translateY(-105%) 会一起消失。 */
-.sg-nav.is-hidden {
-  transition: background-color .35s var(--sg-ease), box-shadow .35s var(--sg-ease);
-}
-
-/* 滑动后的导航/页名底（2026-11-21 用户要求）：不画分隔线（那条 1px 灰线早已删），
-   只用一层玻璃底 + 极软投影把顶栏从内容里托起来。 */
-html:not(.dark) .sg-nav.is-scrolled {
-  background: rgba(253, 251, 244, .86);
-  -webkit-backdrop-filter: blur(18px) saturate(1.12);
-  backdrop-filter: blur(18px) saturate(1.12);
-  box-shadow: 0 14px 30px -26px rgba(2, 6, 23, .55);
-}
-html.dark .sg-nav.is-scrolled {
-  background: rgba(18, 24, 27, .82);
-  -webkit-backdrop-filter: blur(18px) saturate(1.08);
-  backdrop-filter: blur(18px) saturate(1.08);
-  box-shadow: 0 14px 30px -26px rgba(0, 0, 0, .85);
-}
-
-/* 载入淡入（sg-ready 由 head 内联脚本打标；无 JS 时导航始终可见） */
-html.sg-ready .sg-nav { animation: sg-nav-in .5s var(--sg-ease) both; }
-@keyframes sg-nav-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  html.sg-ready .sg-nav { animation: none; }
-  .sg-nav, .sg-nav.is-hidden { transition: none; }
-}
-
 .sg-nav-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 4rem;
+  min-height: var(--sg-nav-height);
   gap: 1rem;
-  width: 90%;
-  max-width: 72rem;
+  width: min(95%, 84rem);
   margin-inline: auto;
-  padding-inline: 1rem;
+  padding-inline: max(.5rem, env(safe-area-inset-left, 0px)) max(.5rem, env(safe-area-inset-right, 0px));
 }
-
-@media (min-width: 640px) { .sg-nav-inner { padding-inline: 1.875rem; } }
-
-/* 当前页名（对齐源站「向下标题 / 向上菜单」的方向切换）：只在向下滚（is-hidden）
-   时浮出；向上滚与顶部一律让位给完整导航菜单，绝不与之同框。
-   translate 与 scale 分开写（独立属性），避开源站 #name-container
-   「scale 合成进 translateX(-50%) 导致居中偏移 6.3px」的坑；≤768px 隐藏。 */
-.sg-nav-page {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  max-width: 34vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: .95rem;
-  font-weight: 700;
-  color: var(--sg-text);
-  text-decoration: none;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  /* visibility 不入 transition：上滑移除 is-hidden 时标题即时让位，
-     不与 .3s 淡入的菜单同框（opacity/scale 仍保留柔和过渡）。 */
-  transition: opacity .3s var(--sg-ease), scale .3s var(--sg-ease);
-}
-.sg-nav-page::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  translate: -50% 0;
-  padding: .2rem .6rem;
-  border-radius: 999px;
-  background: var(--sg-accent);
-  color: #fff;
-  font-size: .7rem;
-  font-weight: 600;
-  letter-spacing: .05em;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity .3s var(--sg-ease);
-}
-/* 向下滚（is-hidden）：顶栏常驻，中央浮出页名作「回到顶部」入口（源站向下标题态）。 */
-.sg-nav.is-hidden .sg-nav-page { opacity: 1; visibility: visible; pointer-events: auto; }
-.sg-nav.is-hidden .sg-nav-page:is(:hover, :focus-visible) { scale: 1.03; }
-.sg-nav-page:is(:hover, :focus-visible)::after { opacity: 1; }
-@media (max-width: 767.98px) { .sg-nav-page { display: none; } }
-
+/* 公开挂点保留，不再作为菜单替身。 */
+.sg-nav-page { display: none; }
 .sg-brand {
-  font-size: 1.35rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 1.25rem;
   font-weight: 900;
-  letter-spacing: -.05em;
-  white-space: nowrap;
-  transition: color .3s;
+  letter-spacing: -.04em;
+  color: var(--sg-nav-ink);
+  overflow-wrap: anywhere;
 }
-
-.sg-brand:hover { color: var(--sg-link-hot); }
-.sg-brand-accent { color: var(--sg-accent-ink); margin-inline: .25rem; }
-
-/* 方向切换（2026-11-19，对齐源站「向下标题 / 向上菜单」）：
-   向下滚（is-hidden）顶栏让位给居中页名，主导航淡出并退出焦点树；
-   向上滚与顶部（移除 is-hidden）导航照常可见。visibility 与 opacity 同步过渡，
-   避免隐藏后仍能被键盘 Tab 聚焦到透明链接。 */
+.sg-brand:hover { color: var(--sg-nav-hot); }
+.sg-brand-accent { color: var(--sg-nav-mark); margin-inline: .25rem; }
 .sg-nav-links {
   display: flex;
-  gap: 2rem;
-  /* 2026-11-20：导航文字加大加粗（用户要求），与源站菜单的视觉重量对齐 */
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .3rem clamp(.35rem, 1.1vw, 1.2rem);
+  min-width: 0;
   font-size: 1rem;
   font-weight: 800;
-  transition: opacity .3s var(--sg-ease), visibility .3s;
 }
-/* :has() 守卫：页名未填充（JS 未移掉 hidden）时保持导航可见，避免空顶栏。 */
-.sg-nav.is-hidden:has(.sg-nav-page:not([hidden])) .sg-nav-links {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .sg-nav-link {
   position: relative;
-  padding-block: .25rem;
-  color: var(--sg-text);
-  opacity: .85;
-  transition: color .3s, opacity .3s;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.75rem;
+  padding: .3rem .5rem;
+  border-radius: var(--sg-radius-inner);
+  color: var(--sg-nav-ink);
   white-space: nowrap;
+  transition: color .2s var(--sg-ease), background-color .2s var(--sg-ease);
 }
-
-/* 2026-11-20：悬浮文字与下划线改用源站实测值（#nav a:hover / .site-page:not(.child):after） */
-.sg-nav-link:is(:hover, :focus-visible) { color: var(--sg-link-hot); opacity: 1; }
-html.dark .sg-nav-link:is(:hover, :focus-visible) { color: var(--sg-link-hot); }
-
-/* 导航条目图标（2026-11-17）：内联 SVG 与文字同行，激活态随链接色走。
-   悬浮下划线 2026-11-21 按源站 #nav .site-page:not(.child):after 逐项对齐：
-   `left:0 / bottom:0 / width:0 → 100% / height:3px / all .3s ease-in-out`，
-   直角、纯色、从左侧长满（原来是 2px + scaleX 合成层写法，形态与源站不一致）。
-   颜色取源站 `lighten($theme-color, 30%)` 的手法：主色提亮到浅档。 */
-.sg-nav-link { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .65rem; margin-inline: -.65rem; border-radius: var(--sg-radius-inner); transition: color .3s, opacity .3s, background-color .25s var(--sg-ease); }
-/* 2026-11-21 第三十六轮（用户要求）：悬浮不再出底板，只有「当前页」才有深青底板；
-   悬浮反馈只留字色 + 3px 下划线（源站 #nav a:hover 亦无底板）。 */
 .sg-nav-link::after {
   content: '';
   position: absolute;
-  left: .65rem;
-  bottom: 0;
-  width: 0;
-  height: 3px;
-  background: color-mix(in srgb, #252229 45%, #fff);
-  transition: width .3s ease-in-out;
+  inset: auto .5rem 0;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .2s var(--sg-ease);
 }
-.sg-nav-link:is(:hover, :focus-visible)::after { width: calc(100% - 1.3rem); }
-@media (prefers-reduced-motion: reduce) { .sg-nav-link::after { transition: none; } }
-.sg-sheet-link { display: flex; align-items: center; gap: .45rem; }
-/* 下拉条目横排后的尺寸/hover/选中态统一在 editorial.css 的「更多」下拉段维护 */
-.sg-sheet-link { padding: .45rem .7rem; margin-inline: -.7rem; border-radius: var(--sg-radius-inner); transition: background-color .25s linear, color .25s linear, opacity .25s linear; }
-.sg-sheet-link:is(:hover, :focus-visible) { background: var(--sg-warm-fill); color: #fff; opacity: 1; }
-/* 键盘焦点环（2026-11-25 桌面端优化）：hover 仍是纯变色+下划线，只为键盘态补 outline。
-   顶栏链接在壁纸 scrim 上、下拉条目在深抽屉上，两处底色不同，各自取对比足够的色。 */
-.sg-nav-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.sg-sheet-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-/* 导航图标彩色（2026-11-17，对齐源站彩色图标的观感）：每个入口一个专属色，
-   与卡片段色一致（日期黄/分类橙/标签绿的同族扩展）。 */
+.sg-nav-link:is(:hover, :focus-visible) { color: var(--sg-nav-hot); }
+.sg-nav-link:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+.sg-nav-link.is-active,
+.sg-nav-group.is-active-group > .sg-nav-group-btn {
+  color: var(--sg-wall-white-ink);
+  background: var(--sg-warm-fill);
+}
+.sg-nav-link.is-active::after { display: none; }
 .sg-nav-ico { flex: none; width: 1em; height: 1em; display: inline-flex; }
 .sg-nav-ico svg { width: 100%; height: 100%; }
-.sg-nav-link:is(:hover, :focus-visible) .sg-nav-ico, .sg-nav-link.is-active .sg-nav-ico,
-.sg-sheet-link:is(:hover, :focus-visible) .sg-nav-ico, .sg-sheet-link.is-active .sg-nav-ico,
-.sg-nav-group-item:is(:hover, :focus-visible) .sg-nav-ico, .sg-nav-group-item.is-active .sg-nav-ico { opacity: 1; }
-
-/* 抽屉分组（2026-11-22）：父页组名行 + 子页缩进；无分组时抽屉保持平铺 */
-.sg-sheet-group-name {
-  margin: .9rem .2rem .25rem;
-  font-family: var(--font-sans);
-  font-size: .78rem;
-  font-weight: 700;
-  letter-spacing: .12em;
-  color: var(--sg-faint);
+.sg-nav-actions { display: flex; align-items: center; flex: none; gap: .25rem; }
+.sg-nav :is(.sg-brand, .sg-nav-link, .sg-nav-search, .sg-disc):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
-.sg-sheet-sub { padding-left: 2.1rem; }
-
-/* 当前页：朱批实底 + 纯白字（2026-11-22 第五十四轮用户指定，昼夜同款）。
-   原来是 accent-ink 文字 + 底部白点，在透明导航上太轻，认不出「我在哪一页」。
-   2026-11-21 曾指定玄墨/夜墨实底，本轮统一换印朱 #9d3b2f（白字 6.76:1）。 */
-.sg-nav-link.is-active {
-  color: #fff;
-  opacity: 1;
-  background: #9d3b2f;
-}
-html.dark .sg-nav-link.is-active { color: #fff; background: #9d3b2f; }
-/* 激活项已由实底表达，不再挂 ::before 小圆点，也不出 hover 下划线 */
-.sg-nav-link.is-active::after { display: none; }
-
-.sg-nav-actions { display: flex; align-items: center; gap: .5rem; }
-
 .sg-icon-btn {
   display: grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid var(--sg-border);
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--sg-card-border);
   border-radius: var(--sg-radius-inner);
   background: var(--sg-card);
-  transition: background-color .3s, color .3s, transform .3s;
+  color: var(--sg-text);
 }
-
-.sg-icon-btn:hover { background: var(--sg-indigo); color: #fff; transform: translateY(-1px); }
+.sg-icon-btn:hover { background: var(--sg-accent); color: var(--sg-wall-white-ink); }
 .sg-icon-btn svg { width: 1rem; height: 1rem; }
-
-/* 移动端与平板：隐藏顶栏，改用右侧半圆盘（对应源站 md:hidden 的圆盘 + MobileBackButton）。
-   2026-11-18 断点 768 → 1024：8 个入口 + 图标在 768–1023px 横排放不下，链接压到右侧按钮上。 */
-@media (max-width: 1023.98px) {
-  .sg-nav { display: none; }
-}
-
-/* 移动端入口（2026-11-14 第三十五轮）：原来只有三个白点，新访客不知道能点。
-   加竖排「菜单」二字，盘形不变 —— 汉字竖排在半圆盘里像一枚书签，
-   既不抢首页视觉，也把功能说清楚了。 */
+/* 原 sg-disc 挂点迁入 header；不再有右缘竖条和透明扩张命中区。 */
 .sg-disc {
-  position: fixed;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-  z-index: 60;
-  width: 3rem;
-  height: 7.5rem;
-  display: flex;
-  flex-direction: column;
+  display: none;
   align-items: center;
   justify-content: center;
-  gap: .45rem;
-  padding: 0;
-  border: 0;
-  border-radius: 1.5rem 0 0 1.5rem;
-  background: color-mix(in srgb, var(--sg-accent) 88%, transparent);
-  box-shadow: -5px 0 20px color-mix(in srgb, var(--sg-accent) 40%, transparent);
-  transition: background-color .3s;
+  flex: none;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: .5rem;
+  border: 1px solid currentColor;
+  border-radius: var(--sg-radius-inner);
+  background: transparent;
+  color: var(--sg-nav-ink);
+}
+.sg-disc-label { display: none; }
+.sg-disc-dots { display: flex; flex-direction: column; gap: 4px; }
+.sg-disc-dots i { display: block; width: 1.15rem; height: 2px; background: currentColor; }
+.sg-disc:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+@media (max-width: 1023.98px) {
+  .sg-nav-links, .sg-brand-full { display: none; }
+  .sg-disc { display: inline-flex; }
+  .sg-brand { font-size: 1.2rem; margin-right: auto; }
+  .sg-nav-inner { gap: .5rem; }
 }
 
-.sg-disc-label {
-  writing-mode: vertical-rl;
-  font-size: .75rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: .04em;
-  color: rgba(255, 255, 255, .96);
-}
-
-.sg-disc:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
-.sg-disc:active { transform: translateY(-50%) scale(.96); }
-
-.sg-disc:hover { background: var(--sg-accent); }
-.sg-disc-dots { display: flex; flex-direction: column; gap: .375rem; }
-.sg-disc-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .90); }
-
-@media (min-width: 1024px) { .sg-disc { display: none; } }
-
+/* 原生 modal 隔离背景；关闭态由 inert 和默认 display:none 一并退出交互树。 */
 .sg-sheet {
   position: fixed;
   inset: 0;
   z-index: 70;
-  /* 原生 dialog 关闭后立即退出顶层；支持 starting-style 时保留入场淡入。 */
   display: none;
   width: 100%;
   height: 100%;
@@ -307,52 +152,16 @@ html.dark .sg-nav-link.is-active { color: #fff; background: #9d3b2f; }
   margin: 0;
   padding: 0;
   border: 0;
-  background: rgba(2, 6, 23, .55);
+  background: var(--sg-overlay);
   opacity: 0;
-  visibility: hidden;
-  transition: opacity .22s var(--sg-ease), visibility .22s var(--sg-ease);
+  transition: opacity .22s var(--sg-ease);
 }
-
-.sg-sheet.is-open {
-  display: block;
-  opacity: 1;
-  visibility: visible;
-}
+.sg-sheet[open].is-open { display: block; opacity: 1; }
 .sg-sheet::backdrop { background: transparent; }
-
-.sg-sheet .sg-sheet-panel {
-  transform: translateX(24px);
-  transition: transform .28s var(--sg-ease);
-}
-.sg-sheet.is-open .sg-sheet-panel {
-  transform: none;
-}
-@starting-style {
-  .sg-sheet.is-open { opacity: 0; }
-  .sg-sheet.is-open .sg-sheet-panel { transform: translateX(24px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sg-sheet, .sg-sheet .sg-sheet-panel { transition: none; transform: none; }
-}
-
-/* 抽屉打开时锁滚动，关闭后立即释放，避免影响 bfcache 返回 */
-html.sg-lock, html.sg-lock body { overflow: hidden; }
-
-/* 导航抽屉夜间毛玻璃（2026-11-17 第十四轮用户拍板）：全站唯一一处 backdrop-filter。
-   只夜间启用——抽屉打开时背后必是壁纸，磨砂收益确定；白天维持实色卡。
-   .78 透明度是实测档：墨底透过滤镜后菜单宣纸白字对比仍 ≥7:1。
-   打开时才采样一次，无滚动重采样开销。 */
-html.dark .sg-sheet-panel {
-  background: rgba(40, 37, 45, .78);
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
-  backdrop-filter: blur(18px) saturate(1.1);
-  border-left-color: rgba(249, 242, 224, .22);
-}
-
 .sg-sheet-panel {
   position: absolute;
   inset: 0 0 0 auto;
-  width: min(18rem, 84vw);
+  width: min(21rem, 88%);
   padding: calc(1.25rem + env(safe-area-inset-top, 0px)) calc(1.5rem + env(safe-area-inset-right, 0px)) calc(2rem + env(safe-area-inset-bottom, 0px)) 1.5rem;
   display: flex;
   flex-direction: column;
@@ -360,79 +169,46 @@ html.dark .sg-sheet-panel {
   overflow-y: auto;
   overscroll-behavior-y: contain;
   background: var(--sg-card-strong);
-  border-left: 1px solid var(--sg-border);
+  border-left: 1px solid var(--sg-card-border);
+  backdrop-filter: blur(18px) saturate(.85);
+  transform: translateX(24px);
+  transition: transform .28s var(--sg-ease);
 }
-
-.sg-sheet-link { display: inline-flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 700; text-align: left; opacity: .85; }
+.sg-sheet.is-open .sg-sheet-panel { transform: none; }
+@starting-style {
+  .sg-sheet[open].is-open { opacity: 0; }
+  .sg-sheet.is-open .sg-sheet-panel { transform: translateX(24px); }
+}
+html.sg-lock, html.sg-lock body { overflow: hidden; }
+.sg-sheet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  padding: .45rem .7rem;
+  margin-inline: -.7rem;
+  border-radius: var(--sg-radius-inner);
+  color: var(--sg-text);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+  transition: background-color .2s var(--sg-ease), color .2s var(--sg-ease);
+}
 .sg-sheet-link svg { width: 1.05rem; height: 1.05rem; }
-.sg-sheet-link:hover { opacity: 1; }
-.sg-sheet-link.is-active { color: #fff; font-weight: 700; background: #9d3b2f; opacity: 1; }
+.sg-sheet-link:is(:hover, :focus-visible), .sg-sheet-link.is-active {
+  background: var(--sg-warm-fill);
+  color: var(--sg-wall-white-ink);
+}
+.sg-sheet-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.sg-sheet-group-name { margin: .9rem .2rem .25rem; font-size: .875rem; font-weight: 700; letter-spacing: .08em; color: var(--sg-muted); }
+.sg-sheet-sub { padding-left: 1.6rem; }
 .sg-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
 .sg-sheet-head h2 { margin: 0; font-size: 1rem; }
-.sg-sheet-close { min-width: 2.75rem; min-height: 2.75rem; padding: .5rem; border-radius: var(--sg-radius-inner); color: var(--sg-text); background: var(--sg-chip); cursor: pointer; }
-.sg-sheet-close:is(:hover, :focus-visible) { color: var(--sg-accent-ink); }
-.sg-sheet .sg-sheet-link { flex-shrink: 0; min-height: 2.75rem; }
-
-/* ---------- 全站导航（2026-11-21 第三十六轮定稿：顶部透明 / 下滑出底） ----------
-   顶部只留一层伪元素 scrim（见上），导航本体保持透明；
-   hover 反馈：字色转印朱亮档 + 3px 下划线（源站 .3s 从左长满），**不再有底板**；
-   底板只属于「当前页」——朱批实底 + 纯白字，昼夜同款。 */
-html:not(.dark) .sg-nav :is(.sg-brand, .sg-brand-accent, .sg-nav-link, .sg-nav-group-btn, .sg-nav-page) {
-  color: #fff;
-  opacity: 1;
-  text-shadow: none;
-}
-/* 2026-11-23 第七十四轮：顶部 hover 由遗留的亮薄荷青 #b8f5e6 换成印朱亮档。
-   薄荷青是上一代签名色（纸白上只有 1.09:1，等于隐形），且与「纸白·灰青·玄墨·印朱」
-   四色体系冲突；--sg-warm-bright 本就是「压在图片/深底上才够看」的专用档，
-   昼夜同一个值即可，见 AGENS §8.4 第 4 条。 */
-html:not(.dark) .sg-nav .sg-brand:hover,
-html:not(.dark) .sg-nav .sg-nav-link:is(:hover, :focus-visible) { color: var(--sg-warm-bright); opacity: 1; }
-html:not(.dark) .sg-nav .sg-nav-link::after { background: var(--sg-warm-bright); }
-/* 首屏（is-front）底是 scrim 渐变的最浓处，印朱亮档在这里仍清晰 */
-html:not(.dark) .sg-nav.is-front .sg-nav-link::after { background: var(--sg-warm-bright); }
-/* 夜间：底是玄墨 + 更浓的 scrim，字与线同走印朱亮档夜值 #e2b4a8 */
-html.dark .sg-nav .sg-nav-link::after { background: var(--sg-warm-bright); }
-html.dark .sg-nav .sg-nav-link:is(:hover, :focus-visible) { color: var(--sg-warm-bright); opacity: 1; }
-/* 站点名单独补一条夜间亮档（2026-11-29）：白天 brand 与 nav-link 共用上面的规则，
-   夜间原本漏了 brand，.sg-brand:hover 会落到全站兜底的 --sg-link-hot（#D8A79E，偏沉）。
-   顶栏压在壁纸上，跟着 nav-link 走亮档才一致。 */
-html.dark .sg-nav .sg-brand:hover { color: var(--sg-warm-bright); opacity: 1; }
-
-/* 下滑后（is-scrolled）：底色已是浅玻璃，白字会整块消失 → 非当前页字色切深墨，
-   下划线同步。首屏 is-front 不再豁免——顶上时本就没底，一旦下滑就有玻璃底，
-   两种底统一按「深墨字」走，回到顶部 is-scrolled 移除后 .3s 平滑回白。
-   当前页（is-active）排除在外：它在朱批底板上必须是白字。 */
-html:not(.dark) .sg-nav.is-scrolled :is(.sg-brand, .sg-nav-link:not(.is-active), .sg-nav-group-btn, .sg-nav-page) { color: #252229; }
-html:not(.dark) .sg-nav.is-scrolled .sg-brand-accent { color: #9d3b2f; }
-html:not(.dark) .sg-nav.is-scrolled .sg-nav-link::after { background: #252229; }
-/* 下滑后底是浅玻璃：hover 走 --sg-link-hot 朱砂（2026-11-29 第七十九轮，
-   用户要求全站链接 hover 统一朱砂；原为 --sg-accent-ink 墨淡开，卡面 4.89:1）。
-   纸面上印朱 6.07:1，比墨色更暖也更亮，下滑后的顶栏一眼看得出被指到哪一项。 */
-html:not(.dark) .sg-nav.is-scrolled .sg-nav-link:is(:hover, :focus-visible) { color: var(--sg-link-hot); }
-html:not(.dark) .sg-nav.is-scrolled .sg-nav-link:is(:hover, :focus-visible)::after { background: var(--sg-link-hot); }
-
-/* 当前页底板（2026-11-22 第五十四轮用户指定）：朱批实底 + 纯白字，昼夜同款，
-   顶部透明与下滑玻璃底两态都不变；hover/focus 保持白字（反馈只走字重与光标），
-   避免被上面的薄荷青 hover 规则改色。 */
-html:not(.dark) .sg-nav .sg-nav-link.is-active,
-html:not(.dark) .sg-nav .sg-nav-link.is-active:is(:hover, :focus-visible),
-html:not(.dark) .sg-nav .sg-nav-group.is-active-group > .sg-nav-group-btn,
-html.dark .sg-nav .sg-nav-link.is-active,
-html.dark .sg-nav .sg-nav-link.is-active:is(:hover, :focus-visible),
-html.dark .sg-nav .sg-nav-group.is-active-group > .sg-nav-group-btn {
-  color: #fff;
-  opacity: 1;
-  background: #9d3b2f;
-}
-html.dark .sg-nav .sg-nav-link.is-active,
-html.dark .sg-nav .sg-nav-link.is-active:is(:hover, :focus-visible),
-html.dark .sg-nav .sg-nav-group.is-active-group > .sg-nav-group-btn { background: #9d3b2f; }
-/* 下拉面板是实底卡，文字回落正文色，不能继承导航白字 */
-html:not(.dark) .sg-nav .sg-nav-group-menu { color: var(--sg-text); }
-/* 下拉/抽屉条目 hover 统一朱批实底（与 editorial.css 的 .sg-nav-group-item 同款，昼夜一致）；
-   原日间用 --sg-filter-active 玄墨实底，与选中态深朱不区分，夜间该值又与卡面同色。 */
-html:not(.dark) .sg-nav :is(.sg-nav-group-item, .sg-sheet-link):is(:hover, :focus-visible) {
-  background: var(--sg-warm-fill);
-  color: #fff;
+.sg-sheet-close { min-width: 2.75rem; min-height: 2.75rem; padding: .5rem; border-radius: var(--sg-radius-inner); color: var(--sg-text); background: var(--sg-chip); }
+.sg-sheet-close:is(:hover, :focus-visible) { color: var(--sg-link-hot); }
+@media (prefers-reduced-motion: reduce) {
+  .sg-nav, .sg-nav::before, .sg-nav-link, .sg-nav-link::after,
+  .sg-sheet, .sg-sheet-panel, .sg-sheet-link { transition: none; }
+  .sg-sheet .sg-sheet-panel { transform: none; }
 }

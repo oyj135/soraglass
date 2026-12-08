@@ -11,6 +11,7 @@
   flex-direction: column;
   align-items: center;
   gap: .5rem;
+  transition: opacity .18s var(--sg-ease), transform .18s var(--sg-ease);
 }
 .sg-rightside-hidden { display: none; flex-direction: column; align-items: center; gap: .5rem; }
 .sg-rightside-hidden.is-open { display: flex; animation: sg-rightside-in .25s var(--sg-ease); }
@@ -30,7 +31,9 @@
   cursor: pointer;
   transition: background-color .25s var(--sg-ease), color .25s var(--sg-ease);
 }
-.sg-rightside-btn:hover { background: var(--sg-accent); color: #fff; }
+.sg-rightside-btn:hover { background: var(--sg-accent); color: var(--sg-wall-white-ink); }
+.sg-rightside .sg-rightside-btn::before { content: none; }
+.sg-rightside-btn:focus-visible { outline: 2px solid var(--sg-accent-ink); outline-offset: 3px; }
 .sg-rightside-btn svg { width: 1.05rem; height: 1.05rem; transition: transform .25s var(--sg-ease); }
 .sg-rightside-btn.is-open svg { transform: rotate(90deg); }
 /* 回顶：平时显示百分比，≥95% 或 hover 显示箭头（inline display 由 rightside.ts 写，hover 用 !important 覆盖） */
@@ -44,19 +47,28 @@
 }
 @media (max-width: 1023.98px), (pointer: coarse) {
   .sg-rightside-btn { min-width: 2.75rem; min-height: 2.75rem; }
+  .sg-rightside.is-scroll-hidden:not(:focus-within):not(:has([aria-expanded="true"])) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(.75rem);
+  }
+  body:has(.sg-toc-fab) .sg-rightside { bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
+  .sg-main { padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px)); }
   .sg-rightside > .sg-rightside-down { display: none; }
   .sg-rightside-hidden .sg-rightside-down { display: flex; }
   html { scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .sg-rightside-hidden.is-open { animation: none; }
-  .sg-rightside-btn svg { transition: none; }
+  .sg-rightside, .sg-rightside-btn, .sg-rightside-btn svg { transition: none; }
+  .sg-rightside.is-scroll-hidden { transform: none; }
 }
 
 /* ---------- 顶部胶囊加载条（对齐 Fomalhaut pace：5rem×8px 圆角胶囊 + 四色渐变） ---------- */
 .sg-pace {
   position: fixed;
-  top: .625rem;
+  top: calc(.625rem + env(safe-area-inset-top, 0px));
   left: 0;
   right: 0;
   margin-inline: auto;

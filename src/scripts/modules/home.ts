@@ -189,11 +189,16 @@ function initFrontParallax(): void {
     const y = window.scrollY;
     const span = Math.max(1, front.offsetHeight * 0.9);
     const p = Math.min(1, Math.max(0, y / span));
-    inner.style.transform = `translate3d(0, ${(y * 0.28).toFixed(1)}px, 0)`;
-    inner.style.opacity = (1 - p * 0.85).toFixed(3);
-    front.style.setProperty('--sg-front-veil', (0.3 + p * 0.2).toFixed(3));
+    /* Hero 已缩短，位移限定在自身高度内；含焦点时不降低可读性。 */
+    const focused = inner.contains(document.activeElement);
+    inner.style.transform = focused ? '' : `translate3d(0, ${(Math.min(y, span) * 0.14).toFixed(1)}px, 0)`;
+    inner.style.opacity = focused ? '1' : (1 - p).toFixed(3);
+    /* 保留主题的可读性下限，不能把 .52/.55 的遮罩覆写回旧 .30。 */
+    front.style.setProperty('--sg-front-veil-extra', (p * 0.12).toFixed(3));
     ticking = false;
   };
+  pageOn(inner, 'focusin', sync);
+  pageOn(inner, 'focusout', () => pageFrame(sync));
   pageOn(window, 'scroll', () => {
     if (ticking) return;
     ticking = true;

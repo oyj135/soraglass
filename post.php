@@ -62,6 +62,10 @@ $sgSticky = (int) sg_field($this, 'sticky', '0') > 0;
 
 $sgPrev = sg_adjacent_post($this, 'prev');
 $sgNext = sg_adjacent_post($this, 'next');
+$sgPrevTitle = trim((string) ($sgPrev['title'] ?? ''));
+$sgPrevTitle = $sgPrevTitle !== '' ? $sgPrevTitle : '未命名文章';
+$sgNextTitle = trim((string) ($sgNext['title'] ?? ''));
+$sgNextTitle = $sgNextTitle !== '' ? $sgNextTitle : '未命名文章';
 ?>
 <main id="sg-main" tabindex="-1" class="sg-main sg-article-layout" data-sg-page="post" data-sg-origin="<?php echo $sgIsNote ? 'note' : 'article'; ?>" data-sg-cid="<?php echo $sgIsNote ? 0 : (int) $this->cid; ?>">
   <?php /* 文章页顶部（2026-11-17 第六轮）：背景图移除（用户反馈），回到
@@ -74,25 +78,29 @@ $sgNext = sg_adjacent_post($this, 'next');
     <div class="sg-post-banner-meta">
       <div class="sg-post-meta-line">
         <?php if ($sgSticky) : ?>
-        <span class="sg-post-meta-item sg-post-meta-pin" title="精选"><?php echo sg_icon_color('pin'); ?>精选</span>
+        <span class="sg-post-meta-item sg-post-meta-pin" title="精选"><?php echo sg_icon('pin'); ?>精选</span>
         <span class="sg-post-meta-sep" aria-hidden="true">|</span>
         <?php endif; ?>
-        <time class="sg-post-meta-item is-date" datetime="<?php $this->date('c'); ?>" title="<?php $this->date('Y-m-d H:i'); ?>"><?php echo sg_icon_color('calendar'); ?>发表于 <?php echo sg_e($sgPostedAgo !== '' ? $sgPostedAgo : $sgCreatedDate); ?></time>
+        <time class="sg-post-meta-item is-date" datetime="<?php $this->date('c'); ?>" title="<?php $this->date('Y-m-d H:i'); ?>"><?php echo sg_icon('calendar'); ?>发表于 <?php echo sg_e($sgPostedAgo !== '' ? $sgPostedAgo : $sgCreatedDate); ?></time>
         <?php if ($sgUpdated !== '') : ?>
         <span class="sg-post-meta-sep" aria-hidden="true">|</span>
-        <span class="sg-post-meta-item is-updated" title="更新于 <?php echo sg_e($sgUpdated); ?>"><?php echo sg_icon_color('update'); ?>更新于 <?php echo sg_e($sgUpdatedAgo !== '' ? $sgUpdatedAgo : $sgUpdated); ?></span>
+        <span class="sg-post-meta-item is-updated" title="更新于 <?php echo sg_e($sgUpdated); ?>"><?php echo sg_icon('history'); ?>更新于 <?php echo sg_e($sgUpdatedAgo !== '' ? $sgUpdatedAgo : $sgUpdated); ?></span>
         <?php endif; ?>
         <?php foreach ($sgCats as $sgCat) : ?>
         <span class="sg-post-meta-sep" aria-hidden="true">|</span>
-        <a class="sg-post-meta-item is-cate sg-post-meta-cate" href="<?php echo sg_e($sgCat['permalink']); ?>"><?php echo sg_icon_color('folder'); ?><?php echo sg_e($sgCat['name']); ?></a>
+        <?php if (trim((string) ($sgCat['permalink'] ?? '')) !== '') : ?>
+        <a class="sg-post-meta-item is-cate sg-post-meta-cate" href="<?php echo sg_e($sgCat['permalink']); ?>"><?php echo sg_icon('folder'); ?><?php echo sg_e($sgCat['name']); ?></a>
+        <?php else : ?>
+        <span class="sg-post-meta-item is-cate"><?php echo sg_icon('folder'); ?><?php echo sg_e($sgCat['name']); ?></span>
+        <?php endif; ?>
         <?php endforeach; ?>
       </div>
       <div class="sg-post-meta-line">
-        <span class="sg-post-meta-item is-word"><?php echo sg_icon_color('type'); ?>字数总计: <?php echo (int) $sgRead['chars']; ?></span>
+        <span class="sg-post-meta-item is-word"><?php echo sg_icon('type'); ?>字数总计: <?php echo (int) $sgRead['chars']; ?></span>
         <span class="sg-post-meta-sep" aria-hidden="true">|</span>
-        <span class="sg-post-meta-item is-time"><?php echo sg_icon_color('clock'); ?>阅读时长: <?php echo (int) $sgRead['minutes']; ?>分钟</span>
+        <span class="sg-post-meta-item is-time"><?php echo sg_icon('clock'); ?>阅读时长: <?php echo (int) $sgRead['minutes']; ?>分钟</span>
         <span class="sg-post-meta-sep" aria-hidden="true">|</span>
-        <span class="sg-post-meta-item is-views"><?php echo sg_icon_color('eye'); ?>阅读量: <?php echo sg_e($sgViews !== '' ? $sgViews : '—'); ?></span>
+        <span class="sg-post-meta-item is-views"><?php echo sg_icon('eye'); ?>阅读量: <?php echo sg_e($sgViews !== '' ? $sgViews : '—'); ?></span>
       </div>
     </div>
   </header>
@@ -135,20 +143,20 @@ $sgNext = sg_adjacent_post($this, 'next');
       <?php if ($sgPrev || $sgNext) : ?>
       <nav class="sg-post-nav" aria-label="上下篇">
         <?php if ($sgPrev) : ?>
-        <a class="sg-post-nav-item is-prev<?php echo $sgNext ? '' : ' is-full'; ?>" href="<?php echo sg_e($sgPrev['url']); ?>">
+        <a class="sg-post-nav-item is-prev<?php echo $sgNext ? '' : ' is-full'; ?>" href="<?php echo sg_e($sgPrev['url']); ?>" aria-label="<?php echo sg_e('上一篇：' . $sgPrevTitle); ?>">
           <img src="<?php echo sg_e($sgPrev['cover']); ?>" alt="" loading="lazy" referrerpolicy="no-referrer">
           <span class="sg-post-nav-info">
             <em>上一篇</em>
-            <b><?php echo sg_e($sgPrev['title'] !== '' ? $sgPrev['title'] : '未命名文章'); ?></b>
+            <b><?php echo sg_e($sgPrevTitle); ?></b>
           </span>
         </a>
         <?php endif; ?>
         <?php if ($sgNext) : ?>
-        <a class="sg-post-nav-item is-next<?php echo $sgPrev ? '' : ' is-full'; ?>" href="<?php echo sg_e($sgNext['url']); ?>">
+        <a class="sg-post-nav-item is-next<?php echo $sgPrev ? '' : ' is-full'; ?>" href="<?php echo sg_e($sgNext['url']); ?>" aria-label="<?php echo sg_e('下一篇：' . $sgNextTitle); ?>">
           <img src="<?php echo sg_e($sgNext['cover']); ?>" alt="" loading="lazy" referrerpolicy="no-referrer">
           <span class="sg-post-nav-info">
             <em>下一篇</em>
-            <b><?php echo sg_e($sgNext['title'] !== '' ? $sgNext['title'] : '未命名文章'); ?></b>
+            <b><?php echo sg_e($sgNextTitle); ?></b>
           </span>
         </a>
         <?php endif; ?>
@@ -159,13 +167,16 @@ $sgNext = sg_adjacent_post($this, 'next');
       <div class="sg-related">
         <div class="sg-related-head"><?php echo sg_icon_color('thumbs-up'); ?>相关推荐</div>
         <div class="sg-related-list">
-          <?php foreach ($sgRelated as $sgRel) : ?>
+          <?php foreach ($sgRelated as $sgRel) :
+              $sgRelTitle = trim((string) ($sgRel['title'] ?? ''));
+              $sgRelTitle = $sgRelTitle !== '' ? $sgRelTitle : '未命名文章';
+          ?>
           <div class="sg-related-cell">
-            <a class="sg-related-item" href="<?php echo sg_e($sgRel['url']); ?>" title="<?php echo sg_e($sgRel['title']); ?>">
+            <a class="sg-related-item" href="<?php echo sg_e($sgRel['url']); ?>" title="<?php echo sg_e($sgRelTitle); ?>" aria-label="<?php echo sg_e('相关推荐：' . $sgRelTitle); ?>">
               <img src="<?php echo sg_e($sgRel['cover']); ?>" alt="" loading="lazy" referrerpolicy="no-referrer">
               <div class="sg-related-content">
                 <div class="sg-related-date"><?php echo sg_icon_color('clock'); ?><time><?php echo sg_e($sgRel['date']); ?></time></div>
-                <div class="sg-related-title"><?php echo sg_e($sgRel['title'] !== '' ? $sgRel['title'] : '未命名文章'); ?></div>
+                <div class="sg-related-title"><?php echo sg_e($sgRelTitle); ?></div>
               </div>
             </a>
           </div>

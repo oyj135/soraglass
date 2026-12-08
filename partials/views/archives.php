@@ -44,7 +44,7 @@ if ($sgGroups) {
 }
 
 $sgHead = [
-    'title'  => (string) $this->title,
+    'title'  => trim((string) $this->title) ?: '文章归档',
     'sub'    => $sgTotal > 0 ? '共 ' . $sgTotal . ' 篇记录' : '还没有文章',
     'center' => true,
     // 第六轮：去掉 'back' => true。归档页本身就是导航里的一级入口，
@@ -57,7 +57,7 @@ $sgHead = [
   <?php if (!$sgGroups) : ?>
   <div class="sg-glass sg-notfound">
     <span class="sg-notfound-code">0</span>
-    <h1>还没有可归档的内容</h1>
+    <h2>还没有可归档的内容</h2>
     <p>发布第一篇文章后，这里会自动按年月排好。</p>
     <div class="sg-notfound-actions">
       <a class="sg-btn sg-btn--ghost" href="<?php echo sg_e(rtrim((string) $this->options->siteUrl, '/')); ?>/"><?php echo sg_icon_color('arrow-left'); ?>回到首页</a>
@@ -69,7 +69,7 @@ $sgHead = [
     <?php $sgYearCount = 0; foreach ($sgMonths as $sgList) { $sgYearCount += count($sgList); } ?>
     <section class="sg-timeline-year">
       <header class="sg-timeline-year-head">
-        <span class="sg-timeline-year-num"><?php echo sg_e((string) $sgYear); ?></span>
+        <h2 class="sg-timeline-year-num"><?php echo sg_e((string) $sgYear); ?></h2>
         <span class="sg-timeline-year-count"><?php echo $sgYearCount; ?> 篇</span>
       </header>
       <?php foreach ($sgMonths as $sgMonth => $sgItems) : ?>
@@ -79,7 +79,7 @@ $sgHead = [
           <?php foreach ($sgItems as $sgItem) : ?>
           <li class="sg-timeline-item">
             <time class="sg-timeline-date"><?php echo sg_e($sgItem['day']); ?></time>
-            <a class="sg-timeline-link" href="<?php echo sg_e($sgItem['url']); ?>"><?php echo sg_e($sgItem['title']); ?></a>
+            <a class="sg-timeline-link" href="<?php echo sg_e($sgItem['url']); ?>"><?php echo sg_e(trim($sgItem['title']) ?: '未命名文章'); ?></a>
           </li>
           <?php endforeach; ?>
         </ul>

@@ -21,8 +21,9 @@ $sgSearchAllUrl = sg_search_page_url('__SGKW__');
   <div class="sg-search-panel">
     <form class="sg-search-form" data-sg-search-form method="get" action="<?php echo sg_e($sgSearchHome); ?>" role="search">
       <?php echo sg_icon('search'); ?>
-      <input class="sg-search-input" data-sg-search-input type="search" name="s" maxlength="40"
-        placeholder="搜索文章与独立页…" autocomplete="off" spellcheck="false" enterkeyhint="search"
+      <label class="sg-search-label" for="sg-search-input">搜索文章与独立页</label>
+      <input class="sg-search-input" id="sg-search-input" data-sg-search-input type="search" name="s" maxlength="40"
+        aria-label="搜索文章与独立页" placeholder="搜索文章与独立页…" autocomplete="off" spellcheck="false" enterkeyhint="search"
         role="combobox" aria-expanded="false" aria-controls="sg-search-list" aria-autocomplete="list" autofocus>
       <button class="sg-search-close" type="button" data-sg-search-close aria-label="关闭搜索">Esc</button>
     </form>

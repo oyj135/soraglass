@@ -6,8 +6,9 @@
  * `preview.mjs` 生成的静态页（加载真实构建产物 CSS/JS，DOM 挂点与模板一致）。
  *
  * 覆盖 CUA/截图路径无法稳定验证的动态行为：
- *   1. 顶栏方向切换：顶部显示菜单 → 向下滚显示页名、菜单撤出 → 向上滚恢复菜单；
- *   2. 二者互斥，任何时刻不同框；页名存在时菜单 visibility:hidden 不进焦点树。
+ *   1. 主导航常驻：普通滚动不隐藏链接，仅切换 is-scrolled 纸面字色，回到 16px 内复位；
+ *      页名兼容挂点保持隐藏，不再作为滚动菜单替身（FR-002）。
+ *   2. 固定移动顶栏替代竖条，菜单按钮在窄屏出现（FR-005）。
  *   3. 搜索面板（2026-11-29）：入口/防抖渲染/键盘选择/Enter 软导航/Esc/遮罩关闭/
  *      空结果态/移动端抽屉入口，昼夜与移动端截图留档。
  *
@@ -164,6 +165,10 @@ async function main() {
     return r.result.value;
   };
 
+  const key = async value => {
+    await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: value, code: value, windowsVirtualKeyCode: value === 'Tab' ? 9 : 27 }, sessionId);
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: value, code: value, windowsVirtualKeyCode: value === 'Tab' ? 9 : 27 }, sessionId);
+  };
   const snapshot = () => evalJs(`(() => {
     const nav = document.querySelector('.sg-nav');
     const page = document.querySelector('.sg-nav-page');
@@ -173,13 +178,24 @@ async function main() {
       const s = getComputedStyle(el);
       return { opacity: s.opacity, visibility: s.visibility, display: s.display };
     };
+    const controls = [...(links?.querySelectorAll(':scope > a, :scope > [data-sg-nav-group] > button') || [])];
+    const linksClickable = controls.length > 0 && controls.every(el => {
+      const rect = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && hit && el.contains(hit);
+    });
     return {
+      disclosure: [...(links?.querySelectorAll('[data-sg-nav-group]') || [])].map(group => ({
+        expanded: group.querySelector('.sg-nav-group-btn')?.getAttribute('aria-expanded'),
+        visible: group.querySelector('.sg-nav-group-menu')?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) ?? false,
+      })),
       y: window.scrollY,
       docH: document.documentElement.scrollHeight,
       navClass: nav ? nav.className : '',
       pageHidden: page ? page.hasAttribute('hidden') : null,
       page: cs(page),
       links: cs(links),
+      linksClickable,
     };
   })()`);
 
@@ -188,33 +204,63 @@ async function main() {
     results.push({ name, ok: !!cond, detail });
   };
 
-  // 1) 顶部初始态：菜单可见，页名隐藏（hidden 尚未移除或 visibility:hidden）
+  // 1) 顶部初始态：主导航常驻可见，页名节点仅作兼容挂点保持隐藏（FR-002）
   const top = await snapshot();
+  check('分组菜单初始折叠且ARIA同步', top.disclosure.every(item => item.expanded === 'false' && !item.visible), JSON.stringify(top.disclosure));
+  const groupRect = await evalJs(`(() => { const r=document.querySelector('[data-sg-nav-group]').getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...groupRect }, sessionId);
+  await sleep(100);
+  let disclosure = await evalJs(`(() => { const g=document.querySelector('[data-sg-nav-group]'),b=g.querySelector('.sg-nav-group-btn'),m=g.querySelector('.sg-nav-group-menu'); return {expanded:b.getAttribute('aria-expanded'), visible:m.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})}; })()`);
+  check('分组菜单悬停展开时ARIA为true', disclosure.expanded === 'true' && disclosure.visible, JSON.stringify(disclosure));
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1200, y: 700 }, sessionId);
+  await sleep(100);
+  disclosure = await evalJs(`(() => { const g=document.querySelector('[data-sg-nav-group]'),b=g.querySelector('.sg-nav-group-btn'),m=g.querySelector('.sg-nav-group-menu'); return {expanded:b.getAttribute('aria-expanded'), visible:m.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})}; })()`);
+  check('分组菜单移出后收起', disclosure.expanded === 'false' && !disclosure.visible, JSON.stringify(disclosure));
+  await evalJs(`document.querySelector('[data-sg-nav-group] .sg-nav-group-btn').focus()`);
+  await sleep(350);
+  disclosure = await evalJs(`(() => { const g=document.querySelector('[data-sg-nav-group]'),b=g.querySelector('.sg-nav-group-btn'),m=g.querySelector('.sg-nav-group-menu'); return {expanded:b.getAttribute('aria-expanded'), visible:m.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})}; })()`);
+  check('分组按钮键盘聚焦展开且ARIA为true', disclosure.expanded === 'true' && disclosure.visible, JSON.stringify(disclosure));
+  await key('Escape');
+  disclosure = await evalJs(`(() => { const g=document.querySelector('[data-sg-nav-group]'),b=g.querySelector('.sg-nav-group-btn'),m=g.querySelector('.sg-nav-group-menu'); return {expanded:b.getAttribute('aria-expanded'), visible:m.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}), focused:document.activeElement===b}; })()`);
+  check('分组Escape收起并保留触发器焦点', disclosure.expanded === 'false' && !disclosure.visible && disclosure.focused, JSON.stringify(disclosure));
+  await evalJs(`document.activeElement.blur(); document.querySelector('[data-sg-nav-group] .sg-nav-group-btn').focus()`);
+  await sleep(350);
+  await key('Tab');
+  disclosure = await evalJs(`(() => { const g=document.querySelector('[data-sg-nav-group]'),b=g.querySelector('.sg-nav-group-btn'),m=g.querySelector('.sg-nav-group-menu'); return {expanded:b.getAttribute('aria-expanded'), visible:m.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}), focused:document.activeElement===m.querySelector('a')}; })()`);
+  check('分组Tab进入首条子链接', disclosure.expanded === 'true' && disclosure.visible && disclosure.focused, JSON.stringify(disclosure));
+  await key('Escape');
+  await sleep(350);
+  disclosure = await evalJs(`(() => { const g=document.querySelector('[data-sg-nav-group]'),b=g.querySelector('.sg-nav-group-btn'),m=g.querySelector('.sg-nav-group-menu'); return {expanded:b.getAttribute('aria-expanded'), visible:m.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}), focused:document.activeElement===b}; })()`);
+  check('子链接Escape回焦后菜单保持关闭', disclosure.expanded === 'false' && !disclosure.visible && disclosure.focused, JSON.stringify(disclosure));
+  await evalJs(`document.activeElement.blur()`);
   check('页面可滚动（内容足够长）', top.docH > 1200, `docH=${top.docH}`);
-  check('页名已由 JS 填充（hidden 移除）', top.pageHidden === false, `pageHidden=${top.pageHidden}`);
+  check('页名兼容挂点保持隐藏', top.pageHidden === true, `pageHidden=${top.pageHidden}`);
   check('顶部：菜单可见', top.links?.visibility === 'visible' && Number(top.links?.opacity) > 0.9, JSON.stringify(top.links));
-  check('顶部：页名隐藏', top.page?.visibility === 'hidden' || Number(top.page?.opacity) < 0.1, JSON.stringify(top.page));
+  check('顶部：页名不显示', top.page?.display === 'none' || top.page?.visibility === 'hidden', JSON.stringify(top.page));
 
-  // 2) 向下滚：触发 is-hidden，页名出现、菜单撤出
+  // 2) 向下滚：导航不隐藏，仅切换 is-scrolled 纸面字色（FR-002/FR-003）
   await evalJs('window.scrollTo(0, 600)');
   await sleep(250);
   await evalJs('window.scrollTo(0, 900)');
   await sleep(250);
   const down = await snapshot();
-  check('下滑：nav 进入 is-hidden', /is-hidden/.test(down.navClass), `class=${down.navClass}`);
-  check('下滑：页名可见', down.page?.visibility === 'visible' && Number(down.page?.opacity) > 0.9, JSON.stringify(down.page));
-  check('下滑：菜单撤出（visibility:hidden 不进焦点树）', down.links?.visibility === 'hidden', JSON.stringify(down.links));
-  check('下滑：页名与菜单互斥不同框', !(
-    down.page?.visibility === 'visible' && down.links?.visibility === 'visible'
-  ), `page=${down.page?.visibility} links=${down.links?.visibility}`);
+  check('下滑：导航不隐藏', !/is-hidden/.test(down.navClass), `class=${down.navClass}`);
+  check('下滑：进入 is-scrolled 纸面字色', /is-scrolled/.test(down.navClass), `class=${down.navClass}`);
+  check('下滑：菜单仍可点击可见', down.links?.display !== 'none' && down.links?.visibility === 'visible' && down.linksClickable, JSON.stringify(down));
+  check('下滑：页名仍不显示', down.page?.display === 'none' || down.page?.visibility === 'hidden', JSON.stringify(down.page));
 
-  // 3) 向上滚：移除 is-hidden，菜单恢复、页名隐藏
+  // 3) 向上滚：保持可见，中部维持 is-scrolled
   await evalJs('window.scrollTo(0, 400)');
   await sleep(250);
   const up = await snapshot();
-  check('上滑：nav 退出 is-hidden', !/is-hidden/.test(up.navClass), `class=${up.navClass}`);
-  check('上滑：菜单恢复可见', up.links?.visibility === 'visible', JSON.stringify(up.links));
-  check('上滑：页名重新隐藏', up.page?.visibility === 'hidden', JSON.stringify(up.page));
+  check('上滑：导航保持可见', !/is-hidden/.test(up.navClass) && up.links?.visibility === 'visible', `class=${up.navClass}`);
+
+  // 4) 回到 16px 以内：边界位置而非只有 y=0 才复位（FR-002）
+  await evalJs('window.scrollTo(0, 16)');
+  await sleep(250);
+  const reset = await snapshot();
+  check('顶部复位：退出 is-scrolled', !/is-scrolled/.test(reset.navClass), `class=${reset.navClass}`);
+  check('顶部复位：页名仍不显示', reset.page?.display === 'none' || reset.page?.visibility === 'hidden', JSON.stringify(reset.page));
 
   // ---------- 搜索面板（2026-11-29）----------
   const shotDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-search-shots-'));
@@ -248,6 +294,15 @@ async function main() {
     await sleep(450);
   };
 
+  const setTheme = async dark => {
+    await evalJs(`(async () => {
+      localStorage.setItem('sg-theme', ${JSON.stringify(dark ? 'dark' : 'light')});
+      document.documentElement.classList.toggle('dark', ${dark});
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    })()`);
+    assert.equal(await evalJs(`getComputedStyle(document.documentElement).colorScheme`), dark ? 'dark' : 'light', 'Screenshot theme must match its label');
+  };
+  await setTheme(true);
   await evalJs('window.scrollTo(0, 0)');
   await sleep(250);
   await evalJs(`document.querySelector('.sg-nav-search').click()`);
@@ -301,12 +356,12 @@ async function main() {
   check('搜索：点击遮罩轻 dismiss 关闭', !s.open, JSON.stringify(s));
 
   // 日间档截图
-  await evalJs(`document.documentElement.classList.remove('dark')`);
+  await setTheme(false);
   await evalJs(`document.querySelector('.sg-nav-search').click()`);
   await typeKw('玻璃');
   await shot('desktop-light-results');
   await evalJs(`document.querySelector('[data-sg-search-close]').click()`);
-  await evalJs(`document.documentElement.classList.add('dark')`);
+  await setTheme(true);
 
   // 首页阅读入口与方案定义的窄视口回归（静态 DOM 与首页模板同构）。
   const sectionState = await evalJs(`(() => {
@@ -335,11 +390,76 @@ async function main() {
   }
   await send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
 
-  // 移动端：顶栏隐藏，抽屉入口打开面板
+  // 移动端：固定顶栏保留，菜单按钮出现（FR-005）
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, sessionId);
   await sleep(300);
-  check('搜索：移动端顶栏隐藏', await evalJs(`getComputedStyle(document.querySelector('.sg-nav')).display === 'none'`), '');
-  await evalJs(`document.querySelector('[data-sg-sheet-open]').click()`);
+  const mobileNav = await evalJs(`(() => {
+    const nav = document.querySelector('.sg-nav');
+    const links = document.querySelector('.sg-nav-links');
+    const disc = document.querySelector('[data-sg-sheet-open]');
+    const search = nav?.querySelector('[data-sg-search-open]');
+    const visible = el => !!el?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+    const touchTarget = el => {
+      if (!el) return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width >= 44 && rect.height >= 44;
+    };
+    return {
+      navVisible: visible(nav),
+      fixed: !!nav && getComputedStyle(nav).position === 'fixed',
+      linksHidden: !!links && getComputedStyle(links).display === 'none',
+      buttonsVisible: visible(disc) && visible(search),
+      buttonsInsideHeader: !!nav && nav.contains(disc) && nav.contains(search),
+      targets44: touchTarget(disc) && touchTarget(search),
+    };
+  })()`);
+  check('移动端固定顶栏可见且按钮至少44px', Object.values(mobileNav).every(value => value === true), JSON.stringify(mobileNav));
+  const sheetState = () => evalJs(`(() => {
+    const sheet = document.querySelector('[data-sg-sheet]');
+    const opener = document.querySelector('[data-sg-sheet-open]');
+    return { open: sheet.open, inert: sheet.inert, locked: document.documentElement.classList.contains('sg-lock'),
+      expanded: opener.getAttribute('aria-expanded'), focusInside: sheet.contains(document.activeElement),
+      focusReturned: document.activeElement === opener };
+  })()`);
+  const openSheet = () => evalJs(`(() => { const b = document.querySelector('[data-sg-sheet-open]'); b.focus(); b.click(); })()`);
+  await evalJs(`document.querySelector('[data-sg-sheet-close]').focus()`);
+  let sheet = await sheetState();
+  check('抽屉初始关闭且 inert，不接收焦点', !sheet.open && sheet.inert && !sheet.focusInside, JSON.stringify(sheet));
+  await openSheet();
+  sheet = await sheetState();
+  check('抽屉打开移除 inert，原生 modal 接收焦点', sheet.open && !sheet.inert && sheet.focusInside && sheet.expanded === 'true', JSON.stringify(sheet));
+  // 从最后一个控件 Tab，确认浏览器原生 modal 的焦点圈定，不靠手写 trap。
+  await evalJs(`document.querySelector('.sg-sheet [data-sg-theme-toggle]').focus()`);
+  await key('Tab');
+  sheet = await sheetState();
+  // Chromium 可先把焦点交给浏览器 chrome（activeElement 为 body），下一 Tab 必须回到 modal。
+  if (!sheet.focusInside && await evalJs(`document.activeElement === document.body`)) {
+    await key('Tab');
+    sheet = await sheetState();
+  }
+  check('抽屉原生 Tab 焦点不进入背景', sheet.focusInside, JSON.stringify(sheet));
+  await key('Escape');
+  await sleep(100);
+  sheet = await sheetState();
+  check('抽屉 Escape 关闭恢复 inert、入口焦点及滚动', !sheet.open && sheet.inert && !sheet.locked && sheet.focusReturned && sheet.expanded === 'false', JSON.stringify(sheet));
+  await openSheet();
+  await evalJs(`document.querySelector('[data-sg-sheet-close]').click(); document.querySelector('[data-sg-sheet-open]').click()`);
+  await sleep(100);
+  sheet = await sheetState();
+  check('抽屉同步关闭后重开不被迟到 close 事件关闭', sheet.open && !sheet.inert && sheet.expanded === 'true', JSON.stringify(sheet));
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 8, y: 8, button: 'left', clickCount: 1 }, sessionId);
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 8, y: 8, button: 'left', clickCount: 1 }, sessionId);
+  await sleep(100);
+  sheet = await sheetState();
+  check('抽屉遮罩关闭恢复 inert', !sheet.open && sheet.inert && !sheet.locked, JSON.stringify(sheet));
+  await openSheet();
+  await send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 844, deviceScaleFactor: 1, mobile: false }, sessionId);
+  await sleep(100);
+  sheet = await sheetState();
+  check('跨桌面断点清理抽屉状态', !sheet.open && sheet.inert && !sheet.locked && sheet.expanded === 'false', JSON.stringify(sheet));
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, sessionId);
+  await sleep(100);
+  await openSheet();
   await sleep(250);
   await evalJs(`document.querySelector('.sg-sheet [data-sg-search-open]').click()`);
   await sleep(200);
@@ -347,6 +467,38 @@ async function main() {
   check('搜索：移动端抽屉入口打开面板', s.open && s.focused, JSON.stringify(s));
   await typeKw('玻璃');
   await shot('mobile-dark-results');
+  await evalJs(`document.querySelector('[data-sg-search-close]').click()`);
+
+  const toolsState = () => evalJs(`(() => {
+    const tools = document.querySelector('[data-sg-rightside]');
+    const style = getComputedStyle(tools);
+    return { hidden: tools.classList.contains('is-scroll-hidden'), visibility: style.visibility, pointerEvents: style.pointerEvents };
+  })()`);
+  await evalJs(`document.querySelector('[data-sg-sheet-open]').focus(); window.scrollTo(0, 0)`);
+  await sleep(100);
+  await evalJs('window.scrollTo(0, 600)');
+  await sleep(250);
+  let tools = await toolsState();
+  check('移动 FAB 下滚隐藏且不保留透明点击层', tools.hidden && tools.visibility === 'hidden' && tools.pointerEvents === 'none', JSON.stringify(tools));
+  await evalJs('window.scrollTo(0, 400)');
+  await sleep(250);
+  tools = await toolsState();
+  check('移动 FAB 上滚恢复', !tools.hidden && tools.visibility === 'visible', JSON.stringify(tools));
+  await evalJs(`document.querySelector('[data-sg-rightside-config]').focus(); window.scrollTo(0, 700)`);
+  await sleep(100);
+  check('移动 FAB 焦点存在时不隐藏', !(await toolsState()).hidden, 'focus-within');
+  await evalJs(`document.querySelector('[data-sg-rightside-config]').click(); document.querySelector('[data-sg-sheet-open]').focus(); window.scrollTo(0, 900)`);
+  await sleep(100);
+  check('移动 FAB 设置展开时不隐藏', !(await toolsState()).hidden, 'expanded');
+  await evalJs(`document.querySelector('[data-sg-rightside-config]').click(); document.querySelector('[data-sg-sheet-open]').focus(); window.scrollTo(0, 16)`);
+  await sleep(100);
+  check('移动 FAB 顶部复位', !(await toolsState()).hidden, 'y <= 16');
+
+  await openSheet();
+  await evalJs(`(() => { const link = document.querySelector('.sg-sheet a'); link.href = '/preview-post.html'; link.click(); })()`);
+  await sleep(1200);
+  sheet = await sheetState();
+  check('抽屉 PJAX 换页清理关闭态与滚动锁', !sheet.open && sheet.inert && !sheet.locked && await evalJs(`document.querySelector('#sg-main')?.dataset.sgPage === 'post'`), JSON.stringify(sheet));
   await send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
 
   // 输出

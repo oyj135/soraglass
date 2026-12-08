@@ -47,10 +47,10 @@ if ($sgView !== '') {
 ?>
 <main id="sg-main" tabindex="-1" class="sg-main sg-article-layout" data-sg-page="page" data-sg-cid="<?php echo (int) $this->cid; ?>">
   <header class="sg-post-banner">
-    <h1 class="sg-post-banner-title"><?php echo sg_e((string) $this->title); ?></h1>
+    <h1 class="sg-post-banner-title"><?php echo sg_e(trim((string) $this->title) ?: '未命名页面'); ?></h1>
     <div class="sg-post-banner-meta">
       <div class="sg-post-meta-line">
-        <span class="sg-post-meta-item is-updated"><?php echo sg_icon_color('update'); ?>更新于 <?php $this->date('Y-m-d H:i'); ?></span>
+        <span class="sg-post-meta-item is-updated"><?php echo sg_icon('history'); ?>更新于 <?php $this->date('Y-m-d H:i'); ?></span>
       </div>
     </div>
   </header>

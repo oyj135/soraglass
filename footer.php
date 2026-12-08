@@ -56,7 +56,7 @@ if ($sgName === '') {
   <span class="sg-neko-msg" data-sg-neko-msg></span>
 </div>
 
-<audio data-sg-audio preload="metadata"></audio>
+<audio data-sg-audio preload="none"></audio>
 <div class="sg-toast" data-sg-toast role="status" aria-live="polite"></div>
 <?php /* 访客统计（2026-11-16 第三轮，对齐 Fomalhaut 的 busuanzi 方案）：
    异步加载计数镜像，回写 #busuanzi_value_site_uv / site_pv；加载失败时占位「—」保留，不阻塞页面也不伪造数字。

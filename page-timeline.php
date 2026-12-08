@@ -51,9 +51,10 @@ try {
             'permalink' => (string) $sgRecent->permalink,
             // Widget::date() 是「打印」而非「返回」，取格式化串要用 ->date->format()
             'date'      => $sgRecent->date->format('Y.m.d'),
-            'stamp'     => (int) ($sgRecent->date->timestamp ?? 0),
+            'stamp'     => (int) ($sgRecent->date->timeStamp ?? 0),
             'sticky'    => (int) sg_field($sgRecent, 'sticky', '0'),
-            'cover'     => sg_cover($sgRecent),
+            'cover'     => sg_media(sg_field($sgRecent, 'cover', '')),
+            'views'     => sg_card_views($sgRecent->fields->views ?? null),
             'desc'      => sg_card_desc($sgRecent),
             'cates'     => $sgRowCates,
             'tagRows'   => $sgRowTags,
@@ -122,7 +123,7 @@ if ($sgTotal !== count($sgAllPosts)) {
     $sgSub .= ' · 当前筛选 ' . $sgTotal . ' 篇';
 }
 $sgHead = [
-    'title'  => (string) $this->title,
+    'title'  => trim((string) $this->title) ?: '知识档案',
     'sub'    => $sgSub,
     'center' => false,
 ];
@@ -151,41 +152,22 @@ $sgHead = [
           $sgDesc = mb_substr($sgDesc, 0, 48, 'UTF-8') . '…';
       }
     ?>
-    <article class="sg-feature-card" data-sg-archive-card>
-      <?php if ((int) ($sgPost['sticky'] ?? 0) > 0) : ?>
-      <div class="sg-sticky-badge"><?php echo sg_icon_color('pin'); ?>精选<span class="sg-sticky-shine" aria-hidden="true"></span></div>
-      <?php endif; ?>
-      <a class="sg-feature-media" href="<?php echo sg_e($sgPost['permalink']); ?>" tabindex="-1" aria-hidden="true">
-        <img src="<?php echo sg_e($sgPost['cover']); ?>" alt="" loading="lazy">
-        <?php if ($sgDesc !== '') : ?>
-        <span class="sg-feature-quote">「<?php echo sg_e($sgDesc); ?>」</span>
-        <?php endif; ?>
-        <span class="sg-feature-arrow" aria-hidden="true"></span>
-      </a>
-      <div class="sg-feature-body">
-        <h3 class="sg-feature-title"><a href="<?php echo sg_e($sgPost['permalink']); ?>"><?php echo sg_e($sgPost['title']); ?></a></h3>
-        <?php /* 日期独占一行，分类路径与全部标签在细线下分组。 */ ?>
-        <div class="sg-feature-meta">
-          <span class="is-date"><?php echo sg_icon_color('clock'); ?><time datetime="<?php echo sg_e($sgPost['date']); ?>"><?php echo sg_e($sgAgo !== '' ? '发表于 ' . $sgAgo : '发表于 ' . $sgPost['date']); ?></time></span>
-          <?php if (!empty($sgPost['cates']) || !empty($sgPost['tagRows'])) : ?>
-          <div class="sg-feature-taxonomy">
-          <?php endif; ?>
-          <?php if (!empty($sgPost['cates'])) : ?>
-          <span class="is-cate"><?php echo sg_icon_color('folder'); ?><?php foreach ($sgPost['cates'] as $sgIdx => $sgCate) : ?><a class="sg-meta-link" href="<?php echo sg_e((string) $sgCate['url']); ?>"><?php echo sg_e((string) $sgCate['name']); ?></a><?php if ($sgIdx < count($sgPost['cates']) - 1) : ?><i class="sg-meta-sep" aria-hidden="true">&gt;</i><?php endif; ?><?php endforeach; ?></span>
-          <?php endif; ?>
-          <?php if (!empty($sgPost['tagRows'])) : ?>
-          <span class="is-tags"><?php echo sg_icon_color('tag'); ?><?php foreach ($sgPost['tagRows'] as $sgIdx => $sgTag) : ?><a class="sg-meta-link" href="<?php echo sg_e((string) $sgTag['url']); ?>"><?php echo sg_e((string) $sgTag['name']); ?></a><?php if ($sgIdx < count($sgPost['tagRows']) - 1) : ?><span class="sg-meta-sep" aria-hidden="true"> • </span><?php endif; ?><?php endforeach; ?></span>
-          <?php endif; ?>
-          <?php if (!empty($sgPost['cates']) || !empty($sgPost['tagRows'])) : ?>
-          </div>
-          <?php endif; ?>
-        </div>
-      </div>
-    </article>
+    <?php echo sg_feature_card_html([
+        'url' => $sgPost['permalink'],
+        'cover' => $sgPost['cover'],
+        'quote' => $sgDesc,
+        'title' => $sgPost['title'],
+        'dateText' => $sgAgo !== '' ? '发表于 ' . $sgAgo : '发表于 ' . $sgPost['date'],
+        'cates' => $sgPost['cates'],
+        'tagRows' => $sgPost['tagRows'],
+        'sticky' => $sgPost['sticky'],
+        'views' => $sgPost['views'],
+        'archive' => true,
+    ]); ?>
     <?php endforeach; ?>
   </div>
 
-  <?php if ($sgTotal === 0) : ?>
+  <?php if ($sgTotal === 0 && $sgAllPosts) : ?>
   <p class="sg-filter-empty">这个频段没有接收到任何信号，换个标签试试。</p>
   <?php endif; ?>
 
@@ -217,7 +199,7 @@ $sgHead = [
   <?php if (!$sgAllPosts) : ?>
   <div class="sg-glass sg-notfound">
     <span class="sg-notfound-code">空</span>
-    <h1>还没有研究记录</h1>
+    <h2>还没有研究记录</h2>
     <p>发布第一篇文章后，这里会自动按时间归档。</p>
   </div>
   <?php endif; ?>

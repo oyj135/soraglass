@@ -30,36 +30,36 @@ try {
   <?php if (sg_assistant_enabled()) : ?>
   <button class="sg-rightside-btn sg-rightside-ai" type="button" data-sg-assistant-open
     aria-label="AI 助手" aria-haspopup="dialog" aria-controls="sg-assistant">
-    <?php echo sg_icon_color('sparkles'); ?>
+    <?php echo sg_icon('sparkles'); ?>
   </button>
   <?php endif; ?>
   <div class="sg-rightside-hidden" id="sg-rightside-hidden" data-sg-rightside-hidden>
     <?php if ($sgMusicHref !== '') : ?>
     <a class="sg-rightside-btn" data-sg-music-entry href="<?php echo sg_e($sgMusicHref); ?>" aria-label="音乐馆" title="音乐馆">
-      <?php echo sg_icon_color('music'); ?>
+      <?php echo sg_icon('music'); ?>
     </a>
     <?php endif; ?>
     <button class="sg-rightside-btn" type="button" data-sg-theme-toggle aria-label="切换昼夜模式">
-      <?php echo sg_icon_color('sun', 'sg-i-sun'); ?>
-      <?php echo sg_icon_color('moon', 'sg-i-moon'); ?>
+      <?php echo sg_icon('sun', 'sg-i-sun'); ?>
+      <?php echo sg_icon('moon', 'sg-i-moon'); ?>
     </button>
     <?php if (sg_is_reading_page($this)) : ?>
     <button class="sg-rightside-btn" type="button" data-sg-readmode-toggle aria-label="切换阅读模式" aria-pressed="false">
-      <?php echo sg_icon_color('book-open'); ?>
+      <?php echo sg_icon('book-open'); ?>
     </button>
     <?php endif; ?>
     <button class="sg-rightside-btn sg-rightside-down" type="button" data-sg-go-down aria-label="直达底部">
-      <?php echo sg_icon_color('arrow-down'); ?>
+      <?php echo sg_icon('arrow-down'); ?>
     </button>
   </div>
   <button class="sg-rightside-btn" type="button" data-sg-rightside-config aria-label="展开设置" aria-expanded="false" aria-controls="sg-rightside-hidden">
-    <?php echo sg_icon_color('settings'); ?>
+    <?php echo sg_icon('settings'); ?>
   </button>
   <button class="sg-rightside-btn sg-go-up" type="button" data-sg-go-up aria-label="回到顶部">
-    <?php echo sg_icon_color('arrow-up'); ?>
+    <?php echo sg_icon('arrow-up'); ?>
     <span class="sg-go-up-percent" data-sg-go-up-percent>0<span>%</span></span>
   </button>
   <button class="sg-rightside-btn sg-rightside-down" type="button" data-sg-go-down aria-label="直达底部">
-    <?php echo sg_icon_color('arrow-down'); ?>
+    <?php echo sg_icon('arrow-down'); ?>
   </button>
 </div>

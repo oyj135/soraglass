@@ -110,7 +110,8 @@ function sg_search_cards(array $rows): array
         $in = implode(',', array_map(static fn(array $row): int => (int) ($row['cid'] ?? 0), $rows));
         $fields = [];
         $stickyMap = [];
-        foreach ($db->fetchAll("SELECT cid, name, str_value, int_value FROM {$p}fields WHERE cid IN ({$in})") as $f) {
+        $views = [];
+        foreach ($db->fetchAll("SELECT cid, name, type, str_value, int_value FROM {$p}fields WHERE cid IN ({$in})") as $f) {
             $cid = (int) ($f['cid'] ?? 0);
             if ($cid <= 0) {
                 continue;
@@ -119,6 +120,9 @@ function sg_search_cards(array $rows): array
             $str = (string) ($f['str_value'] ?? '');
             if ($name !== '' && $str !== '') {
                 $fields[$cid][$name] = $str;
+            }
+            if ($name === 'views') {
+                $views[$cid] = sg_card_views($f);
             }
             if ($name === 'sticky') {
                 $level = (int) ($f['int_value'] ?? 0) > 0 ? (int) $f['int_value'] : (int) $str;
@@ -149,7 +153,6 @@ function sg_search_cards(array $rows): array
         }
 
         $options = sg_options();
-        $fallbackCover = (string) sg_opt('sgDefaultCover', sg_theme_url('dist/img/cover-default.svg'));
         $metaLink = static function (string $type, array $names, array $slugs) use ($options): array {
             $out = [];
             foreach ($names as $i => $name) {
@@ -193,9 +196,6 @@ function sg_search_cards(array $rows): array
             $stamp = (int) ($row['created'] ?? 0);
             $ago = sg_time_ago($stamp);
             $cover = trim((string) ($own['cover'] ?? ''));
-            if ($cover === '') {
-                $cover = $fallbackCover;
-            }
             $out[] = [
                 'url'      => sg_search_permalink($row),
                 'cover'    => sg_media($cover),
@@ -205,6 +205,7 @@ function sg_search_cards(array $rows): array
                 'cates'    => $metaLink('category', $cats[$cid] ?? [], $catSlugs[$cid] ?? []),
                 'tagRows'  => $metaLink('tag', $tags[$cid] ?? [], $tagSlugs[$cid] ?? []),
                 'sticky'   => $stickyMap[$cid] ?? 0,
+                'views'    => $views[$cid] ?? null,
             ];
         }
         return $out;

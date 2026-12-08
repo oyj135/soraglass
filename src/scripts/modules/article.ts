@@ -120,13 +120,26 @@ function initTOC(): void {
   onPageDispose(() => observer.disconnect());
 }
 
-/**
- * P1-8：代码块工具条（2026-11-16 改 mac 风格 + 折叠）。
- *
- * 每个 pre 顶部加一条 mac 工具条：左侧红黄绿三色圆点 + 语言标签，
- * 右侧复制按钮 + 折叠按钮。与语法高亮解耦，highlight.js 加载失败时仍可用。
- * 折叠态按代码块序号存 localStorage，刷新后保持；不影响复制与高亮。
- */
+/** 保留表格节点与作者表头关系；重复挂载只增强尚未包装的表格。 */
+function initTables(): void {
+  document.querySelectorAll<HTMLTableElement>('[data-sg-article] table').forEach((table, index) => {
+    if (table.parentElement?.classList.contains('sg-table-wrap')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'sg-table-wrap';
+    wrap.tabIndex = 0;
+    wrap.setAttribute('role', 'region');
+    const caption = table.caption?.textContent?.trim();
+    if (caption && table.caption?.id) {
+      wrap.setAttribute('aria-labelledby', table.caption.id);
+    } else {
+      wrap.setAttribute('aria-label', caption || `表格 ${index + 1}`);
+    }
+    table.before(wrap);
+    wrap.appendChild(table);
+  });
+}
+
+/** 代码工具条与高亮解耦；复制、折叠及原有本地状态保持不变。 */
 function initCodeBlocks(): void {
   const foldKey = (i: number): string => `sg-codefold-${i}`;
   const readFold = (i: number): boolean => {
@@ -154,7 +167,9 @@ function initCodeBlocks(): void {
     code.tabIndex = 0;
     code.setAttribute('role', 'region');
     code.setAttribute('aria-label', `代码块 ${index + 1}`);
-    const match = code.className.match(/language-([\w+#-]+)/);
+    const match = `${code.className} ${pre.className}`.match(/(?:^|\s)(?:language|lang)-([\w+#-]+)/i);
+    const language = match?.[1].toLowerCase() ?? 'text';
+    const labels: Record<string, string> = { json: 'JSON', bash: 'Bash', sh: 'Bash', shell: 'Bash', php: 'PHP', text: 'Text', plaintext: 'Text' };
     const bar = document.createElement('div');
     bar.className = 'sg-code-bar';
 
@@ -170,7 +185,7 @@ function initCodeBlocks(): void {
 
     const lang = document.createElement('span');
     lang.className = 'sg-code-lang';
-    lang.textContent = match?.[1] ?? 'text';
+    lang.textContent = labels[language] ?? match?.[1] ?? 'Text';
 
     const actions = document.createElement('span');
     actions.className = 'sg-code-actions';
@@ -579,6 +594,7 @@ function initZiHl(): void {
 }
 
 export function initArticle(): void {
+  initTables();
   initTOC();
   initAsidePin();
   initProseImages(); // 先把正文裸图包成灯箱链接，再统一绑定灯箱

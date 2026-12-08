@@ -269,15 +269,18 @@ html.dark .sg-footer-zone::before {
   border-bottom: 1px solid var(--sg-border);
 }
 
-.sg-main[data-sg-page="archives"] .sg-timeline-year-num { font-size: 1.75rem; font-weight: 900; letter-spacing: -.02em; }
+.sg-main[data-sg-page="archives"] .sg-timeline-year-num { margin: 0; font-size: 1.75rem; font-weight: 900; letter-spacing: -.02em; }
 .sg-main[data-sg-page="archives"] .sg-timeline-year-count { font-size: .75rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--sg-muted); }
 
 .sg-main[data-sg-page="archives"] .sg-timeline-month { margin-top: 1rem; }
 @media (min-width: 768px) {
-  .sg-main[data-sg-page="archives"] .sg-timeline-month { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: 1.25rem; }
+  .sg-main[data-sg-page="archives"] .sg-timeline-month { display: grid; grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr); gap: 1.25rem; }
 }
 
 .sg-main[data-sg-page="archives"] .sg-timeline-month-title {
+  min-width: 4.5rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
   gap: .35rem;

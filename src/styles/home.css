@@ -16,8 +16,11 @@
 /* 2026-11-19 撤销「日间瓷白导航条」：实底横条把首屏壁纸顶部整条挡住，
    用户要求回到夜间同款 —— 透明 + 顶部渐隐 scrim，文字压白。 */
 
-/* ---------- 100vh 全屏首屏 ---------- */
-.sg-main--home { padding-top: 0; } /* 首屏自带全高，去掉主容器顶部留白；滚动后由正文区自行留白 */
+/* ---------- 可随内容撑高的通栏首屏 ---------- */
+.sg-main.sg-main--home { width: 100%; max-width: none; padding-top: 0; }
+.sg-home-body, .sg-home-support { width: min(95%, 78rem); margin-inline: auto; }
+@media (min-width: 768px) { .sg-home-body, .sg-home-support { width: min(90%, 78rem); } }
+@media (min-width: 1280px) { .sg-home-body, .sg-home-support { width: min(90%, 84rem); } }
 
 /* 100vh 全屏首屏：不再自备图片层，直接透出身后 fixed 的全站壁纸（同 fomalhaut
    full_page 的 background-attachment:fixed）—— 首屏与正文天然共用同一张图，
@@ -25,16 +28,16 @@
 .sg-front {
   position: relative;
   isolation: isolate;
-  height: 100vh;
-  height: 100svh;
-  min-height: 30rem;
-  margin-inline: calc(50% - 50vw); /* 出血到视口全宽（.sg-main 有 max-width 与 padding） */
-  width: 100vw;
+  min-height: clamp(480px, 66vh, 640px);
+  min-height: clamp(480px, 66dvh, 640px);
+  width: 100%;
+  padding: calc(7rem + env(safe-area-inset-top, 0px)) 0 1.5rem;
   display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  color: #fff;
+  color: var(--sg-wall-white-ink);
 }
 /* 首屏遮罩（2026-11-17 第十六轮恢复，对齐源站 #page-header:before 的
    alpha($dark-black, .3) = rgba(0,0,0,.3)）：
@@ -46,7 +49,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: rgba(0, 0, 0, var(--sg-front-veil, .52));
+  background: rgba(0, 0, 0, calc(var(--sg-front-veil, .52) + var(--sg-front-veil-extra, 0)));
   pointer-events: none;
 }
 /* 首屏文案层；日间深墨字 + 浅色提亮遮罩，夜间宣纸白 + 低饱和竹青霓虹。 */
@@ -55,25 +58,14 @@
   z-index: 1;
   width: min(90%, 46rem);
   text-align: center;
-  padding-bottom: 4rem;
+  padding-block: 1rem;
+  margin-block: auto;
+  text-wrap: balance;
 }
-/* 首屏标题/副标题发光字（2026-11-21 重调）：
-   仍沿用源站 `#site-title / #site-subtitle` 的逐段换色节奏，但不用源站的
-   高饱和彩虹——只在主题已有的青瓷 #8fd9c9 / 月白 #eae5d6 / 淡朱 #d8a79e
-   三色间轮询，三层柔光固定半径，避免变成彩色霓虹灯。日间明确关掉。 */
-.sg-front-title, .sg-front-sub { text-shadow: none; }
-html.dark .sg-front-title, html.dark .sg-front-sub { text-shadow: none; animation: sg-front-neon 12s linear infinite; }
-@keyframes sg-front-neon {
-  0%, 100% { text-shadow: 0 0 8px rgba(143, 217, 201, .70), 0 0 22px rgba(143, 217, 201, .42), 0 0 46px rgba(143, 217, 201, .24); }
-  12.5% { text-shadow: 0 0 8px rgba(234, 229, 214, .70), 0 0 22px rgba(234, 229, 214, .42), 0 0 46px rgba(234, 229, 214, .24); }
-  25%, 62.5% { text-shadow: 0 0 8px rgba(216, 167, 158, .70), 0 0 22px rgba(216, 167, 158, .42), 0 0 46px rgba(216, 167, 158, .24); }
-  37.5%, 75% { text-shadow: 0 0 8px rgba(143, 217, 201, .70), 0 0 22px rgba(143, 217, 201, .42), 0 0 46px rgba(143, 217, 201, .24); }
-  50%, 87.5% { text-shadow: 0 0 8px rgba(234, 229, 214, .70), 0 0 22px rgba(234, 229, 214, .42), 0 0 46px rgba(234, 229, 214, .24); }
-}
-@media (prefers-reduced-motion: reduce) { html.dark .sg-front-title, html.dark .sg-front-sub { animation: none; } }
+/* 标题只靠遮罩取得可读性，不给文字加阴影或发光动画。 */
 .sg-front-title {
   margin: 0 0 1rem;
-  font-size: clamp(1.8rem, 5vw, 2.85rem);
+  font-size: clamp(1.8rem, 1.15rem + 3vw, 2.85rem);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: .01em;
@@ -108,45 +100,48 @@ html.dark .sg-front-title, html.dark .sg-front-sub { text-shadow: none; animatio
   padding: .55rem 1.1rem;
   border: 1px solid rgba(255, 255, 255, .6);
   border-radius: var(--sg-radius-inner);
-  background: rgba(2, 6, 23, .55);
-  color: #fff;
+  background: var(--sg-overlay);
+  color: var(--sg-wall-white-ink);
   font-size: .95rem;
   transition: background-color var(--sg-dur-fast);
 }
-.sg-front-read:is(:hover, :focus-visible) { background: #9d3b2f; } /* 2026-11-22：朱批实底，昼夜同款 */
+.sg-front-read:is(:hover, :focus-visible) { background: var(--sg-warm-fill); color: var(--sg-wall-white-ink); } /* 2026-11-22：朱批实底，昼夜同款 */
 @media (pointer: coarse) { .sg-front-social-link { min-width: 2.75rem; min-height: 2.75rem; } }
 .sg-front-social-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 1px solid rgba(255, 255, 255, .38);
   border-radius: 50%;
   background: rgba(255, 255, 255, .10);
-  color: #fff;
+  color: var(--sg-wall-white-ink);
   transition: background-color .25s var(--sg-ease), transform .25s var(--sg-ease);
 }
-.sg-front-social-link svg { width: 1.1rem; height: 1.1rem; }
+.sg-front-social-link svg { width: 1.1rem; height: 1.1rem; color: inherit; }
+/* 社交 SVG 的品牌内联填充只在 Hero 中转为浅色，不全局改图标库。 */
+.sg-front-social-link svg [fill]:not([fill="none"]) { fill: currentColor; }
+.sg-front-social-link svg [stroke]:not([stroke="none"]) { stroke: currentColor; }
+.sg-front :is(a, button):focus-visible { outline: 2px solid var(--sg-wall-white-ink); outline-offset: 4px; }
 .sg-front-social-link:hover { background: rgba(255, 255, 255, .26); transform: translateY(-3px); }
 .sg-front-next {
-  position: absolute;
-  left: 50%;
-  bottom: 2.25rem;
+  position: relative;
+  flex: none;
+  min-height: 2.75rem;
   z-index: 2;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   gap: .35rem;
-  transform: translateX(-50%);
   padding: .35rem .75rem;
   border: 0;
   background: none;
-  color: #fff;
+  color: var(--sg-wall-white-ink);
   cursor: pointer;
   text-shadow: none;
 }
-.sg-front-next-label { font-size: .72rem; letter-spacing: .25em; opacity: .85; text-shadow: none; }
+.sg-front-next-label { font-size: .72rem; letter-spacing: .25em; opacity: 1; text-shadow: none; }
 .sg-front-next svg { width: 1.75rem; height: 1.75rem; animation: sg-front-bob 2s var(--sg-ease) infinite; }
 @keyframes sg-front-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .sg-front-next svg { animation: none; } }
@@ -169,9 +164,14 @@ html:not(.dark) .sg-front-title { text-wrap: balance; }
   min-width: 0;
 }
 @media (min-width: 1024px) {
-  /* 右栏不 sticky：与左栏一起随页面滚动（对齐参考站作者卡随页滚动的取舍） */
   .sg-home-body { flex-direction: row; align-items: flex-start; gap: 2rem; }
-  .sg-home-aside { width: 20rem; flex: 0 0 20rem; }
+  .sg-home-aside { position: sticky; top: calc(5.5rem + env(safe-area-inset-top, 0px)); align-self: flex-start; width: 20rem; flex: 0 0 20rem; }
+  .sg-home-support { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr); align-items: start; gap: 1.5rem; }
+  .sg-home-support .sg-sidebar-data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+}
+.sg-home-support { display: grid; gap: 1.5rem; }
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .sg-home-support .sg-sidebar-data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
 }
 @media (min-width: 1280px) {
   .sg-home-aside { width: 21rem; flex-basis: 21rem; }
@@ -182,25 +182,22 @@ html:not(.dark) .sg-front-title { text-wrap: balance; }
 .sg-home-section-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
 .sg-home-section-title { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.25rem; font-weight: 700; }
 /* 日间「精选」标题加局部深墨玻璃胶囊衬底，避免纯白文字直接压亮部壁纸；图标用亮雾青与纯白拉开色相 */
-html:not(.dark) .sg-home-section-title {
-  color: #fff;
-  padding: .24rem .85rem;
-  border-radius: 999px;
-  background: rgba(2, 6, 23, var(--sg-front-veil, .52));
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .20), 0 2px 10px rgba(0, 0, 0, .18);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+.sg-home-section-title {
+  color: var(--sg-text);
+  padding: .35rem .85rem;
+  border: 1px solid var(--sg-card-border);
+  border-radius: var(--sg-radius-inner);
+  background: var(--sg-card);
 }
 .sg-home-section-title svg { width: 1.15rem; height: 1.15rem; color: var(--sg-accent-ink); }
-html:not(.dark) .sg-home-section-title svg { color: var(--sg-accent-soft); }
+.sg-home-section-title svg { color: currentColor; }
 
 /* 首页文章栅格（2026-11-18 视觉改造）：≥1280 三列（卡宽 ≈293px，同源站 multicard）、
    572–1279 两列、更窄单列；6 篇在三种列数下都整行收尾。行/列间距同源站 20px。
    卡内标题/元信息行数改由容器查询按卡宽决定（components.css），不再按视口 override。 */
 /* 2026-11-22 第五十三轮：首页主栏加宽 —— 基础档 72 → 78rem、≥1280 三栏档 80 → 84rem，
    精选卡单卡宽度约 +8~11%，封面更舒展；其它页面仍走 layout.css 的 72rem，不受影响。 */
-.sg-main[data-sg-page="index"] { max-width: 78rem; }
-@media (min-width: 1280px) { .sg-main[data-sg-page="index"] { max-width: 84rem; } }
+/* main 本身通栏，内容栅格宽度由 sg-home-body / sg-home-support 约束。 */
 
 .sg-home-grid { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
 @media (min-width: 572px) { .sg-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -232,16 +229,16 @@ html:not(.dark) .sg-home-section-title svg { color: var(--sg-accent-soft); }
    单独压到深朱 #7d3229 承托白字。 */
 a.sg-home-cate:hover {
   background: var(--sg-warm);
-  color: #fff;
+  color: var(--sg-wall-white-ink);
   padding-left: 1.2rem;
   box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--sg-warm) 70%, transparent);
 }
 html.dark a.sg-home-cate:hover {
-  background: #7d3229;
+  background: var(--sg-warm-fill);
   box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .6);
 }
 a.sg-home-cate:hover .sg-home-cate-count { color: rgba(255, 255, 255, .78); }
-a.sg-home-cate:hover > svg:last-child { color: #fff; transform: translateX(2px); }
+a.sg-home-cate:hover > svg:last-child { color: var(--sg-wall-white-ink); transform: translateX(2px); }
 .sg-home-cate > svg:first-child { width: .95rem; height: .95rem; flex: none; }
 .sg-home-cate-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-home-cate-count { color: var(--sg-muted); font-size: .78rem; transition: color .35s var(--sg-ease); }
@@ -389,7 +386,7 @@ html.dark .sg-hcard { background-color: var(--sg-card); background-image: var(--
    保留 card 色软垫；避免满色把两段文字吃掉（88% 那行尤其明显）。 */
 .sg-hcd-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--sg-warm) 16%, transparent), color-mix(in srgb, var(--sg-warm) 36%, transparent)); transition: width .6s var(--sg-ease); }
 .sg-hcd-bar em { position: relative; z-index: 1; display: block; padding-left: .55em; line-height: 1.8em; font-style: normal; font-weight: 700; color: var(--sg-warm); font-variant-numeric: tabular-nums; }
-.sg-hcd-bar b { position: absolute; z-index: 1; right: .55em; top: 0; line-height: 1.8em; font-weight: 400; color: var(--sg-muted); text-shadow: 0 0 3px var(--sg-card); }
+.sg-hcd-bar b { position: absolute; z-index: 1; right: .55em; top: 0; line-height: 1.8em; font-weight: 400; color: var(--sg-muted); background: var(--sg-card); }
 /* 窄屏侧栏是整宽，内容别拉太散（源站同款 380px 上限） */
 @media (max-width: 900px) {
   .sg-hcal-main, .sg-hcd-main { max-width: 380px; margin: 0 auto; }
@@ -401,6 +398,19 @@ html.dark .sg-hcard { background-color: var(--sg-card); background-image: var(--
   .sg-hweather-place { align-items: flex-start; margin-left: .35rem; text-align: left; }
 }
 
+/* 角饰留在卡内空白处，不伸入页边或相邻卡片；只调整装饰，不裁内容。 */
+.sg-home-aside .sg-profile::after,
+.sg-aside .sg-author-card::after {
+  top: .5rem;
+  right: .5rem;
+  width: 2rem;
+  height: 2.3rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-front-social-link { transition: none; }
+  .sg-front-social-link:hover { transform: none; }
+}
+
 /* ---------- 小站资讯卡（对齐 Fomalhaut card_webinfo 新版：KPI + 时间条 + 年度产出柱状） ---------- */
 .sg-hinfo-kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .sg-hinfo-kpi-item { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .6rem .2rem; border-radius: var(--sg-radius-inner); background: var(--sg-chip); text-decoration: none; transition: background-color .25s ease-in-out, transform .25s ease-in-out; }
@@ -410,7 +420,7 @@ html:not(.dark) .sg-hinfo-visit-item:is(:hover, :focus-visible) {
   background-color: var(--sg-filter-active);
   transform: translateY(-2px);
 }
-html:not(.dark) :is(.sg-hinfo-kpi-item, .sg-hinfo-visit-item):is(:hover, :focus-visible) :is(.sg-hinfo-num, .sg-hinfo-label, .sg-hinfo-time, .sg-hinfo-time-item, .sg-hinfo-time-item b, .sg-hinfo-time-sep, .sg-hinfo-visit-num, .sg-hinfo-visit-label) { color: #fff; }
+html:not(.dark) :is(.sg-hinfo-kpi-item, .sg-hinfo-visit-item):is(:hover, :focus-visible) :is(.sg-hinfo-num, .sg-hinfo-label, .sg-hinfo-time, .sg-hinfo-time-item, .sg-hinfo-time-item b, .sg-hinfo-time-sep, .sg-hinfo-visit-num, .sg-hinfo-visit-label) { color: var(--sg-wall-white-ink); }
 a.sg-hinfo-kpi-item { transition: background-color .2s var(--sg-ease); }
 html:not(.dark) a.sg-hinfo-kpi-item:hover { background: var(--sg-filter-active); }
 /* 2026-11-22：夜间访客数与 KPI 卡同款悬浮 —— 实底 + 上浮 + 数字/标签一并转白。
@@ -419,7 +429,7 @@ html.dark :is(.sg-hinfo-kpi-item, .sg-hinfo-visit-item):is(:hover, :focus-visibl
   background-color: var(--sg-filter-active);
   transform: translateY(-2px);
 }
-html.dark :is(.sg-hinfo-kpi-item, .sg-hinfo-visit-item):is(:hover, :focus-visible) :is(.sg-hinfo-num, .sg-hinfo-label, .sg-hinfo-visit-num, .sg-hinfo-visit-label) { color: #fff; }
+html.dark :is(.sg-hinfo-kpi-item, .sg-hinfo-visit-item):is(:hover, :focus-visible) :is(.sg-hinfo-num, .sg-hinfo-label, .sg-hinfo-visit-num, .sg-hinfo-visit-label) { color: var(--sg-wall-white-ink); }
 .sg-hinfo-num { font-size: 1.15rem; font-weight: 700; color: var(--sg-warm); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .sg-hinfo-label { font-family: var(--font-sans); font-size: .72rem; /* 2026-11-28 P1-3：中文标签，.66rem → .72rem */ color: var(--sg-muted); }
 .sg-hinfo-time { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .45rem; margin-top: .9rem; padding-top: .75rem; border-top: 1px solid var(--sg-line); font-size: .72rem; color: var(--sg-muted); }
@@ -460,23 +470,23 @@ html:not(.dark) a.sg-home-cate:hover {
    源站 #page-header:before = alpha($dark-black, .3) = rgba(0,0,0,.3)，
    #site-title 纯白、#site-subtitle 浅灰。**白字一律不带描边/阴影**（用户明确要求），
    可读性全部交给遮罩浓度。 */
-html:not(.dark) .sg-front { color: #fff; }
-html:not(.dark) .sg-front-title { color: #fff; text-shadow: none; }
-html:not(.dark) .sg-front-sub { color: #fff; text-shadow: none; }
+html:not(.dark) .sg-front { color: var(--sg-wall-white-ink); }
+html:not(.dark) .sg-front-title { color: var(--sg-wall-white-ink); text-shadow: none; }
+html:not(.dark) .sg-front-sub { color: var(--sg-wall-white-ink); text-shadow: none; }
 html:not(.dark) .sg-front-caret { background: #fff; }
 html:not(.dark) .sg-front-read {
   border-color: rgba(255, 255, 255, .6);
-  background: rgba(2, 6, 23, .55);
-  color: #fff;
+  background: var(--sg-overlay);
+  color: var(--sg-wall-white-ink);
 }
-html:not(.dark) .sg-front-read:is(:hover, :focus-visible) { background: var(--sg-warm-fill); color: #fff; }
+html:not(.dark) .sg-front-read:is(:hover, :focus-visible) { background: var(--sg-warm-fill); color: var(--sg-wall-white-ink); }
 html:not(.dark) .sg-front-social-link {
   border-color: rgba(255, 255, 255, .38);
   background: rgba(255, 255, 255, .10);
-  color: #fff;
+  color: var(--sg-wall-white-ink);
 }
 html:not(.dark) .sg-front-social-link:hover { background: rgba(255, 255, 255, .26); }
-html:not(.dark) .sg-front-next { color: #fff; text-shadow: none; }
+html:not(.dark) .sg-front-next { color: var(--sg-wall-white-ink); text-shadow: none; }
 html:not(.dark) .sg-front-next-label { text-shadow: none; }
 /* 日间不再单独覆盖 .sg-nav.is-front —— 全站导航统一在 components/nav.css 里给配方，
    两处各写一套会导致「首页导航与其他页导航不同色」的旧问题复发。 */

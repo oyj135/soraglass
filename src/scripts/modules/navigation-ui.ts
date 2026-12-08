@@ -9,13 +9,15 @@ function setSheet(open: boolean): void {
   if (open) {
     if (sheet.open) return;
     sheetOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    sheet.inert = false;
     sheet.classList.add('is-open');
     sheet.showModal();
   } else {
     const wasOpen = sheet.open;
     sheet.classList.remove('is-open');
     if (wasOpen) sheet.close();
-    if (wasOpen && sheetOpener?.isConnected) sheetOpener.focus({ preventScroll: true });
+    sheet.inert = true;
+    if (sheetOpener?.isConnected) sheetOpener.focus({ preventScroll: true });
     sheetOpener = null;
   }
   document.documentElement.classList.toggle('sg-lock', open);
@@ -32,6 +34,18 @@ function closeGroups(except?: HTMLElement): void {
   });
 }
 
+function openGroup(group: HTMLElement): void {
+  closeGroups(group);
+  group.classList.add('is-open');
+  group.querySelector('button')?.setAttribute('aria-expanded', 'true');
+}
+
+function closeGroupIfInactive(group: HTMLElement): void {
+  if (group.matches(':hover') || group.contains(document.activeElement)) return;
+  group.classList.remove('is-open');
+  group.querySelector('button')?.setAttribute('aria-expanded', 'false');
+}
+
 export function closeNavigationUI(): void {
   setSheet(false);
   closeGroups();
@@ -40,21 +54,10 @@ export function closeNavigationUI(): void {
 export function initNav(): void {
   const nav = document.querySelector<HTMLElement>('[data-sg-nav]');
   const sheet = document.querySelector<HTMLDialogElement>('[data-sg-sheet]');
-  /* A1（2026-11-19）：滚动后顶栏中央显示当前页名，点击回顶（源站 #name-container）。
-     文字取正文页头标题，拿不到就用 document.title 去掉「 - 站名」后缀。 */
+  /* 保留兼容挂点，但页名不再替换主导航。初始化也清理历史/PJAX 状态。 */
   const pageName = document.querySelector<HTMLElement>('[data-sg-nav-page]');
-  if (pageName) {
-    const heading = document.querySelector<HTMLElement>('.sg-page-title, .sg-front-title, .sg-article-head h1');
-    const raw = (heading?.textContent || document.title.split(/\s+-\s+/)[0] || '').trim();
-    if (raw) {
-      pageName.textContent = raw;
-      pageName.removeAttribute('hidden');
-    }
-    pageOn(pageName, 'click', event => {
-      event.preventDefault();
-      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    });
-  }
+  if (pageName) pageName.hidden = true;
+  setSheet(false);
   document.querySelectorAll<HTMLElement>('[data-sg-sheet-open]').forEach(button => {
     pageOn(button, 'click', () => setSheet(!sheet?.open));
   });
@@ -75,23 +78,31 @@ export function initNav(): void {
   pageOn(desktop, 'change', () => { if (desktop.matches) setSheet(false); });
   onPageDispose(() => setSheet(false));
   pageOn(document, 'keydown', event => {
-    if (event.key === 'Escape') closeNavigationUI();
+    if (event.key !== 'Escape') return;
+    const activeGroup = document.activeElement instanceof Element
+      ? document.activeElement.closest<HTMLElement>('[data-sg-nav-group]')
+      : null;
+    const restoreGroupFocus = !!activeGroup && activeGroup.classList.contains('is-open');
+    closeNavigationUI();
+    if (restoreGroupFocus) {
+      const button = activeGroup?.querySelector('button');
+      button?.focus({ preventScroll: true });
+      closeGroups();
+    }
   });
   if (!nav) return;
-  let last = window.scrollY;
   let ticking = false;
+  const sync = (): void => {
+    nav.classList.remove('is-hidden');
+    nav.classList.toggle('is-scrolled', window.scrollY > 16);
+    ticking = false;
+  };
   pageOn(window, 'scroll', () => {
     if (ticking) return;
     ticking = true;
-    pageFrame(() => {
-      const y = window.scrollY;
-      nav.classList.toggle('is-hidden', y > last && y > 56);
-      nav.classList.toggle('is-scrolled', y > 56);
-      if (y === 0) nav.classList.remove('is-hidden');
-      last = y;
-      ticking = false;
-    });
+    pageFrame(sync);
   }, { passive: true });
+  sync();
 }
 
 export function initNavMore(): void {
@@ -100,12 +111,27 @@ export function initNavMore(): void {
   groups.forEach(group => {
     const button = group.querySelector<HTMLButtonElement>('.sg-nav-group-btn');
     if (!button) return;
+    let pointerActivation = false;
+    pageOn(group, 'pointerenter', event => {
+      if (event.pointerType !== 'touch' && window.matchMedia('(hover: hover)').matches) openGroup(group);
+    });
+    pageOn(group, 'pointerleave', () => closeGroupIfInactive(group));
+    pageOn(button, 'pointerdown', () => { pointerActivation = true; });
+    pageOn(button, 'pointercancel', () => { pointerActivation = false; });
+    pageOn(group, 'focusin', () => { if (!pointerActivation) openGroup(group); });
+    pageOn(group, 'focusout', event => {
+      const next = event.relatedTarget;
+      if (!(next instanceof Node) || !group.contains(next)) closeGroupIfInactive(group);
+    });
     pageOn(button, 'click', event => {
       event.stopPropagation();
       const open = !group.classList.contains('is-open');
-      closeGroups(group);
-      group.classList.toggle('is-open', open);
-      button.setAttribute('aria-expanded', String(open));
+      pointerActivation = false;
+      if (open) openGroup(group);
+      else if (!group.matches(':hover')) {
+        group.classList.remove('is-open');
+        button.setAttribute('aria-expanded', 'false');
+      }
     });
   });
   pageOn(document, 'click', event => {

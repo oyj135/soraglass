@@ -16,6 +16,20 @@ function sg_field($archive, string $key, string $default = ''): string
     }
 }
 
+/** 列表只读阅读量：缺失/非数字不伪造 0，兼容 fields 行与 Widget 已加载的字段值。 */
+function sg_card_views($value): ?int
+{
+    if (is_array($value)) {
+        $value = ($value['type'] ?? 'str') === 'int'
+            ? ($value['int_value'] ?? null)
+            : ($value['str_value'] ?? null);
+    }
+    if ((!is_int($value) && !is_string($value)) || !preg_match('/^\d+$/D', trim((string) $value))) {
+        return null;
+    }
+    return (int) $value;
+}
+
 function sg_cover($archive): string
 {
     return sg_field($archive, 'cover', sg_opt('sgDefaultCover', sg_theme_url('dist/img/cover-default.svg')));
@@ -658,10 +672,14 @@ function sg_home_articles(int $limit = 2): array
 
         $in = implode(',', array_map(static fn($row): int => (int) ($row['cid'] ?? 0), $rows));
         $fields = [];
-        foreach ($db->fetchAll("SELECT cid, name, str_value FROM {$p}fields WHERE cid IN ({$in})") as $f) {
+        $views = [];
+        foreach ($db->fetchAll("SELECT cid, name, type, str_value, int_value FROM {$p}fields WHERE cid IN ({$in})") as $f) {
             $cid = (int) ($f['cid'] ?? 0);
             if ($cid > 0 && (string) ($f['str_value'] ?? '') !== '') {
                 $fields[$cid][(string) $f['name']] = (string) $f['str_value'];
+            }
+            if ($cid > 0 && ($f['name'] ?? '') === 'views') {
+                $views[$cid] = sg_card_views($f);
             }
         }
         $cats = [];
@@ -684,7 +702,6 @@ function sg_home_articles(int $limit = 2): array
         }
 
         $options = sg_options();
-        $fallbackCover = (string) sg_opt('sgDefaultCover', sg_theme_url('dist/img/cover-default.svg'));
 
         /* meta 链接构造（第十八轮对齐源站：分类/标签全部可点）。Router::url 路由表
            由归档组件初始化；路由缺失或参数不齐时返回 '#'/{占位}，此时降级为纯文本。 */
@@ -717,7 +734,7 @@ function sg_home_articles(int $limit = 2): array
                 continue;
             }
             $text = (string) ($row['text'] ?? '');
-            /* Markdown 存文先转 HTML，供下方封面兑底抽 <img> 用（summary 已改为 description-only） */
+            /* Markdown 转 HTML 仅用于摘要；列表封面只读取显式 cover。 */
             if (strncmp($text, '<!--markdown-->', 15) === 0) {
                 $text = \Utils\Markdown::convert(substr($text, 15));
             }
@@ -746,9 +763,6 @@ function sg_home_articles(int $limit = 2): array
             $stamp = (int) ($row['created'] ?? 0);
             $ago = sg_time_ago($stamp);
             $cover = trim((string) ($own['cover'] ?? ''));
-            if ($cover === '') {
-                $cover = $fallbackCover;
-            }
 
             $out[] = [
                 'url'      => (string) \Typecho\Common::url($path, $options->index),
@@ -759,6 +773,7 @@ function sg_home_articles(int $limit = 2): array
                 'cates'    => $metaLink('category', $cats[$cid] ?? [], $cats[$cid . ':slug'] ?? []),
                 'tagRows'  => $metaLink('tag', $tags[$cid] ?? [], $tagSlugs[$cid] ?? []),
                 'sticky'   => $stickyMap[$cid] ?? 0,
+                'views'    => $views[$cid] ?? null,
             ];
         }
         /* 置顶优先、同级按时间倒序（对齐源站「置顶卡片显示在精选位」） */
@@ -818,75 +833,64 @@ function sg_home_categories(int $limit = 6): array
     }
 }
 
-/**
- * 「最新文章」卡片的统一 HTML（凸三角封面 + 引号摘要 + 居中标题/元信息）。
- * card-post.php（归档/分类/标签等 Widget 上下文）与首页直查数据共用同一份标记，
- * 两侧只负责组装字段，改卡片形态只改这里。
- * tags 传预构建的 HTML（归档页是链接，首页是纯文本），调用方自行转义。
- */
+/** 首页、原生归档、搜索与知识档案共用：可选显式封面 + 常驻摘要 + 真实元信息。 */
 function sg_feature_card_html(array $card): string
 {
     $url = (string) ($card['url'] ?? '#');
-    $cover = (string) ($card['cover'] ?? '');
+    $cover = trim((string) ($card['cover'] ?? ''));
     $quote = trim((string) ($card['quote'] ?? ''));
     $title = trim((string) ($card['title'] ?? ''));
     if ($title === '') {
         $title = '未命名文章';
     }
     $dateText = trim((string) ($card['dateText'] ?? ''));
-    $cate = trim((string) ($card['cate'] ?? ''));
-    $tags = trim((string) ($card['tags'] ?? ''));
-    $sticky = !empty($card['sticky']);
+    $views = sg_card_views($card['views'] ?? null);
 
-    $html  = '<article class="sg-feature-card">';
-    /* 置顶角标（fomalhaut post-sticky-badge 同款：红底白字胶囊 + 流光扫过） */
-    if ($sticky) {
-        $html .= '<div class="sg-sticky-badge">' . sg_icon_color('pin') . '精选<span class="sg-sticky-shine" aria-hidden="true"></span></div>';
+    $html = '<article class="sg-feature-card' . ($cover === '' ? ' is-text-only' : '') . '"'
+        . (!empty($card['archive']) ? ' data-sg-archive-card' : '') . '>';
+    if (!empty($card['sticky'])) {
+        $html .= '<div class="sg-sticky-badge">' . sg_icon('pin') . '精选<span class="sg-sticky-shine" aria-hidden="true"></span></div>';
     }
-    $html .= '<a class="sg-feature-media" href="' . sg_e($url) . '" tabindex="-1" aria-hidden="true">';
-    $html .= '<img src="' . sg_e($cover) . '" alt="" loading="lazy">';
-    if ($quote !== '') {
-        $html .= '<span class="sg-feature-quote">「' . sg_e($quote) . '」</span>';
+    if ($cover !== '') {
+        /* 封面入口与标题同名，不隐藏真实交互；图作为内容封面提供描述。 */
+        $html .= '<a class="sg-feature-media" href="' . sg_e($url) . '" aria-label="' . sg_e($title) . '">';
+        $html .= '<img src="' . sg_e($cover) . '" alt="' . sg_e('《' . $title . '》封面') . '" loading="lazy">';
+        $html .= '</a>';
     }
-    $html .= '</a>';
     $html .= '<div class="sg-feature-body">';
     $html .= '<h3 class="sg-feature-title"><a href="' . sg_e($url) . '">' . sg_e($title) . '</a></h3>';
-    /* 日期与分类/标签分组，分类路径与全部标签仍保留原生链接。
-       第十八轮修复「标签不全」：旧版合并成一段纯文本且分类只取第一个，现全部渲染为可点击链接。 */
-    $cates = is_array($card['cates'] ?? null) ? $card['cates'] : [];
-    $tagRows = is_array($card['tagRows'] ?? null) ? $card['tagRows'] : [];
+    if ($quote !== '') {
+        $html .= '<p class="sg-feature-quote">' . sg_e($quote) . '</p>';
+    }
     $html .= '<div class="sg-feature-meta">';
-    $html .= '<span class="is-date">' . sg_icon_color('clock') . sg_e($dateText) . '</span>';
-    if ($cates || $tagRows) {
-        $html .= '<div class="sg-feature-taxonomy">';
+    if ($dateText !== '') {
+        $html .= '<span class="is-date">' . sg_icon('clock') . sg_e($dateText) . '</span>';
     }
-    if ($cates) {
+    if ($views !== null) {
+        $html .= '<span class="is-views">' . sg_icon('eye') . '阅读量 ' . $views . '</span>';
+    }
+
+    /* 分类与标签不嵌入文章链接；路由不可用时保留文本，不生成空 href。 */
+    $taxonomy = '';
+    foreach (['cates' => ['is-cate', 'folder', '&gt;'], 'tagRows' => ['is-tags', 'tag', '•']] as $key => [$class, $icon, $separator]) {
         $links = [];
-        foreach ($cates as $sgIdx => $sgCate) {
-            $links[] = '<a class="sg-meta-link" href="' . sg_e((string) $sgCate['url']) . '">' . sg_e((string) $sgCate['name']) . '</a>';
-            if ($sgIdx < count($cates) - 1) {
-                $links[] = '<i class="sg-meta-sep" aria-hidden="true">&gt;</i>';
-            }
+        foreach (is_array($card[$key] ?? null) ? $card[$key] : [] as $row) {
+            $name = trim((string) ($row['name'] ?? ''));
+            if ($name === '') continue;
+            $link = trim((string) ($row['url'] ?? ''));
+            $links[] = $link !== '' && $link !== '#'
+                ? '<a class="sg-meta-link" href="' . sg_e($link) . '">' . sg_e($name) . '</a>'
+                : '<span class="sg-meta-link">' . sg_e($name) . '</span>';
         }
-        $html .= '<span class="is-cate">' . sg_icon_color('folder') . implode('', $links) . '</span>';
-    }
-    if ($tagRows) {
-        $links = [];
-        foreach ($tagRows as $sgIdx => $sgTag) {
-            $links[] = '<a class="sg-meta-link" href="' . sg_e((string) $sgTag['url']) . '">' . sg_e((string) $sgTag['name']) . '</a>';
-            if ($sgIdx < count($tagRows) - 1) {
-                $links[] = '<span class="sg-meta-sep" aria-hidden="true"> • </span>';
-            }
+        if ($links) {
+            $taxonomy .= '<span class="' . $class . '">' . sg_icon($icon)
+                . implode('<span class="sg-meta-sep" aria-hidden="true">' . $separator . '</span>', $links) . '</span>';
         }
-        $html .= '<span class="is-tags">' . sg_icon_color('tag') . implode('', $links) . '</span>';
     }
-    if ($cates || $tagRows) {
-        $html .= '</div>';
+    if ($taxonomy !== '') {
+        $html .= '<div class="sg-feature-taxonomy">' . $taxonomy . '</div>';
     }
-    $html .= '</div>';
-    $html .= '</div>';
-    $html .= '</article>';
-    return $html;
+    return $html . '</div></div></article>';
 }
 
 /**

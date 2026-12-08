@@ -1,0 +1,139 @@
+/** Real post.php + complete source CSS cascade. No production build or database writes. */
+import assert from 'node:assert/strict';
+import { browserFixture, root } from './test-search-accessibility-browser.mjs';
+import { build } from 'esbuild';
+const page = await browserFixture({ fixture: 'scripts/test-post-links-fixture.php', styles: 'theme' });
+try {
+  await page.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await page.navigate();
+  assert.equal(await page.evaluate(`matchMedia('(hover: hover) and (pointer: fine)').matches`), true);
+  const cards = await page.evaluate(`(() => [...document.querySelectorAll('.sg-post-nav-item, .sg-related-item')].map(link => {
+    const text = link.querySelector('.sg-post-nav-info, .sg-related-content');
+    return { title: text.textContent.trim(), opacity: getComputedStyle(text).opacity, aria: link.getAttribute('aria-label') };
+  }))()`);
+  assert.equal(cards.length, 3);
+  assert.ok(cards.every(card => card.title.length > 10), 'Real PHP must render title text, not a NULL sg_e value');
+  assert.ok(cards.every(card => card.opacity === '1'), 'Post links must show titles before hover: ' + JSON.stringify(cards));
+  console.log('PASS post titles are always visible without hover');
+  const title = '白色封面上的完整文章标题：测试两行截断，同时保留辅助技术可以读取的完整链接名称';
+  assert.deepEqual(cards.map(card => card.aria), ['上一篇：' + title, '下一篇：' + title, '相关推荐：' + title], 'Accessible names must include the complete, untruncated title');
+  console.log('PASS post links have complete accessible names');
+  const visuals = await page.evaluate(`(() => [...document.querySelectorAll('.sg-post-nav-item, .sg-related-item')].map(link => {
+    const text = link.querySelector('.sg-post-nav-info, .sg-related-content'), title = link.querySelector('b, .sg-related-title');
+    const rect = link.getBoundingClientRect(), textRect = text.getBoundingClientRect(), style = getComputedStyle(title);
+    return { bottomGap: rect.bottom - textRect.bottom, clamp: style.webkitLineClamp, color: style.color, transform: getComputedStyle(text).transform, gradient: getComputedStyle(link, '::after').backgroundImage, height: title.getBoundingClientRect().height, line: parseFloat(style.lineHeight) };
+  }))()`);
+  assert.ok(visuals.every(item => item.bottomGap <= 24 && item.bottomGap >= 0), 'Title layers belong at the bottom: ' + JSON.stringify(visuals));
+  assert.ok(visuals.every(item => item.clamp === '2' && item.color === 'rgb(255, 255, 255)' && item.transform === 'none' && item.gradient.includes('linear-gradient')), 'Two-line white titles over a stable dark gradient: ' + JSON.stringify(visuals));
+  assert.ok(visuals.every(item => item.height <= item.line * 2 + 1));
+  console.log('PASS bottom-aligned two-line white titles over dark gradients');
+  await page.navigate('/?mode=null');
+  assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-info b, .sg-related-title')].map(el => el.textContent)`), ['未命名文章', '未命名文章', '未命名文章'], 'NULL titles need the same visible fallback as empty titles');
+  assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-item, .sg-related-item')].map(el => el.getAttribute('aria-label'))`), ['上一篇：未命名文章', '下一篇：未命名文章', '相关推荐：未命名文章']);
+  console.log('PASS NULL title fallback is visible and accessible');
+  await page.navigate('/?mode=escape');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-post-nav-item img, .sg-related-item img').length`), 3, 'Escaped titles must not add markup');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-post-nav-item script, .sg-related-item script').length`), 0);
+  assert.equal(await page.evaluate(`window.__xss || 0`), 0);
+  await page.navigate('/?mode=single');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-post-nav-item.is-full').length`), 1);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-related').length`), 0);
+  await page.navigate('/?mode=empty');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-post-nav, .sg-related').length`), 0);
+  console.log('PASS escaped titles, single adjacent post and empty related list');
+  await page.navigate();
+  await page.evaluate('document.fonts.ready');
+  for (const [width, height, mobile, dark] of [[1440, 1000, false, false], [1440, 1000, false, true], [390, 844, true, false], [390, 844, true, true]]) {
+    await page.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+    await page.command('Emulation.setTouchEmulationEnabled', { enabled: mobile });
+    await page.evaluate(`document.documentElement.classList.toggle('dark', ${dark}); document.querySelector('.sg-post-nav').scrollIntoView({block:'center', behavior:'instant'})`);
+    assert.equal(await page.evaluate(`document.documentElement.scrollWidth > innerWidth + 1`), false, 'No horizontal overflow');
+    const visible = await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-info, .sg-related-content')].every(el => getComputedStyle(el).opacity === '1' && el.getBoundingClientRect().height > 0)`);
+    assert.equal(visible, true);
+    assert.equal(await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-info b, .sg-post-nav-info em, .sg-related-title, .sg-related-date')].every(el => { const card = el.closest('.sg-post-nav-item, .sg-related-item').getBoundingClientRect(), r = el.getBoundingClientRect(); return r.top >= card.top + card.height * .25 && r.bottom <= card.bottom; })`), true, 'All text stays in the >=75% dark part of the gradient');
+    await page.screenshot(`post-${width}-${dark ? 'dark' : 'light'}`);
+  }
+  const luminance = value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+  const contrast = opacity => (luminance(opacity + (1 - opacity) * .25) + .05) / (luminance(.25) + .05);
+  assert.ok(contrast(1) >= 7 && contrast(.85) >= 5);
+  console.log(`PASS white-cover conservative contrast: title=${contrast(1).toFixed(2)}:1 label=${contrast(.85).toFixed(2)}:1`);
+  await page.command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  assert.equal(await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-info, .sg-related-content')].every(el => getComputedStyle(el).opacity === '1')`), true);
+  // Real list data helpers: a read-only fixture DB verifies one batch, not a query per card.
+  await page.navigate('/?mode=cards');
+  const data = await page.evaluate(`JSON.parse(document.querySelector('#card-data').textContent)`);
+  assert.deepEqual(data.values, [null, null, null, 0, 0, 0, 42]);
+  assert.deepEqual(data.home.map(card => [card.cover, card.views]), [['', null], ['/cover.svg', 0], ['', 42]]);
+  assert.deepEqual(data.search.map(card => [card.cover, card.views]), [['', null], ['/cover.svg', 0], ['', 42]]);
+  assert.deepEqual(data.queries, [5, 3], 'Use existing field/taxonomy batches, without per-card view queries');
+  assert.equal(data.genericCover, '/default-must-not-load.svg', 'Non-list sg_cover fallback must stay unchanged');
+  assert.ok(data.media[0].endsWith('/usr/uploads/cover.svg') && data.media[1].endsWith('/usr/themes/soraglass/dist/img/own.svg'));
+  const listCards = await page.evaluate(`(() => [...document.querySelectorAll('.sg-feature-card')].map(card => ({
+    textOnly: card.classList.contains('is-text-only'), images: card.querySelectorAll('img').length,
+    media: !!card.querySelector('.sg-feature-media'), quote: !!card.querySelector('.sg-feature-body > .sg-feature-quote'),
+    views: card.querySelector('.is-views')?.textContent.trim() ?? null,
+    title: card.querySelector('h3.sg-feature-title a')?.textContent,
+    emptyLinks: card.querySelectorAll('a[href=""], a[aria-hidden="true"], a a').length
+  })))()`);
+  assert.equal(listCards.length, 8);
+  assert.ok(listCards.every(card => card.quote && card.title && !card.emptyLinks));
+  assert.ok(listCards.filter(card => card.textOnly).every(card => !card.images && !card.media));
+  assert.equal(listCards[0].views, null);
+  assert.equal(listCards[1].views, '阅读量 0');
+  assert.equal(listCards[2].views, '阅读量 42');
+  assert.equal(listCards[2].title, '未命名文章');
+  assert.equal(listCards[7].views, '阅读量 0', 'Widget fields preserve integer zero');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-feature-taxonomy span.sg-meta-link').length`), 4);
+  assert.equal(await page.evaluate(`document.querySelectorAll('[data-sg-archive-card]').length`), 1);
+  assert.equal(await page.evaluate(`window.__cardXss || 0`), 0);
+  assert.equal(await page.evaluate(`performance.getEntriesByType('resource').some(e => /default-must-not-load|body-image-must-not-load/.test(e.name))`), false);
+  console.log('PASS real home/search/Widget cards: explicit cover, missing/zero/int/str views, batching, taxonomy and escaped text');
+
+  // Bundle the real article module only in memory; the fixture never boots a database-backed Typecho route.
+  const articleBundle = (await build({
+    stdin: { contents: "export { initArticle } from './src/scripts/modules/article';", resolveDir: root, loader: 'ts' },
+    bundle: true, write: false, format: 'iife', globalName: 'articleModule', target: 'es2020', loader: { '.css': 'empty' },
+  })).outputFiles[0].text;
+  await page.command('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
+  await page.navigate('/?mode=reading');
+  await page.evaluate(`window.originalTable = document.querySelector('#reading-table'); window.originalMarkup = originalTable.innerHTML; window.originalHeading = document.querySelector('[data-sg-article] h2'); window.originalCode = [...document.querySelectorAll('pre code')].map(code => code.textContent);`);
+  await page.evaluate(articleBundle);
+  await page.evaluate('articleModule.initArticle(); articleModule.initArticle();');
+  await page.wait(`document.querySelectorAll('.sg-code-lang').length === 4`);
+  assert.equal(await page.evaluate(`document.querySelector('#reading-table') === window.originalTable && originalTable.innerHTML === window.originalMarkup && document.querySelector('[data-sg-article] h2') === window.originalHeading`), true, 'Enhancement moves nodes without rewriting author content');
+  assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.sg-table-wrap')].map(wrap => ({tabindex:wrap.tabIndex, role:wrap.getAttribute('role'), label:wrap.getAttribute('aria-label'), labelledby:wrap.getAttribute('aria-labelledby')}))`), [
+    { tabindex: 0, role: 'region', label: null, labelledby: 'parameter-caption' },
+    { tabindex: 0, role: 'region', label: '表格 2', labelledby: null },
+    { tabindex: 0, role: 'region', label: '无需改写的标题', labelledby: null },
+    { tabindex: 0, role: 'region', label: '作者包装', labelledby: null },
+  ]);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-table-wrap .sg-table-wrap').length`), 0);
+  assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.sg-code-lang')].map(el => el.textContent)`), ['JSON', 'Bash', 'PHP', 'Text']);
+  assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('pre code')].map(code => code.textContent)`), await page.evaluate('window.originalCode'));
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-code-copy').length`), 4);
+  await page.evaluate(`document.querySelector('.sg-code-fold').click()`);
+  assert.equal(await page.evaluate(`document.querySelector('.sg-code-fold').getAttribute('aria-expanded')`), 'false');
+  await page.evaluate(`document.querySelector('.sg-code-fold').click()`);
+  assert.equal(await page.evaluate(`document.querySelector('.sg-code-fold').getAttribute('aria-expanded')`), 'true');
+  for (const dark of [false, true]) {
+    await page.evaluate(`document.documentElement.classList.toggle('dark', ${dark}); originalTable.parentElement.scrollIntoView({block:'center'}); originalTable.parentElement.focus();`);
+    assert.equal(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`), true);
+    assert.equal(await page.evaluate(`originalTable.parentElement.scrollWidth > originalTable.parentElement.clientWidth && getComputedStyle(originalTable).display === 'table'`), true);
+    assert.equal(await page.evaluate(`(() => { const c=originalTable.querySelector('tbody code').getBoundingClientRect(), cell=originalTable.querySelector('tbody th').getBoundingClientRect(); return c.left >= cell.left && c.right <= cell.right; })()`), true, 'description fits intact inside the first cell');
+  }
+  await page.evaluate(`originalTable.parentElement.scrollLeft=0; originalTable.parentElement.focus()`);
+  await page.command('Input.dispatchKeyEvent', {type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  await page.command('Input.dispatchKeyEvent', {type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  await page.wait(`originalTable.parentElement.scrollLeft > 0`);
+  console.log('PASS real article DOM: named idempotent table regions, preserved semantics, keyboard scroll, code aliases/copy controls/folding');
+  await page.screenshot('reading-375-dark');
+  await page.command('Emulation.setScriptExecutionDisabled', { value: true });
+  await page.navigate('/?mode=reading');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-table-wrap').length`), 1, 'Without JS, only the author wrapper exists');
+  assert.equal(await page.evaluate(`(() => {const t=document.querySelector('#reading-table'); return getComputedStyle(t).overflowX === 'auto' && t.scrollWidth > t.clientWidth && document.documentElement.scrollWidth <= innerWidth + 1;})()`), true);
+  console.log('PASS no-JS table overflow fallback without page overflow');
+  await page.navigate();
+  assert.equal(await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-info b, .sg-related-title')].every(el => el.textContent.length > 10)`), true);
+  assert.deepEqual(page.problems, []);
+  console.log('PASS desktop/mobile light/dark, reduced motion and no-JS titles; no PHP/browser exceptions');
+} finally { await page.close(); }

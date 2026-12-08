@@ -169,10 +169,13 @@ foreach (sg_home_articles($sgHomeListLimit) as $sgHomeCard) {
       </div>
     </div>
 
-    <?php /* 右侧五卡：作者 → 音乐 → 日历 → 春节倒计时 → 小站资讯。命名空间 .sg-h*，兼顾现有 .sg-hero-side 压缩样式。 */ ?>
+    <?php /* 侧栏保留高频作者/音乐；辅助信息移到同页全宽尾区，避免主栏尾部空洞。 */ ?>
     <aside class="sg-home-aside" aria-label="站点侧栏">
       <section class="sg-glass sg-card-pad sg-profile" data-sg-hover><?php $this->need('partials/card-profile.php'); ?></section>
       <section class="sg-glass sg-player-card" data-sg-hover><?php $this->need('partials/player.php'); ?></section>
+    </aside>
+  </div>
+  <aside class="sg-home-support" aria-label="站点资讯与时令">
       <div class="sg-sidebar-data" data-sg-sidebar-data>
       <?php
       $sgSideCfg = sg_sidebar_cfg();
@@ -192,7 +195,6 @@ foreach (sg_home_articles($sgHomeListLimit) as $sgHomeCard) {
       <?php $this->need('partials/side-welcome.php'); ?>
       </div>
       <?php $this->need('partials/side-webinfo.php'); ?>
-    </aside>
-  </div>
+  </aside>
 </main>
 <?php $this->need('footer.php'); ?>

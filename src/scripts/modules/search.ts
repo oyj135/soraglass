@@ -64,8 +64,24 @@ export function initSearch(): void {
     status.hidden = false;
   };
 
-  /* 关键词高亮：文本一律走 textContent 分段 + <mark>，不拼 innerHTML（结果来自数据库） */
+  /* 只将单个实体交给离屏 textarea 解码，绝不解析整段数据库文本。
+     两轮兼容历史双重转义；解码后的 <img>/<script> 仍只作为文本节点输出。 */
+  const entityDecoder = document.createElement('textarea');
+  const decodeText = (text: string): string => {
+    for (let pass = 0; pass < 2; pass++) {
+      const decoded = text.replace(/&(?:#x[\da-f]+|#\d+|[a-z][\da-z]+);/gi, entity => {
+        entityDecoder.innerHTML = entity;
+        return entityDecoder.value;
+      });
+      if (decoded === text) break;
+      text = decoded;
+    }
+    return text;
+  };
+
+  /* 关键词高亮：实体解码后分段创建纯文本 + <mark>，不拼接结果 HTML。 */
   const highlight = (text: string, kw: string): DocumentFragment => {
+    text = decodeText(text);
     const fragment = document.createDocumentFragment();
     const tokens = kw.split(/\s+/).filter(Boolean).map(token => token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     if (!tokens.length) { fragment.append(text); return fragment; }

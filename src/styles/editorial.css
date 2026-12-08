@@ -58,7 +58,7 @@
 
 /* 长文：把空间留给内容，标题不为已移除的角标预留空白。 */
 .sg-article.sg-reading-surface .sg-cover { aspect-ratio: 16 / 9; }
-/* 头图已承载标题与元信息，正文顶部只留正常段距；hero 自带底部波浪过渡（components.css）。 */
+/* Banner 承载标题与元信息；渐变留白过渡由 article.css 的 sg-post-waves 兼容挂点承担。 */
 .sg-article.sg-reading-surface .sg-article-body { max-width: 46rem; margin-inline: auto; padding: .5rem 1.5rem 2rem; }
 .sg-article.sg-reading-surface .sg-article-head { margin-block: .5rem 2rem; padding-bottom: 1.5rem; }
 .sg-article.sg-reading-surface .sg-article-head h1 {
@@ -78,7 +78,7 @@
 }
 .sg-article.sg-reading-surface a.sg-meta-chip { color: var(--sg-accent-ink); }
 .sg-article.sg-reading-surface .sg-lead { padding: 1rem 1.25rem; margin-bottom: 2rem; font-size: 1rem; line-height: 1.85; }
-.sg-article.sg-reading-surface .sg-prose { font-size: 1rem; line-height: 2; }
+.sg-article.sg-reading-surface .sg-prose { font-size: 1rem; line-height: 1.82; }
 .sg-article.sg-reading-surface .sg-prose h2 { margin: 2.75rem 0 1rem; font-size: 1.5rem; font-weight: 700; line-height: 1.5; }
 .sg-article.sg-reading-surface .sg-prose h3 { margin: 2rem 0 .75rem; font-size: 1.25rem; font-weight: 650; line-height: 1.5; }
 
@@ -243,34 +243,24 @@
   transform: scale(1.1);
 }
 
-/* 2026-11-22 第五十四轮：封面文字可读性同步首页文章卡 .sg-feature-media ——
-   封面不再压 opacity .4，改由 ::after 暗幕（自下而上 .86/.62/.40）承托白字；
-   文字层要 z-index 抬到暗幕之上。 */
+/* 文字区域保留至少 .75 黑遮罩，渐变不随 hover 淡出。 */
 .sg-post-nav-item::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(37, 34, 41, .86), rgba(37, 34, 41, .62) 45%, rgba(37, 34, 41, .40));
+  background: linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, .75) 75%, transparent);
   pointer-events: none;
 }
 
-/* 文字层：雾面底同步 .sg-feature-quote（42% 深底 + 6px 模糊 + 细白描边），
-   左右各留 2.5rem 的内缩牌面，亮色封面上白字也够读。 */
+/* 标题和方向标签固定在底部；完整文本留在 DOM 与 aria-label 中。 */
 .sg-post-nav-info {
   position: absolute;
-  top: 50%;
+  bottom: 0;
   left: 0;
   right: 0;
-  margin: 0 2.5rem;
-  padding: 1.25rem 2.5rem;
-  transform: translateY(-50%);
+  padding: calc(var(--sg-space-section) / 4);
   z-index: 1;
   text-shadow: none;
-  background: rgba(6, 13, 18, .42);
-  border: 1px solid rgba(255, 255, 255, .16);
-  border-radius: var(--sg-radius-inner);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
 }
 
 .sg-post-nav-item.is-next .sg-post-nav-info { text-align: right; }
@@ -287,46 +277,28 @@
 }
 
 .sg-post-nav-info b {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
+  overflow-wrap: anywhere;
   color: #fff;
   font-size: 1.35rem;
   font-weight: 500;
   line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @media (max-width: 767.98px) {
   .sg-post-nav { flex-direction: column; }
   .sg-post-nav-item { width: 100%; height: 8.75rem; }
-  .sg-post-nav-info { margin: 0 1.25rem; padding: 1rem 1.5rem; }
   .sg-post-nav-info b { font-size: 1.15rem; }
 }
 
 
-/* 2026-11-21 第五十一轮：封面文字 hover 渐进浮现（复刻 .sg-feature-quote）。
-   默认隐藏上下篇标签与标题、下移 1.8rem；精确指针 hover / 键盘 focus 时，
-   暗幕从 .62 提到满值、封面 scale 1.1，文字错峰 .12s 上浮淡入。
-   触屏无 hover 时规则不套用，文字保持常显；减少动效时关闭位移与过渡。 */
-@media (hover: hover) and (pointer: fine) {
-  .sg-post-nav-item::after { opacity: .62; transition: opacity .6s ease-in-out; }
-  .sg-post-nav-item:is(:hover, :focus-visible)::after { opacity: 1; }
-  .sg-post-nav-info {
-    opacity: 0;
-    transform: translateY(calc(-50% + 1.8rem));
-    transition: opacity .8s ease-in-out, transform .8s ease-in-out;
-  }
-  .sg-post-nav-item:is(:hover, :focus-visible) .sg-post-nav-info {
-    opacity: 1;
-    transform: translateY(-50%);
-    transition-delay: .12s;
-  }
-}
+/* 标题与方向标签常驻；减少动效只关闭封面缩放。 */
 @media (prefers-reduced-motion: reduce) {
-  .sg-post-nav-item::after { opacity: 1; transition: none; }
-  .sg-post-nav-info { opacity: 1; transform: translateY(-50%); transition: none; }
-  .sg-post-nav-item:is(:hover, :focus-visible) .sg-post-nav-info { transform: translateY(-50%); }
+  .sg-post-nav-item img { transition: none; }
+  .sg-post-nav-item:is(:hover, :focus-visible) img { transform: none; }
 }
 
 /* ---------- 侧栏卡片 ---------- */
@@ -713,7 +685,7 @@ html.sg-readmode [data-sg-readmode-toggle] { color: var(--sg-accent-ink); border
 /* ---------- 分组导航（2026-11-22，参考 miraii.cn 分组顶栏） ----------
    触发器 = .sg-nav-link 同款（复用 hover/当前页实底）；面板 = 横排玻璃胶囊（复用源站 sub_menus
    横排形态 + sg-sub-menu 入场动画）；条目 = 彩色图标块 + 页名，当前页实底朱批白字。
-   交互：桌面 hover/focus-within 直接展开，触屏/锁定由 navigation-ui.ts 的 is-open 接管；
+   菜单仅由 navigation-ui.ts 的 is-open 状态展示，使 aria-expanded 与可见状态一致；
    .sg-nav-group::after + .sg-nav-group-menu::before 双透明桥防斜向/慢速断触。 */
 .sg-nav-group { position: relative; display: inline-flex; }
 
@@ -742,9 +714,8 @@ html.sg-readmode [data-sg-readmode-toggle] { color: var(--sg-accent-ink); border
   height: 1.3rem;
 }
 
-.sg-nav-group-btn .sg-ci { width: .85rem; height: .85rem; transition: transform .3s var(--sg-ease); }
-.sg-nav-group.is-open .sg-nav-group-btn .sg-ci,
-.sg-nav-group:is(:hover, :focus-within) .sg-nav-group-btn .sg-ci { transform: rotate(180deg); }
+.sg-nav-group-btn > svg { width: .85rem; height: .85rem; transition: transform .3s var(--sg-ease); }
+.sg-nav-group.is-open .sg-nav-group-btn > svg { transform: rotate(180deg); }
 
 /* 当前页所在组：朱批实底在 nav.css 的日夜规则里统一给（与当前页直链同款），此处不重复设色 */
 .sg-nav-group-menu {
@@ -772,7 +743,7 @@ html.sg-readmode [data-sg-readmode-toggle] { color: var(--sg-accent-ink); border
 }
 @media (prefers-reduced-motion: reduce) { .sg-nav-group-menu { animation: none; } }
 
-.sg-nav-group:is(:hover, :focus-within, .is-open) .sg-nav-group-menu { display: flex; }
+.sg-nav-group.is-open .sg-nav-group-menu { display: flex; }
 
 .sg-nav-group-item {
   display: inline-flex;

@@ -65,6 +65,11 @@
      壁纸亮于 #b3ada0 就要 ≥.55；这里取 .52 兜住「中亮」壁纸，更亮的壁纸需换深色图。
      顶栏 scrim 与本档同值（`.sg-nav::before`），两处必须一起改。 */
   --sg-front-veil: .52;
+  /* 导航/浮层仍用玄墨派生，不引入新的表面层级；正文四层不变。 */
+  --sg-nav-height: 4rem;
+  --sg-nav-scrim: rgb(37 34 41 / .76);
+  --sg-overlay: rgb(37 34 41 / .62);
+  --sg-wall-wash: color-mix(in srgb, var(--sg-page) 20%, transparent);
   --sg-line: rgba(145, 151, 149, .38);   /* 分隔线：灰青晕（纸白上 ≈#D5D2C6） */
 
   /* 阴影对齐源站 cardHover：静止 .05，hover 加深到 .09。 */
@@ -306,6 +311,7 @@ html.dark {
   --sg-faint: #a2a7ab;                      /* 三级：灰青（夜卡 5.72:1 / 阅读面 5.11:1；2026-11-23 提档，原 #999ea2 阅读面仅 4.59:1） */
   --sg-wall-halo: none;                     /* 夜间同样不加文字阴影（用户要求全去） */
   --sg-wall-ink: var(--sg-muted);
+  --sg-wall-wash: color-mix(in srgb, var(--sg-page) 72%, transparent);
   --sg-front-veil: .55;   /* 夜间：同一条亮度门槛，深壁纸下依旧成立 */
   --sg-line: rgba(249, 242, 224, .16);
 

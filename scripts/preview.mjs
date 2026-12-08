@@ -1,8 +1,8 @@
 /**
  * 本地视觉预览生成器。
  *
- * 本地没有 PHP CLI，无法直接跑 Typecho 渲染模板；这里按模板的 DOM 结构生成
- * 静态 HTML（class 名与 partials/*.php 完全一致），用真实构建产物核对视觉。
+ * 按模板结构生成静态镜像，使用真实构建产物核对视觉；不替代 PHP 模板或数据库验收。
+ * 资源从预览服务器根目录解析，避免模拟 PJAX 嵌套路由改变相对资源地址。
  *
  * 用法：npm run build && node scripts/preview.mjs
  * 产物：dist/preview-index.html、dist/preview-post.html（dist 为临时目录，release 时一并清理）
@@ -22,27 +22,27 @@ if (!fs.existsSync(manifestPath)) {
 
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 const entry = manifest['src/scripts/main.ts'];
-const css = (entry?.css ?? []).map((f) => `./${f}`);
-const js = entry?.file ? `./${entry.file}` : '';
+const css = (entry?.css ?? []).map((f) => `/${f}`);
+const js = entry?.file ? `/${entry.file}` : '';
 
 const IMG = {
-  bg: './img/bg-1.svg',
-  bg2: './img/bg-1.svg',
-  avatar: './img/avatar.svg',
-  cover: './img/cover-default.svg',
+  bg: '/img/bg-1.svg',
+  bg2: '/img/bg-1.svg',
+  avatar: '/img/avatar.svg',
+  cover: '/img/cover-default.svg',
 };
 /* 与 lib/gallery.php sg_lazy_src() 同款 1px 透明 GIF 占位 */
 const LAZY_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 const runtime = {
-  themeUrl: './',
+  themeUrl: '/',
   bgImages: [IMG.bg, IMG.bg],
   themeColors: ['#a18cd1', '#fbc2eb', '#a1c4fd', '#c2e9fb'],
   danmaku: ['空璃', '今日也要好好写代码', '毛玻璃调好了吗'],
   effects: true,
   clickEffect: true,
   season: 'sakura',
-  placeholder: './img/ph-2.svg',
+  placeholder: '/img/ph-2.svg',
   playlist: [
     { title: '夜色与静电', artist: '空璃音乐盒', lyric: '风穿过玻璃的声音', url: '', cover: IMG.cover },
   ],
@@ -94,23 +94,13 @@ const icons = {
   rss: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.3" cy="18.7" r="2.4" fill="#F7841D"/><path d="M3.4 12.4a8.2 8.2 0 0 1 8.2 8.2" fill="none" stroke="#F7841D" stroke-width="3" stroke-linecap="round"/><path d="M3.4 4.6A16.2 16.2 0 0 1 19.6 20.8" fill="none" stroke="#FBB03B" stroke-width="3" stroke-linecap="round"/></svg>',
 };
 
+/* 标准四组；桌面和移动共用同一序列，对应 nav.php 的标准模板映射。 */
 const NAV = [
-  { name: '首页', href: '#', active: true },
-  { name: '归档', href: '#' },
-  { name: '关于', href: '#' },
-  { name: '友链', href: '#' },
-  { name: '杂谈', href: '#' },
-  { name: '说说', href: '#' },
-  { name: '音乐', href: '#' },
-  { name: '光影画廊', href: '#' },
-  { name: '项目', href: '#' },
-  { name: '知识档案', href: '#' },
-  { name: '时光机', href: '#' },
+  { name: '文章', icon: icons.bookOpen, items: [['归档', 'archives'], ['知识档案', 'timeline'], ['时光机', 'time'], ['碎语', 'notes']] },
+  { name: '画廊', icon: icons.image, items: [['光影画廊', 'photowall']] },
+  { name: '百宝箱', icon: icons.code, items: [['书签盒', 'nav'], ['项目', 'projects'], ['音乐馆', 'music'], ['看板', 'overview']] },
+  { name: '关于', icon: icons.user, items: [['自述', 'about'], ['友链', 'friends']] },
 ];
-
-/* 与 partials/nav.php 的分组规则一致：顶栏最多 8 个位置（首页 + 6 页 + 更多） */
-const NAV_PRIMARY = NAV.slice(0, 7);
-const NAV_MORE = NAV.slice(7);
 
 const head = (title) => `<!DOCTYPE html>
 <html lang="zh-CN" class="dark sg-ready">
@@ -143,64 +133,31 @@ ${js ? `<script type="module" src="${js}"></script>` : ''}
 <div class="sg-danmaku" data-sg-danmaku aria-hidden="true"></div>
 <header class="sg-nav" data-sg-nav>
   <div class="sg-nav-inner">
-    <a class="sg-brand" href="#">Xinghuisama<span class="sg-brand-accent">の</span>空璃</a>
-    <a class="sg-nav-page" data-sg-nav-page href="#" data-tip="回到顶部" hidden>预览页面</a>
+    <a class="sg-brand" href="/preview-index.html" aria-label="Xinghuisamaの空璃"><span class="sg-brand-full">Xinghuisama<span class="sg-brand-accent">の</span></span><span class="sg-brand-short">空璃</span></a>
+    <a class="sg-nav-page" data-sg-nav-page href="#" data-tip="回到顶部" hidden></a>
     <nav class="sg-nav-links" aria-label="主导航">
-      <a class="sg-nav-link" href="#">首页</a>
-      <div class="sg-nav-group is-active-group" data-sg-nav-group>
-        <button class="sg-nav-link sg-nav-group-btn" type="button" aria-expanded="false" aria-haspopup="true">🍃 拾遗${icons.chevronDown}</button>
-        <div class="sg-nav-group-menu" role="menu">
-          <a class="sg-nav-group-item" href="#">归档</a>
-          <a class="sg-nav-group-item" href="#">知识档案</a>
-          <a class="sg-nav-group-item is-active" href="#">时光机</a>
-        </div>
-      </div>
-      <div class="sg-navbox-group" data-sg-nav-group>
-        <button class="sg-nav-link sg-nav-group-btn" type="button" aria-expanded="false" aria-haspopup="true">🎐 逸趣${icons.chevronDown}</button>
-        <div class="sg-nav-group-menu" role="menu">
-          <a class="sg-nav-group-item" href="#">音乐馆</a>
-          <a class="sg-nav-group-item" href="#">光影画廊</a>
-        </div>
-      </div>
-      <div class="sg-navbox-group" data-sg-nav-group>
-        <button class="sg-nav-link sg-nav-group-btn" type="button" aria-expanded="false" aria-haspopup="true">🧰 匣匣${icons.chevronDown}</button>
-        <div class="sg-nav-group-menu" role="menu">
-          <a class="sg-nav-group-item" href="#">项目</a>
-        </div>
-      </div>
-      <div class="sg-navbox-group" data-sg-nav-group>
-        <button class="sg-nav-link sg-nav-group-btn" type="button" aria-expanded="false" aria-haspopup="true">🕊 相逢${icons.chevronDown}</button>
-        <div class="sg-nav-group-menu" role="menu">
-          <a class="sg-nav-group-item" href="#">友链</a>
-          <a class="sg-nav-group-item" href="#">碎语</a>
-        </div>
-      </div>
-      <a class="sg-nav-link" href="#">自述</a>
+      <a class="sg-nav-link is-active" aria-current="page" href="/preview-index.html">首页</a>
+      ${NAV.map(group => `<div class="sg-nav-group" data-sg-nav-group>
+        <button class="sg-nav-link sg-nav-group-btn" type="button" aria-expanded="false"><span class="sg-nav-ico">${group.icon}</span>${group.name}${icons.chevronDown}</button>
+        <div class="sg-nav-group-menu">${group.items.map(([name, slug]) => `<a class="sg-nav-group-item" href="/preview-${slug}.html">${name}</a>`).join('')}</div>
+      </div>`).join('')}
+      <a class="sg-nav-link" href="/preview-season.html">${icons.calendar}岁候</a>
     </nav>
-    <button class="sg-nav-search" type="button" data-sg-search-open aria-label="搜索" aria-haspopup="dialog" aria-controls="sg-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button>
+    <div class="sg-nav-actions">
+      <button class="sg-nav-search" type="button" data-sg-search-open aria-label="搜索" aria-haspopup="dialog" aria-controls="sg-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button>
+      <button class="sg-disc" type="button" data-sg-sheet-open aria-label="打开导航" aria-expanded="false" aria-haspopup="dialog" aria-controls="sg-sheet"><span class="sg-disc-label" aria-hidden="true">菜单</span><span class="sg-disc-dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
+    </div>
   </div>
 </header>
-<button class="sg-disc" type="button" data-sg-sheet-open aria-label="打开导航"><span class="sg-disc-dots"><i></i><i></i><i></i></span></button>
-<dialog class="sg-sheet" id="sg-sheet" data-sg-sheet aria-labelledby="sg-sheet-title">
+<dialog class="sg-sheet" id="sg-sheet" data-sg-sheet aria-labelledby="sg-sheet-title" inert>
   <div class="sg-sheet-panel">
     <div class="sg-sheet-head">
       <h2 id="sg-sheet-title">站点导航</h2>
       <button class="sg-sheet-close" type="button" data-sg-sheet-close aria-label="关闭导航" autofocus>关闭</button>
     </div>
-    <a class="sg-sheet-link" href="#">首页</a>
-    <p class="sg-sheet-group-name">拾遗</p>
-    <a class="sg-sheet-link sg-sheet-sub" href="#">归档</a>
-    <a class="sg-sheet-link sg-sheet-sub is-active" href="#">时光机</a>
-    <a class="sg-sheet-link sg-sheet-sub" href="#">知识档案</a>
-    <p class="sg-sheet-group-name">逸趣</p>
-    <a class="sg-sheet-link sg-sheet-sub" href="#">音乐馆</a>
-    <a class="sg-sheet-link sg-sheet-sub" href="#">光影画廊</a>
-    <p class="sg-sheet-group-name">匣匣</p>
-    <a class="sg-sheet-link sg-sheet-sub" href="#">项目</a>
-    <p class="sg-sheet-group-name">相逢</p>
-    <a class="sg-sheet-link sg-sheet-sub" href="#">友链</a>
-    <a class="sg-sheet-link sg-sheet-sub" href="#">碎语</a>
-    <a class="sg-sheet-link" href="#">自述</a>
+    <a class="sg-sheet-link is-active" aria-current="page" href="/preview-index.html">首页</a>
+    ${NAV.map(group => `<p class="sg-sheet-group-name">${group.name}</p>${group.items.map(([name, slug]) => `<a class="sg-sheet-link sg-sheet-sub" href="/preview-${slug}.html">${name}</a>`).join('')}`).join('')}
+    <a class="sg-sheet-link" href="/preview-season.html">岁候</a>
     <hr class="sg-divider">
     <button class="sg-sheet-link" type="button" data-sg-search-open aria-haspopup="dialog" aria-controls="sg-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> 搜索</button>
     <button class="sg-sheet-link" type="button" data-sg-theme-toggle>${icons.sun.replace('<svg', '<svg class="sg-i-sun"')}${icons.moon.replace('<svg', '<svg class="sg-i-moon"')} 切换昼夜</button>
@@ -211,7 +168,8 @@ ${js ? `<script type="module" src="${js}"></script>` : ''}
   <div class="sg-search-panel">
     <form class="sg-search-form" data-sg-search-form method="get" action="/" role="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input class="sg-search-input" data-sg-search-input type="search" name="s" maxlength="40" placeholder="搜索文章与独立页…" autocomplete="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="sg-search-list" aria-autocomplete="list" autofocus>
+      <label class="sg-search-label" for="sg-search-input">搜索文章与独立页</label>
+      <input id="sg-search-input" class="sg-search-input" data-sg-search-input type="search" name="s" maxlength="40" placeholder="搜索文章与独立页…" autocomplete="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="sg-search-list" aria-autocomplete="list" autofocus>
       <button class="sg-search-close" type="button" data-sg-search-close aria-label="关闭搜索">Esc</button>
     </form>
     <ul class="sg-search-list" id="sg-search-list" data-sg-search-list role="listbox" aria-label="搜索结果" hidden></ul>
@@ -244,18 +202,19 @@ const foot = (readmode = false) => `
 </div>
 <div class="sg-pace" data-sg-pace aria-hidden="true"><span class="sg-pace-progress"></span></div>
 <div class="sg-rightside" data-sg-rightside>
-  <div class="sg-rightside-hidden" data-sg-rightside-hidden>
+  <div class="sg-rightside-hidden" id="sg-rightside-hidden" data-sg-rightside-hidden>
     <a class="sg-rightside-btn" data-sg-music-entry href="#" aria-label="音乐馆">${icons.music}</a>
     <button class="sg-rightside-btn" type="button" data-sg-theme-toggle aria-label="切换昼夜模式">${icons.sun.replace('<svg', '<svg class="sg-i-sun"')}${icons.moon.replace('<svg', '<svg class="sg-i-moon"')}</button>
     ${readmode ? `<button class="sg-rightside-btn" type="button" data-sg-readmode-toggle aria-label="切换阅读模式" aria-pressed="false">${icons.bookOpen}</button>` : ''}
+    <button class="sg-rightside-btn sg-rightside-down" type="button" data-sg-go-down aria-label="直达底部">${icons.arrowDown}</button>
   </div>
-  <button class="sg-rightside-btn" type="button" data-sg-rightside-config aria-label="展开设置" aria-expanded="false">${icons.settings}</button>
+  <button class="sg-rightside-btn" type="button" data-sg-rightside-config aria-label="展开设置" aria-expanded="false" aria-controls="sg-rightside-hidden">${icons.settings}</button>
   <button class="sg-rightside-btn sg-go-up" type="button" data-sg-go-up aria-label="回到顶部">${icons.arrowUp}<span class="sg-go-up-percent" data-sg-go-up-percent>0<span>%</span></span></button>
-  <button class="sg-rightside-btn" type="button" data-sg-go-down aria-label="直达底部">${icons.arrowDown}</button>
+  <button class="sg-rightside-btn sg-rightside-down" type="button" data-sg-go-down aria-label="直达底部">${icons.arrowDown}</button>
 </div>
 <div class="sg-neko-rope" data-sg-neko-rope aria-hidden="true"></div>
 <div class="sg-neko" data-sg-neko aria-hidden="true">
-  <img src="./img/neko.png" alt="" width="64" height="64">
+  <img src="/img/neko.png" alt="" width="64" height="64">
   <span class="sg-neko-msg" data-sg-neko-msg></span>
 </div>
 <audio data-sg-audio preload="none"></audio>
@@ -411,19 +370,20 @@ const front = `
   </button>
 </section>`;
 
-const featureCard = (title, desc, ago, cat, tags) => `
-<article class="sg-feature-card" data-sg-filter-item>
-  <a class="sg-feature-media" href="#" tabindex="-1" aria-hidden="true">
-    <img src="${IMG.bg}" alt="" loading="lazy">
-    <span class="sg-feature-quote">「${desc}」</span>
-  </a>
+const featureCard = (title, desc, ago, cat, tags, cover = IMG.bg, views = null, archive = false) => `
+<article class="sg-feature-card${cover ? '' : ' is-text-only'}"${archive ? ' data-sg-archive-card' : ''}>
+  ${cover ? `<a class="sg-feature-media" href="/preview-post.html" aria-label="${title}">
+    <img src="${cover}" alt="《${title}》封面" loading="lazy">
+  </a>` : ''}
   <div class="sg-feature-body">
-    <h3 class="sg-feature-title"><a href="#">${title}</a></h3>
+    <h3 class="sg-feature-title"><a href="/preview-post.html">${title}</a></h3>
+    ${desc ? `<p class="sg-feature-quote">${desc}</p>` : ''}
     <div class="sg-feature-meta">
       <span class="is-date">${icons.clock}发表于 ${ago}</span>
+      ${views !== null ? `<span class="is-views">${icons.eye}阅读量 ${views}</span>` : ''}
       ${cat || tags ? `<div class="sg-feature-taxonomy">
-        ${cat ? `<span class="is-cate">${icons.folder}${cat}</span>` : ''}
-        ${tags ? `<span class="is-tags">${icons.tag}${tags}</span>` : ''}
+        ${cat ? `<span class="is-cate">${icons.folder}<span class="sg-meta-link">${cat}</span></span>` : ''}
+        ${tags ? `<span class="is-tags">${icons.tag}<span class="sg-meta-link">${tags}</span></span>` : ''}
       </div>` : ''}
     </div>
   </div>
@@ -558,10 +518,10 @@ const indexPage = `${head('Soraglass · 空璃')}
             <h2 class="sg-home-section-title" id="sg-home-featured-title">${icons.bookOpen}精选文章</h2>
           </div>
           <div class="sg-home-grid">
-            ${featureCard('把毛玻璃调成呼吸的频率', '背景渐变 15 秒一轮，卡片模糊固定在 12px——再多就糊，再少就透。', '3 天前', '设计札记', 'CSS · 设计')}
-            ${featureCard('Typecho 主题里那些会踩的坑', '自定义模板必须写 @package custom；themeUrl 属性可能是空串。', '5 天前', 'Typecho', 'Typecho · PHP')}
+            ${featureCard('把毛玻璃调成呼吸的频率', '背景渐变 15 秒一轮，卡片模糊固定在 12px——再多就糊，再少就透。', '3 天前', '设计札记', 'CSS · 设计', IMG.bg, 128)}
+            ${featureCard('Typecho 主题里那些会踩的坑', '自定义模板必须写 @package custom；themeUrl 属性可能是空串。', '5 天前', 'Typecho', 'Typecho · PHP', '', 0)}
             ${featureCard('夜里把深空调成 #020617', '夜间模式不是简单反色，卡片透明度与光晕都要重新配。', '1 周前', '配色', 'CSS · 配色')}
-            ${featureCard('用 unicode-range 把中文字体切薄', '自托管思源宋体，按需加载，首屏只下拉几片。', '2 周前', 'CSS', '字体 · 性能')}
+            ${featureCard('用 unicode-range 把中文字体切薄', '自托管思源宋体，按需加载，首屏只下拉几片。', '2 周前', 'CSS', '字体 · 性能', '')}
             ${featureCard('给博客加一条会呼吸的歌词栏', '五根声波随播放状态起伏，歌词逐字打出，暂停时全部静止。', '3 周前', '设计札记', '交互 · 动效')}
             ${featureCard('春节倒计时卡的轻量实现', '内置未来八年春节公历表，前端只做天数差，不引农历算法。', '1 个月前', 'Typecho', 'Typecho · 日历')}
           </div>
@@ -572,11 +532,6 @@ const indexPage = `${head('Soraglass · 空璃')}
           <span class="sg-lyric-icon" aria-hidden="true">${icons.music}</span>
         </div>
         ${homeCates}
-        <div class="sg-lyric-bar" data-sg-lyric-bar>
-          <span class="sg-lyric-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-          <p class="sg-lyric-text" data-sg-lyric-text>点击播放，开始今天的 BGM</p>
-          <span class="sg-lyric-icon" aria-hidden="true">${icons.music}</span>
-        </div>
         <div class="sg-home-stories">
           <a class="sg-poster-wide" href="#" data-sg-hover>
             <img src="${IMG.bg}" alt="" loading="lazy">
@@ -599,23 +554,20 @@ const indexPage = `${head('Soraglass · 空璃')}
     <aside class="sg-home-aside" aria-label="站点侧栏">
       <section class="sg-glass sg-card-pad sg-profile" data-sg-hover>${profile}</section>
       <section class="sg-glass sg-player-card" data-sg-hover>${player}</section>
-      ${calendar}
-      ${countdown}
-      ${webinfo}
     </aside>
   </div>
+  <aside class="sg-home-support" aria-label="站点资讯与时令">
+    <div class="sg-sidebar-data" data-sg-sidebar-data>${calendar}${countdown}</div>
+    ${webinfo}
+  </aside>
 </main>
 ${foot()}`;
 
 const postPage = `${head('把毛玻璃调成呼吸的频率 - Soraglass')}
-<main class="sg-main sg-article-layout" data-sg-page="post">
-  <article class="sg-glass sg-article sg-reading-surface">
-    <header class="sg-post-hero">
-      <img class="sg-post-hero-cover" src="${IMG.bg}" alt="" aria-hidden="true">
-      <span class="sg-post-hero-scrim" aria-hidden="true"></span>
-      <div class="sg-post-hero-inner">
-        <h1 class="sg-post-hero-title">把毛玻璃调成呼吸的频率</h1>
-        <div class="sg-post-hero-meta">
+<main id="sg-main" tabindex="-1" class="sg-main sg-article-layout" data-sg-page="post">
+    <header class="sg-post-banner">
+        <h1 class="sg-post-banner-title">把毛玻璃调成呼吸的频率</h1>
+        <div class="sg-post-banner-meta">
           <div class="sg-post-meta-line">
             <time class="sg-post-meta-item" datetime="2026-01-12T21:40:00+08:00" title="2026-01-12 21:40">${icons.calendar}发表于 28 天前</time>
             <span class="sg-post-meta-sep" aria-hidden="true">|</span>
@@ -631,8 +583,9 @@ const postPage = `${head('把毛玻璃调成呼吸的频率 - Soraglass')}
             <span class="sg-post-meta-item">${icons.eye}阅读量: 13</span>
           </div>
         </div>
-      </div>
     </header>
+    <section class="sg-post-waves" aria-hidden="true"></section>
+    <article class="sg-glass sg-article sg-reading-surface">
     <div class="sg-article-body">
       <a class="sg-back" href="#">${icons.arrowLeft}返回知识档案</a>
       <p class="sg-lead">毛玻璃的观感并不取决于模糊半径，而是取决于「透明层 + 边框高光 + 阴影」三者的配比。</p>
@@ -648,7 +601,16 @@ const postPage = `${head('把毛玻璃调成呼吸的频率 - Soraglass')}
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, .40);
 }</code></pre>
-        <h2>三、最后才是动效</h2>
+        <h2>三、表格与代码阅读</h2>
+        <table><caption id="preview-table-caption">发布检查清单</caption><thead><tr><th scope="col">任务与长首列说明</th><th scope="col">命令</th><th scope="col">完成条件</th><th scope="col">备注</th></tr></thead><tbody>
+          <tr><th scope="row">验证导航与移动端抽屉在反复打开和关闭后仍然保持完整焦点行为</th><td><code>node scripts/test-navigation.mjs</code></td><td>全部断言通过</td><td>保留原 URL</td></tr>
+          <tr><th scope="row">验证首次播放前没有音频资源请求</th><td><code>node scripts/test-player-loading.mjs</code></td><td>初始无 src</td><td>仅用户播放后加载</td></tr>
+        </tbody></table>
+        <pre><code class="lang-json">{ "theme": "Soraglass", "preload": false }</code></pre>
+        <pre class="lang-bash"><code>npm run typecheck</code></pre>
+        <pre><code class="language-php">&lt;?php echo sg_e($title);</code></pre>
+        <ul><li>一级列表标记<ul><li>嵌套列表标记</li></ul></li></ul>
+        <h2>四、最后才是动效</h2>
         <p>渐变每 15 秒一轮，壁纸 2 秒交叉淡入，其余一律不做——动效越多，越像廉价模板。</p>
         <p><img src="${IMG.bg}" alt="毛玻璃层级示意：卡片、导航与光晕的三层配比"></p>
       </div>
@@ -674,16 +636,7 @@ const postPage = `${head('把毛玻璃调成呼吸的频率 - Soraglass')}
   </article>
   <aside class="sg-aside">
     <div class="sg-aside-pin" data-sg-aside-pin>
-      <section class="sg-glass sg-author-card">
-        <a class="sg-author-avatar" href="#"><img src="${IMG.avatar}" alt="Xinghuisama"></a>
-        <h3 class="sg-author-name">Xinghuisama</h3>
-        <p class="sg-author-bio">在空璃里写代码、拍照片、记碎碎念。</p>
-        <div class="sg-socials">
-          <a class="sg-social" href="#" title="哔哩哔哩">${icons.bilibili}</a>
-          <a class="sg-social" href="#" title="邮箱">${icons.mail}</a>
-        </div>
-        <a class="sg-author-btn" href="#">${icons.user}关于我</a>
-      </section>
+      <section class="sg-glass sg-card-pad sg-profile sg-author-card">${profile}</section>
       <section class="sg-glass sg-side-card sg-side-notice">
         <h3 class="sg-side-title">公告</h3>
         <p>欢迎来到空璃。本站正在持续更新主题手感，若有建议欢迎留言。<br>夜间模式已全面压暗，祝你阅读愉快。</p>
@@ -736,10 +689,10 @@ const archivePage = `${head('归档 - Soraglass')}
     <a class="sg-filter-btn" href="#">配色<span class="sg-filter-count">4</span></a>
   </div>
   <section class="sg-reading-list" aria-label="文章列表">
-    ${featureCard('把毛玻璃调成呼吸的频率', '背景渐变 15 秒一轮，卡片模糊固定在 12px——再多就糊，再少就透。', '3 天前', '设计札记', 'CSS · 设计')}
-    ${featureCard('Typecho 主题里那些会踩的坑', '自定义模板必须写 @package custom；themeUrl 属性可能是空串。', '5 天前', 'Typecho', 'Typecho · PHP')}
+    ${featureCard('把毛玻璃调成呼吸的频率', '背景渐变 15 秒一轮，卡片模糊固定在 12px——再多就糊，再少就透。', '3 天前', '设计札记', 'CSS · 设计', IMG.bg, 128)}
+    ${featureCard('Typecho 主题里那些会踩的坑', '自定义模板必须写 @package custom；themeUrl 属性可能是空串。', '5 天前', 'Typecho', 'Typecho · PHP', '', 0)}
     ${featureCard('夜里把深空调成 #020617', '夜间模式不是简单反色，卡片透明度与光晕都要重新配。', '1 周前', '配色', 'CSS · 配色')}
-    ${featureCard('用 unicode-range 把中文字体切薄', '自托管思源宋体，按需加载，首屏只下拉几片。', '2 周前', 'CSS', '字体 · 性能')}
+    ${featureCard('用 unicode-range 把中文字体切薄', '自托管思源宋体，按需加载，首屏只下拉几片。', '2 周前', 'CSS', '字体 · 性能', '')}
     ${featureCard('给博客加一条会呼吸的歌词栏', '五根声波随播放状态起伏，歌词逐字打出，暂停时全部静止。', '3 周前', '设计札记', '交互 · 动效')}
     ${featureCard('春节倒计时卡的轻量实现', '内置未来八年春节公历表，前端只做天数差，不引农历算法。', '1 个月前', 'Typecho', 'Typecho · 日历')}
   </section>
@@ -763,7 +716,7 @@ const searchPage = `${head('搜索：玻璃 - Soraglass')}
     <button class="sg-btn" type="submit">搜索</button>
   </form>
   <section class="sg-reading-list" aria-label="搜索结果">
-    ${featureCard('把毛玻璃调成呼吸的频率', '毛玻璃的采样根锁死后，质感只剩一层半透明底在硬撑。', '3 天前', '设计札记', 'CSS · 设计')}
+    ${featureCard('把毛玻璃调成呼吸的频率', '毛玻璃的采样根锁死后，质感只剩一层半透明底在硬撑。', '3 天前', '设计札记', 'CSS · 设计', IMG.bg, 128)}
     ${featureCard('玻璃质感的昼夜两档', '夜间抽屉的玻璃配方：墨底 .78 + blur 18。', '1 周前', '设计札记', 'CSS · 配色')}
     ${featureCard('关于本站', '空璃是一块会呼吸的玻璃，记录技术与生活。', '1 个月前', '', '')}
   </section>
@@ -966,19 +919,15 @@ const aboutPage = `${head('关于 - Soraglass')}
 ${foot()}`;
 
 const timelinePage = `${head('知识档案 - Soraglass')}
-<main class="sg-main sg-main--wide sg-main--pad sg-archive" data-sg-page="timeline" data-sg-archive data-view="matrix" data-sg-grid>
+<main id="sg-main" tabindex="-1" class="sg-main sg-main--wide sg-main--pad sg-archive" data-sg-page="timeline" data-sg-archive data-sg-grid>
   ${pageHead('知识档案', '总计 4 篇研究记录')}
   <div class="sg-archive-toolbar">
-    <div class="sg-filter sg-archive-tags">
-      <button class="sg-filter-btn is-active" type="button" data-sg-archive-tag="全部">全部档案</button>
-      <button class="sg-filter-btn" type="button" data-sg-archive-tag="css">CSS<span class="sg-filter-count">2</span></button>
-      <button class="sg-filter-btn" type="button" data-sg-archive-tag="typecho">Typecho<span class="sg-filter-count">2</span></button>
-      <button class="sg-filter-btn" type="button" data-sg-archive-tag="color">配色<span class="sg-filter-count">1</span></button>
-    </div>
-    <div class="sg-seg sg-archive-switch" role="group" aria-label="切换阅读视图">
-      <button class="sg-seg-btn" type="button" data-sg-archive-view="chain" aria-pressed="false">中枢链路</button>
-      <button class="sg-seg-btn is-active" type="button" data-sg-archive-view="matrix" aria-pressed="true">矩阵网格</button>
-    </div>
+    <nav class="sg-filter sg-archive-tags" aria-label="按标签筛选">
+      <a class="sg-filter-btn is-active" href="?" aria-current="page">全部档案</a>
+      <a class="sg-filter-btn" href="?tag=css">CSS<span class="sg-filter-count">2</span></a>
+      <a class="sg-filter-btn" href="?tag=typecho">Typecho<span class="sg-filter-count">2</span></a>
+      <a class="sg-filter-btn" href="?tag=color">配色<span class="sg-filter-count">1</span></a>
+    </nav>
   </div>
   <div class="sg-archive-list">
     ${[
@@ -988,16 +937,7 @@ const timelinePage = `${head('知识档案 - Soraglass')}
       ['用 unicode-range 把中文字体切薄', '自托管思源宋体，按需加载，首屏只下拉几片。', '2026.01.05', 'css|typecho'],
     ]
       .map(
-        ([title, desc, date, tags]) => `
-    <article class="sg-glass sg-archive-card" data-sg-archive-card data-keywords="${title} ${desc}" data-tags="${tags}">
-      <a class="sg-archive-cover" href="#" tabindex="-1" aria-hidden="true"><img src="${IMG.bg}" alt="" loading="lazy"></a>
-      <div class="sg-archive-body">
-        <div class="sg-archive-date"><time>${date}</time></div>
-        <h3><a href="#">${title}</a></h3>
-        <p>${desc}</p>
-        <div class="sg-archive-tags">${tags.split('|').map((t) => `<span class="sg-archive-tag">#${t}</span>`).join('')}</div>
-      </div>
-    </article>`,
+        ([title, desc, date, tags], index) => featureCard(title, desc, date, '', tags.replaceAll('|', ' · '), index % 2 ? '' : IMG.bg, index === 1 ? 0 : null, true),
       )
       .join('')}
   </div>
@@ -1181,8 +1121,8 @@ const sgEndMD = (i) => {
   d.setDate(d.getDate() - 1);
   return `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 };
-const sgTermURL = (i) => `./preview-season-t${i}.html`;
-const sgGongURL = (g) => `./preview-season-g${g}.html`;
+const sgTermURL = (i) => `/preview-season-t${i}.html`;
+const sgGongURL = (g) => `/preview-season-g${g}.html`;
 const sgGongCount = (g) => SG_COUNTS[g * 2] + SG_COUNTS[g * 2 + 1];
 const sgSeasonOf = (i) => (i >= 3 && i < 9 ? 'summer' : i >= 9 && i < 15 ? 'autumn' : i >= 15 && i < 21 ? 'winter' : 'spring');
 
@@ -1353,10 +1293,10 @@ function sgChronicleHTML(selTerm, selGong) {
   const groups = [[], [], []];
   for (let k = 0; k < total; k++) groups[k % 3].push(k);
   const groupsHTML = total === 0
-    ? `<div class="sg-range-empty"><p>这一段还没有落笔。</p><p class="sg-range-near"><a href="./preview-season.html">回到当前这一段 →</a></p></div>`
+    ? `<div class="sg-range-empty"><p>这一段还没有落笔。</p><p class="sg-range-near"><a href="/preview-season.html">回到当前这一段 →</a></p></div>`
     : groups.map((posts, h) => posts.length === 0 ? '' : `<section class="sg-range-hou" id="hou-${baseTerm}-${h}">
       <h3 class="sg-range-hou-title">${SG_META[baseTerm][1]} · ${SG_HOU_ORD[h]} · ${SG_HOU[baseTerm][h]}</h3>
-      <div class="sg-range-grid">${posts.map((k) => `<a class="sg-range-card is-plain" href="./preview-post.html"><span class="sg-range-card-body"><span class="sg-range-card-title">${SG_POST_TITLES[(baseTerm + h + k) % SG_POST_TITLES.length]} · ${SG_META[baseTerm][1]}手记</span><span class="sg-range-card-date">${sgMD(SG_DATES[baseTerm])} 第 ${h * 5 + k + 1} 天</span></span></a>`).join('')}</div>
+      <div class="sg-range-grid">${posts.map((k) => `<a class="sg-range-card is-plain" href="/preview-post.html"><span class="sg-range-card-body"><span class="sg-range-card-title">${SG_POST_TITLES[(baseTerm + h + k) % SG_POST_TITLES.length]} · ${SG_META[baseTerm][1]}手记</span><span class="sg-range-card-date">${sgMD(SG_DATES[baseTerm])} 第 ${h * 5 + k + 1} 天</span></span></a>`).join('')}</div>
     </section>`).join('');
   /* 2026-11-28 A 黄道条带：与 partials/season-table.php 同构（含 sr-only 列头、墨点、黄经轴） */
   const bandHead = SG_GONGS.map((g, i) => `<th scope="col">${g[1]}宫：${SG_META[i * 2][1]} → ${SG_META[i * 2 + 1][1]}，${sgGongCount(i)} 篇</th>`).join('');
@@ -1434,9 +1374,9 @@ function sgSeasonPage(selTerm, selGong) {
     <span class="sg-seal sg-seal--stage" aria-label="当前节气 ${t[1]}">${t[1]}</span>
   </section>
   <nav class="sg-wheel-years" aria-label="年份">
-    <a class="sg-wheel-year-step" href="./preview-season.html" rel="prev">‹</a>
-    <div class="sg-years-row">${[2024, 2025, 2026, 2027, 2028].map((y) => `<a class="sg-year${y === SG_YEAR ? ' is-current' : ''}" href="./preview-season.html"${y === SG_YEAR ? ' aria-current="true"' : ''}>${y}</a>`).join('')}</div>
-    <a class="sg-wheel-year-step" href="./preview-season.html" rel="next">›</a>
+    <a class="sg-wheel-year-step" href="/preview-season.html" rel="prev">‹</a>
+    <div class="sg-years-row">${[2024, 2025, 2026, 2027, 2028].map((y) => `<a class="sg-year${y === SG_YEAR ? ' is-current' : ''}" href="/preview-season.html"${y === SG_YEAR ? ' aria-current="true"' : ''}>${y}</a>`).join('')}</div>
+    <a class="sg-wheel-year-step" href="/preview-season.html" rel="next">›</a>
   </nav>
   ${sgChronicleHTML(selTerm, selGong)}
   </div>
@@ -1444,7 +1384,7 @@ function sgSeasonPage(selTerm, selGong) {
     <nav class="sg-season-years" aria-label="相邻节气">
       <div class="sg-season-nav">
         <a href="${sgTermURL(prev)}">← 上一节气</a>
-        <a href="./preview-season.html">回到当令</a>
+        <a href="/preview-season.html">回到当令</a>
         <a href="${sgTermURL(next)}">下一节气 →</a>
       </div>
     </nav>
