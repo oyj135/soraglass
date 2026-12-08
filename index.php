@@ -6,7 +6,7 @@
  * 作者 oyj135，开箱即用，建议搭配配套插件 SoraglassGallery（相册云存储）使用。
  *
  * @package Soraglass
- * @version 1.4.7
+ * @version 1.4.9
  * @since 1.3.0
  * @author oyj135
  * @link https://github.com/oyj135/soraglass

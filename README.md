@@ -4,7 +4,7 @@
 
 ![Soraglass · 空璃](https://blogcdn.ouyangjian.com/article/2026/11/d937ffe4d4a0dd3f6f7200a08b218b8a.webp)
 
-> 当前版本 **v1.4.6** · 配套插件 [SoraglassGallery](https://github.com/oyj135/soraglassGallery) v1.3.0 · 作者 oyj135
+> 当前版本 **v1.4.9** · 配套插件 [SoraglassGallery](https://github.com/oyj135/soraglassGallery) v1.3.0 · 作者 oyj135
 >
 > 完整使用文档（安装更新 / 快速上手 / 设置详解 / 数据格式 / 排查手册）见线上使用文档系列：从 [总目录](https://blog.ouyangjian.com/index.php/archives/77/) 开始。
 
@@ -22,6 +22,13 @@
 - **小站资讯**：站内统计（文章 / 字数 / 友链数）+ 和风天气 + 站长 / 访客定位欢迎卡 + 农历日历与春节倒计时；
 - **音乐盒**：Meting 接口歌单，首页与音乐页共用播放状态，站内切页不中断；
 - **配套插件**：SoraglassGallery 提供相册管理与腾讯云 COS / 阿里云 OSS 上传，文章附件服务端转 WebP。
+
+## v1.4.9 更新
+
+- 升级首页、导航、文章页与知识档案的视觉样式，统一卡片、排版和悬浮工具体验。
+- 优化数据总览图表与页面布局，精简重复卡片和图表文案。
+- 改进搜索交互与无障碍支持，完善导航、文章链接和播放器加载行为。
+- 补充导航、播放器、文章链接及搜索无障碍回归验证。
 
 ## 环境要求
 
