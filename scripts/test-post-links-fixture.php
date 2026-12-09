@@ -46,7 +46,7 @@ if ($mode === 'cards') {
     $options = new class($base) {
         public string $siteUrl;
         public string $index;
-        public string $sgDefaultCover = '/default-must-not-load.svg';
+        public string $sgDefaultCover = '/configured-default.svg';
         public function __construct(string $base) { $this->siteUrl = $this->index = $base . '/'; }
         public function __get($name) { return null; }
     };
@@ -54,7 +54,7 @@ if ($mode === 'cards') {
     $GLOBALS['fixtureRows'] = array_map(static fn(int $cid): array => [
         'cid' => $cid, 'title' => $cid === 3 ? null : ($cid === 1 ? '\"><script>window.__cardXss=1</script>' : $longTitle),
         'slug' => 'post-' . $cid, 'type' => 'post', 'created' => 1796553600,
-        'text' => '<p>常驻摘要与真实阅读量。保留完整的标题文本以及分类标签。</p><img src="/body-image-must-not-load.svg">',
+        'text' => '<p>常驻摘要与真实阅读量。保留完整的标题文本以及分类标签。</p>' . ($cid === 3 ? '' : '<img src="' . ($cid === 1 ? '/body-image-cover.svg' : '/body-image-explicit-ignored.svg') . '">'),
     ], [1, 2, 3]);
     $db = PostLinksFixtureDb::get();
     $home = sg_home_articles(3);
@@ -68,6 +68,7 @@ if ($mode === 'cards') {
         'queries' => [$homeQueryCount, $searchQueryCount],
         'media' => [sg_media('usr/uploads/cover.svg'), sg_media('dist/img/own.svg')],
         'genericCover' => sg_cover((object) ['fields' => (object) []]),
+        'defaultListCover' => $home[2]['cover'],
     ], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) . '</script>';
     echo '<section class="sg-reading-list">';
     foreach (array_merge($home, $search) as $card) echo sg_feature_card_html($card);

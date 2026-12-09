@@ -363,6 +363,25 @@ async function main() {
   await evalJs(`document.querySelector('[data-sg-search-close]').click()`);
   await setTheme(true);
 
+  // 首页首屏至少占满动态视口，内容增加时仍可自然撑高。
+  const frontState = await evalJs(`(() => {
+    const front = document.querySelector('.sg-front');
+    const inner = front?.querySelector('.sg-front-inner');
+    return { viewport: window.innerHeight, minBlockSize: front ? getComputedStyle(front).minBlockSize : '',
+      height: front?.getBoundingClientRect().height ?? 0, inner };
+  })()`);
+  check('首页全屏首屏最小高度匹配动态视口', frontState.minBlockSize === `${frontState.viewport}px` && frontState.height >= frontState.viewport, JSON.stringify({ ...frontState, inner: !!frontState.inner }));
+  const expands = await evalJs(`(() => {
+    const front = document.querySelector('.sg-front');
+    const inner = front?.querySelector('.sg-front-inner');
+    if (!front || !inner) return false;
+    inner.style.minHeight = 'calc(100dvh + 200px)';
+    const height = front.getBoundingClientRect().height;
+    inner.style.removeProperty('min-height');
+    return height > window.innerHeight;
+  })()`);
+  check('首页首屏内容增高时可自然撑开', expands, `expands=${expands}`);
+
   // 首页阅读入口与方案定义的窄视口回归（静态 DOM 与首页模板同构）。
   const sectionState = await evalJs(`(() => {
     const cta = document.querySelector('[data-sg-front-read]');

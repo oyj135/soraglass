@@ -444,10 +444,10 @@ test('real navigation PHP preserves standard, custom, nested and orphaned page U
   ];
   pages.find(page => page.cid === 8).title = '"><script>window.__navXss=1</script>';
   const { html, sequence, more } = await renderNav(pages, 'daily');
-  const omitted = new Set([10, 13, 14, 15]);
+  const omitted = new Set([7, 10, 13, 14, 15]);
   assertMenus(html, ['https://theme.test/', ...pages.filter(page => !omitted.has(page.cid)).map(page => page.url)]);
   assert.deepEqual(sequence.filter(item => item.type === 'group').map(item => item.name).sort(), ['custom-parent', '文章', '画廊', '百宝箱', '关于'].sort());
-  assert.deepEqual(sequence.find(item => item.name === 'custom-parent').items.map(item => item.cid), [7, 8, 9, 12]);
+  assert.deepEqual(sequence.find(item => item.name === 'custom-parent').items.map(item => item.cid), [8, 9, 12], 'The custom group root is the trigger, and descendants stay available');
   assert.ok(more.length > 0, 'Exercise the overflow menu without dropping URLs');
   assert.ok(sequence.some(item => item.type === 'link' && item.item.slug === 'season'), 'Season stays a direct entry');
   assert.equal((html.match(/aria-current="page"/g) || []).length, 2, 'Current entry is identified in each menu');

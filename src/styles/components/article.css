@@ -15,16 +15,22 @@
 /* 2026-11-21：标题区不再压一层椭圆暗幕，壁纸上不出现可见的标题背景块；
    可读性交给顶部 scrim / 下滑玻璃底与壁纸白字配方，内边距同步收窄让标题上移。 */
 
-/* 保留波浪挂点与 SVG 兼容节点，视觉改为随阅读面变色的轻渐变留白；不再 100vw 横溢。 */
+/* 标题与正文之间的主题波浪：SVG 图层用轻微错速平移制造水面流动。 */
 .sg-post-waves {
   flex: 0 0 100%;
   width: 100%;
-  height: clamp(1.5rem, 4vw, 3rem);
+  height: clamp(2.25rem, 5vw, 3.75rem);
   margin-bottom: calc(var(--sg-space-section) / 4);
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--sg-reading-surface) 30%, transparent));
   pointer-events: none;
+  overflow: hidden;
 }
-.sg-post-waves svg { display: none; }
+.sg-post-waves svg { display: block; width: 100%; height: 100%; }
+.sg-post-waves .parallax use { animation: sg-wave-flow 18s linear infinite; }
+.sg-post-waves .parallax use:nth-child(2) { animation-duration: 24s; animation-direction: reverse; }
+.sg-post-waves .parallax use:nth-child(3) { animation-duration: 30s; }
+.sg-post-waves .parallax use:nth-child(4) { animation-duration: 36s; animation-direction: reverse; }
+@keyframes sg-wave-flow { to { transform: translateX(-88px); } }
+@media (prefers-reduced-motion: reduce) { .sg-post-waves .parallax use { animation: none; } }
 
 .sg-post-banner-title {
   margin: 0 0 1rem;
@@ -136,22 +142,15 @@ html.dark .sg-post-meta-cate:hover { color: var(--sg-accent-ink); }
   transition: transform .6s;
 }
 .sg-related-item:is(:hover, :focus-visible) img { transform: scale(1.1); }
-/* 底部深色渐变；文字区域最低 .75 黑遮罩，白底封面上也可读。 */
-.sg-related-item::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, .75) 75%, transparent);
-  pointer-events: none;
-}
-/* 文字无需悬停即可阅读，保留完整 DOM 文本，仅视觉裁成两行。 */
+/* 渐变只落在文案承载区，封面上半部不再整体压暗。 */
 .sg-related-content {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   z-index: 1;
-  padding: calc(var(--sg-space-section) / 4);
+  padding: 2.75rem calc(var(--sg-space-section) / 4) calc(var(--sg-space-section) / 4);
+  background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, .85) 2.75rem);
   text-align: left;
   text-shadow: none;
 }
@@ -1214,7 +1213,7 @@ html.dark .sg-feature-card:hover { box-shadow: 0 25px 50px -12px rgb(0 0 0 / .6)
   object-fit: cover;
   transition: all .6s ease-in-out;
 }
-/* 摘要常驻阅读面，不依赖 hover；图片不再为已移出的文字铺深色蒙版。 */
+/* 摘要常驻阅读面，不依赖 hover。 */
 .sg-feature-quote {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -1227,6 +1226,38 @@ html.dark .sg-feature-card:hover { box-shadow: 0 25px 50px -12px rgb(0 0 0 / .6)
   line-height: 1.82;
   overflow-wrap: anywhere;
 }
+.sg-feature-card.has-cover { min-height: 18rem; background: #111; }
+.sg-feature-card.has-cover .sg-feature-media { position: absolute; inset: 0; z-index: 0; height: auto; border: 0; }
+.sg-feature-card.has-cover .sg-feature-body {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  display: block;
+  padding: 0;
+  color: #fff;
+  background: linear-gradient(to top, rgb(0 0 0 / .96), rgb(0 0 0 / .78) 48%, transparent);
+  pointer-events: none;
+}
+.sg-feature-card.has-cover .sg-feature-copy { padding: 2.75rem 1rem .35rem; }
+.sg-feature-card.has-cover .sg-feature-title { color: #fff; text-align: left; font-size: 1.15rem; }
+.sg-feature-card.has-cover .sg-feature-title a { pointer-events: auto; }
+.sg-feature-card.has-cover .sg-feature-title a:hover { color: var(--sg-warm-bright); }
+.sg-feature-card.has-cover .sg-feature-quote { margin-top: .35rem; color: rgb(255 255 255 / .86); font-size: .8rem; line-height: 1.55; }
+.sg-feature-card.has-cover .sg-feature-meta {
+  display: flex;
+  justify-content: flex-start;
+  gap: .25rem .75rem;
+  margin: 0;
+  padding: .45rem 1rem .7rem;
+  border-top: 1px solid rgb(255 255 255 / .24);
+  color: rgb(255 255 255 / .84);
+  font-size: .72rem;
+}
+.sg-feature-card.has-cover .sg-feature-meta a { pointer-events: auto; }
+.sg-feature-card.has-cover .sg-feature-taxonomy { justify-content: flex-start; width: auto; padding-top: .35rem; border-top: 0; }
+.sg-feature-card.has-cover .sg-feature-taxonomy > span { justify-content: flex-start; }
+.sg-feature-card.has-cover .sg-feature-meta .sg-meta-link { color: inherit; }
+.sg-feature-card.has-cover .sg-feature-meta .sg-meta-link:hover { color: var(--sg-warm-bright); }
 .sg-feature-card.is-text-only { border-top: 3px solid var(--sg-accent-ink); }
 .sg-feature-card.is-text-only .sg-feature-quote { -webkit-line-clamp: 3; line-clamp: 3; }
 .sg-feature-card.is-text-only > .sg-sticky-badge {

@@ -637,11 +637,15 @@ html.dark :not([data-sg-theme-toggle]) > .sg-i-moon { display: inline-flex; }
   opacity: 0;
   transform: translateY(.4rem);
   transition:
-    opacity .38s cubic-bezier(.4, 0, .2, 1) .08s,
-    transform .38s cubic-bezier(.32, .72, 0, 1) .08s;
+    opacity .38s cubic-bezier(.4, 0, .2, 1),
+    transform .38s cubic-bezier(.32, .72, 0, 1);
 }
 .sg-briefing.is-open .sg-briefing-cols,
-.sg-briefing.is-open .sg-briefing-footnote { opacity: 1; transform: none; }
+.sg-briefing.is-open .sg-briefing-footnote {
+  opacity: 1;
+  transform: none;
+  transition-delay: .08s;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .sg-briefing-body,

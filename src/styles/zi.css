@@ -44,6 +44,10 @@
   gap: .8rem;
   padding: .85rem 1rem;
 }
+@media (min-width: 640px) {
+  .sg-home-support .sg-hzi { width: fit-content; max-width: 100%; justify-self: end; }
+  .sg-home-support .sg-hzi-text { text-align: right; }
+}
 
 .sg-hzi-seal {
   flex: none;

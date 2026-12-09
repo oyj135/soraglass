@@ -137,13 +137,13 @@ foreach ($sgNavItems as $sgPage) {
 $sgNavSeq = [];
 $sgGrouped = [];
 $sgStandardPositions = [];
-$sgCollectGroup = static function (array $page) use (&$sgCollectGroup, &$sgGrouped, $sgChildrenOf): array {
+$sgCollectGroup = static function (array $page, bool $includeSelf = false) use (&$sgCollectGroup, &$sgGrouped, $sgChildrenOf): array {
     $cid = (int) ($page['cid'] ?? 0);
     if ($cid > 0 && isset($sgGrouped[$cid])) return [];
     if ($cid > 0) $sgGrouped[$cid] = true;
-    $items = [$page];
+    $items = $includeSelf ? [$page] : [];
     foreach ($sgChildrenOf[$cid] ?? [] as $child) {
-        $items = array_merge($items, $sgCollectGroup($child));
+        $items = array_merge($items, $sgCollectGroup($child, true));
     }
     return $items;
 };

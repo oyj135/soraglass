@@ -125,7 +125,7 @@ for (const rel of sourceRequired) {
   if (!fs.existsSync(path.join(root, rel))) errors.push(`[源码缺失] soraglass/${rel}`);
 }
 
-const docsRequired = ['AGENS.md', 'IMPLEMENTATION.md', 'HISTORY.md', 'STRUCTURE.md', 'deploy/baota.conf'];
+const docsRequired = ['AGENS.md', 'IMPLEMENTATION.md', 'IMPLEMENTATION-HISTORY.md', 'HISTORY.md', 'STRUCTURE.md', 'deploy/baota.conf'];
 for (const rel of docsRequired) {
   if (!fs.existsSync(path.join(workspace, 'docs', rel))) errors.push(`[文档缺失] docs/${rel}`);
 }
@@ -139,8 +139,9 @@ for (const rel of docsRequired) {
 //   ai-promo-video-maker 是用户导入的第三方宣传视频工程（自带 .git），2026-11-30 登记
 //   宣传片 是用户的博客宣传片素材目录，2026-12-02 登记
 //   .specify / specs 是 2026-12-02 引入的规格驱动脚手架与特性规格库；
-//   工作流 是该脚手架的来源快照（只读参考，事实源在根目录 .specify/）
-const allowedTop = new Set(['soraglass', 'docs', 'soraglass.zip', 'plugins', 'SoraglassGallery.zip', 'hexo-theme-fomalhaut', '.workbuddy', '.agents', '.zwork', '.kimi-attachments', '.qa', '.git', '壁纸候选', '配色', 'vectorizer', 'test', '预览-六方向.html', '预览-字海.html', 'ai-promo-video-maker', '宣传片', '.specify', 'specs', '工作流']);
+//   工作流 是该脚手架的来源快照（只读参考，事实源在根目录 .specify/）；
+//   .superpowers 是本地 brainstorm 会话附件目录，不属于主题源码或交付物，2026-12-08 登记
+const allowedTop = new Set(['soraglass', 'docs', 'soraglass.zip', 'plugins', 'SoraglassGallery.zip', 'hexo-theme-fomalhaut', '.workbuddy', '.agents', '.zwork', '.kimi-attachments', '.qa', '.git', '壁纸候选', '配色', 'vectorizer', 'test', '预览-六方向.html', '预览-字海.html', 'ai-promo-video-maker', '宣传片', '.specify', 'specs', '工作流', '.superpowers']);
 for (const entry of fs.readdirSync(workspace)) {
   if (!allowedTop.has(entry)) errors.push(`[顶层结构] 多余条目 ${entry}，顶层只允许三件套及已列明的参考/协作目录`);
   if (entry.endsWith('.md')) errors.push(`[文档归置] 根目录不应有 ${entry}，沉淀文档统一放 docs/`);

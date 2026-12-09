@@ -13,7 +13,7 @@
   /* 日间卡面取天空底色、描边取深青墨的低透明度；夜间整卡切成夜空档。
      第十五轮：底色跟天空顶色一起提到 #daeff5、描边 .10→.12 —— 白纱加实后卡缘更亮，
      原来那圈描边会糊掉，卡片边界就靠它。 */
-  background-color: var(--sg-card);
+  background-color: var(--sg-profile-surface);
   border-color: var(--sg-card-border);
 }
 
@@ -41,7 +41,7 @@
   overflow: hidden;
   /* 底色取日间天空顶色（#f1ecdf，与 .sg-profile 卡面同值）：banner 只覆盖 inset:0，
      抗锯齿那一圈会透出底下的卡面，不同值就会显出一圈白边。 */
-  background-color: var(--sg-card);
+  background-color: var(--sg-profile-surface);
   filter: saturate(.35);
   background-image: url("../../assets/banner-day.svg");
   background-size: 100% auto;
@@ -70,8 +70,8 @@ html.dark .sg-profile-banner {
   inset: 0;
   background: linear-gradient(to bottom,
     transparent 12%,
-    color-mix(in srgb, var(--sg-card) 72%, transparent) 32%,
-    var(--sg-card) 48%, var(--sg-card) 100%);
+    color-mix(in srgb, var(--sg-profile-surface) 72%, transparent) 32%,
+    var(--sg-profile-surface) 48%, var(--sg-profile-surface) 100%);
 }
 
 .sg-profile-top { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; position: relative; z-index: 10; padding-top: 5.25rem; }
@@ -288,6 +288,7 @@ html.dark .sg-si-lc-c { stroke: #dfe6f2; }
    按钮与社交底由 70%/62% 提实到 88%/86% —— 场景换太阳后上半更亮，半透白底会
    把辅助信息衬成灰字，只有底够实、字够深，三档文字才拉得开。夜间档一字未改。 */
 .sg-profile {
+  --sg-profile-surface: #f1ecdf;
   --sg-profile-ink: var(--sg-text);
   --sg-profile-muted: var(--sg-muted);
   --sg-profile-line: var(--sg-line);
@@ -298,6 +299,7 @@ html.dark .sg-si-lc-c { stroke: #dfe6f2; }
 }
 /* 关于页社交行（第一百一十一轮）：复用同一套品牌皮肤，底色对齐关于页卡片材质 */
 .sg-about { --sg-profile-social-base: rgba(253, 251, 244, .86); }
+html.dark .sg-profile { --sg-profile-surface: #17141b; }
 html.dark .sg-about { --sg-profile-social-base: rgba(37, 34, 41, .55); }
 /* banner 是绝对定位，未定位的兄弟节点会被它盖住 —— 内容层统一提到 z-index 2 */
 .sg-profile > .sg-stats,

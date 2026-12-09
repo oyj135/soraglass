@@ -702,6 +702,7 @@ function sg_home_articles(int $limit = 2): array
         }
 
         $options = sg_options();
+        $fallbackCover = trim((string) sg_opt('sgDefaultCover', sg_theme_url('dist/img/cover-default.svg')));
 
         /* meta 链接构造（第十八轮对齐源站：分类/标签全部可点）。Router::url 路由表
            由归档组件初始化；路由缺失或参数不齐时返回 '#'/{占位}，此时降级为纯文本。 */
@@ -763,6 +764,12 @@ function sg_home_articles(int $limit = 2): array
             $stamp = (int) ($row['created'] ?? 0);
             $ago = sg_time_ago($stamp);
             $cover = trim((string) ($own['cover'] ?? ''));
+            if ($cover === '' && preg_match('/<img[^>]+src=["\']([^"\']+)["\']/i', $text, $image)) {
+                $cover = trim((string) $image[1]);
+            }
+            if ($cover === '') {
+                $cover = $fallbackCover;
+            }
 
             $out[] = [
                 'url'      => (string) \Typecho\Common::url($path, $options->index),
@@ -846,7 +853,7 @@ function sg_feature_card_html(array $card): string
     $dateText = trim((string) ($card['dateText'] ?? ''));
     $views = sg_card_views($card['views'] ?? null);
 
-    $html = '<article class="sg-feature-card' . ($cover === '' ? ' is-text-only' : '') . '"'
+    $html = '<article class="sg-feature-card' . ($cover === '' ? ' is-text-only' : ' has-cover') . '"'
         . (!empty($card['archive']) ? ' data-sg-archive-card' : '') . '>';
     if (!empty($card['sticky'])) {
         $html .= '<div class="sg-sticky-badge">' . sg_icon('pin') . '精选<span class="sg-sticky-shine" aria-hidden="true"></span></div>';
@@ -858,6 +865,9 @@ function sg_feature_card_html(array $card): string
         $html .= '</a>';
     }
     $html .= '<div class="sg-feature-body">';
+    if ($cover !== '') {
+        $html .= '<div class="sg-feature-copy">';
+    }
     $html .= '<h3 class="sg-feature-title"><a href="' . sg_e($url) . '">' . sg_e($title) . '</a></h3>';
     if ($quote !== '') {
         $html .= '<p class="sg-feature-quote">' . sg_e($quote) . '</p>';
@@ -890,7 +900,7 @@ function sg_feature_card_html(array $card): string
     if ($taxonomy !== '') {
         $html .= '<div class="sg-feature-taxonomy">' . $taxonomy . '</div>';
     }
-    return $html . '</div></div></article>';
+    return $html . ($cover !== '' ? '</div>' : '') . '</div></div></article>';
 }
 
 /**

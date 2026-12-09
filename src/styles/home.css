@@ -28,8 +28,8 @@
 .sg-front {
   position: relative;
   isolation: isolate;
-  min-height: clamp(480px, 66vh, 640px);
-  min-height: clamp(480px, 66dvh, 640px);
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
   width: 100%;
   padding: calc(7rem + env(safe-area-inset-top, 0px)) 0 1.5rem;
   display: flex;
@@ -178,7 +178,7 @@ html:not(.dark) .sg-front-title { text-wrap: balance; }
 }
 
 /* ---------- 首页文章列表区 ---------- */
-.sg-home-latest { scroll-margin-top: 5rem; margin-top: -.5rem; }
+.sg-home-latest { scroll-margin-top: 5rem; }
 .sg-home-section-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
 .sg-home-section-title { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.25rem; font-weight: 700; }
 /* 日间「精选」标题加局部深墨玻璃胶囊衬底，避免纯白文字直接压亮部壁纸；图标用亮雾青与纯白拉开色相 */

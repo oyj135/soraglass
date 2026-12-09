@@ -4,7 +4,7 @@
  */
 
 /* 封面有独立的图片区和文字区，长标题不再压在图上。 */
-.sg-main[data-sg-page="index"] > .sg-stack { gap: 1.25rem; }
+.sg-home-body > .sg-home-main > .sg-stack { gap: 1.25rem; }
 /* 2026-11-17：轮播改用 blog-slider 形态后，旧的「上下两行 grid、chip 平铺」
    覆写已整段删除 —— 布局与字号统一由 components.css 的 .sg-post-carousel 区管理。
    副栏保留自然高度和纵向播放器，作者信息与音乐分别有自己的节奏。 */
@@ -243,23 +243,15 @@
   transform: scale(1.1);
 }
 
-/* 文字区域保留至少 .75 黑遮罩，渐变不随 hover 淡出。 */
-.sg-post-nav-item::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, .75) 75%, transparent);
-  pointer-events: none;
-}
-
-/* 标题和方向标签固定在底部；完整文本留在 DOM 与 aria-label 中。 */
+/* 渐变只落在文案承载区，卡片上半部完整展示封面。 */
 .sg-post-nav-info {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  padding: calc(var(--sg-space-section) / 4);
+  padding: 2.5rem calc(var(--sg-space-section) / 4) calc(var(--sg-space-section) / 4);
   z-index: 1;
+  background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, .82) 2.5rem);
   text-shadow: none;
 }
 

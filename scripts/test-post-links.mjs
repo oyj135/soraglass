@@ -21,10 +21,10 @@ try {
   const visuals = await page.evaluate(`(() => [...document.querySelectorAll('.sg-post-nav-item, .sg-related-item')].map(link => {
     const text = link.querySelector('.sg-post-nav-info, .sg-related-content'), title = link.querySelector('b, .sg-related-title');
     const rect = link.getBoundingClientRect(), textRect = text.getBoundingClientRect(), style = getComputedStyle(title);
-    return { bottomGap: rect.bottom - textRect.bottom, clamp: style.webkitLineClamp, color: style.color, transform: getComputedStyle(text).transform, gradient: getComputedStyle(link, '::after').backgroundImage, height: title.getBoundingClientRect().height, line: parseFloat(style.lineHeight) };
+    return { bottomGap: rect.bottom - textRect.bottom, clamp: style.webkitLineClamp, color: style.color, transform: getComputedStyle(text).transform, gradient: getComputedStyle(text).backgroundImage, fullCardGradient: getComputedStyle(link, '::after').backgroundImage, height: title.getBoundingClientRect().height, line: parseFloat(style.lineHeight) };
   }))()`);
   assert.ok(visuals.every(item => item.bottomGap <= 24 && item.bottomGap >= 0), 'Title layers belong at the bottom: ' + JSON.stringify(visuals));
-  assert.ok(visuals.every(item => item.clamp === '2' && item.color === 'rgb(255, 255, 255)' && item.transform === 'none' && item.gradient.includes('linear-gradient')), 'Two-line white titles over a stable dark gradient: ' + JSON.stringify(visuals));
+  assert.ok(visuals.every(item => item.clamp === '2' && item.color === 'rgb(255, 255, 255)' && item.transform === 'none' && item.gradient.includes('linear-gradient') && item.fullCardGradient === 'none'), 'Two-line white titles use local gradients, not full-card overlays: ' + JSON.stringify(visuals));
   assert.ok(visuals.every(item => item.height <= item.line * 2 + 1));
   console.log('PASS bottom-aligned two-line white titles over dark gradients');
   await page.navigate('/?mode=null');
@@ -50,7 +50,7 @@ try {
     assert.equal(await page.evaluate(`document.documentElement.scrollWidth > innerWidth + 1`), false, 'No horizontal overflow');
     const visible = await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-info, .sg-related-content')].every(el => getComputedStyle(el).opacity === '1' && el.getBoundingClientRect().height > 0)`);
     assert.equal(visible, true);
-    assert.equal(await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-info b, .sg-post-nav-info em, .sg-related-title, .sg-related-date')].every(el => { const card = el.closest('.sg-post-nav-item, .sg-related-item').getBoundingClientRect(), r = el.getBoundingClientRect(); return r.top >= card.top + card.height * .25 && r.bottom <= card.bottom; })`), true, 'All text stays in the >=75% dark part of the gradient');
+    assert.equal(await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-info b, .sg-post-nav-info em, .sg-related-title, .sg-related-date')].every(el => { const layer = el.closest('.sg-post-nav-info, .sg-related-content'), r = el.getBoundingClientRect(), g = layer.getBoundingClientRect(); return r.top >= g.top && r.bottom <= g.bottom && g.height < layer.parentElement.getBoundingClientRect().height; })`), true, 'Gradient is confined to the text-bearing bottom region');
     await page.screenshot(`post-${width}-${dark ? 'dark' : 'light'}`);
   }
   const luminance = value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
@@ -59,25 +59,33 @@ try {
   console.log(`PASS white-cover conservative contrast: title=${contrast(1).toFixed(2)}:1 label=${contrast(.85).toFixed(2)}:1`);
   await page.command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   assert.equal(await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-info, .sg-related-content')].every(el => getComputedStyle(el).opacity === '1')`), true);
+  assert.equal(await page.evaluate(`[...document.querySelectorAll('.sg-post-waves .parallax use')].every(el => getComputedStyle(el).animationName === 'none')`), true, 'Reduced motion keeps the wave static');
   // Real list data helpers: a read-only fixture DB verifies one batch, not a query per card.
   await page.navigate('/?mode=cards');
   const data = await page.evaluate(`JSON.parse(document.querySelector('#card-data').textContent)`);
   assert.deepEqual(data.values, [null, null, null, 0, 0, 0, 42]);
-  assert.deepEqual(data.home.map(card => [card.cover, card.views]), [['', null], ['/cover.svg', 0], ['', 42]]);
+  assert.deepEqual(data.home.map(card => [card.cover, card.views]), [['/body-image-cover.svg', null], ['/cover.svg', 0], ['/configured-default.svg', 42]]);
   assert.deepEqual(data.search.map(card => [card.cover, card.views]), [['', null], ['/cover.svg', 0], ['', 42]]);
   assert.deepEqual(data.queries, [5, 3], 'Use existing field/taxonomy batches, without per-card view queries');
-  assert.equal(data.genericCover, '/default-must-not-load.svg', 'Non-list sg_cover fallback must stay unchanged');
+  assert.equal(data.genericCover, '/configured-default.svg', 'Generic sg_cover keeps its configured default');
+  assert.equal(data.defaultListCover, '/configured-default.svg');
   assert.ok(data.media[0].endsWith('/usr/uploads/cover.svg') && data.media[1].endsWith('/usr/themes/soraglass/dist/img/own.svg'));
   const listCards = await page.evaluate(`(() => [...document.querySelectorAll('.sg-feature-card')].map(card => ({
-    textOnly: card.classList.contains('is-text-only'), images: card.querySelectorAll('img').length,
-    media: !!card.querySelector('.sg-feature-media'), quote: !!card.querySelector('.sg-feature-body > .sg-feature-quote'),
+    textOnly: card.classList.contains('is-text-only'), hasCover: card.classList.contains('has-cover'), images: card.querySelectorAll('img').length,
+    image: card.querySelector('.sg-feature-media img')?.getAttribute('src') ?? null,
+    copy: !!card.querySelector('.sg-feature-copy'), media: !!card.querySelector('.sg-feature-media'), quote: !!card.querySelector('.sg-feature-quote'),
     views: card.querySelector('.is-views')?.textContent.trim() ?? null,
     title: card.querySelector('h3.sg-feature-title a')?.textContent,
     emptyLinks: card.querySelectorAll('a[href=""], a[aria-hidden="true"], a a').length
   })))()`);
   assert.equal(listCards.length, 8);
   assert.ok(listCards.every(card => card.quote && card.title && !card.emptyLinks));
-  assert.ok(listCards.filter(card => card.textOnly).every(card => !card.images && !card.media));
+  assert.ok(listCards.filter(card => card.textOnly).every(card => !card.images && !card.media && !card.copy));
+  assert.deepEqual(listCards.slice(0, 3).map(card => [card.hasCover, card.image, card.copy]), [
+    [true, '/body-image-cover.svg', true],
+    [true, '/cover.svg', true],
+    [true, '/configured-default.svg', true],
+  ], 'Shared feature cards render all three cover sources as cinematic image cards');
   assert.equal(listCards[0].views, null);
   assert.equal(listCards[1].views, '阅读量 0');
   assert.equal(listCards[2].views, '阅读量 42');
@@ -86,7 +94,7 @@ try {
   assert.equal(await page.evaluate(`document.querySelectorAll('.sg-feature-taxonomy span.sg-meta-link').length`), 4);
   assert.equal(await page.evaluate(`document.querySelectorAll('[data-sg-archive-card]').length`), 1);
   assert.equal(await page.evaluate(`window.__cardXss || 0`), 0);
-  assert.equal(await page.evaluate(`performance.getEntriesByType('resource').some(e => /default-must-not-load|body-image-must-not-load/.test(e.name))`), false);
+  assert.equal(await page.evaluate(`performance.getEntriesByType('resource').some(e => /default-must-not-load|body-image-explicit-ignored/.test(e.name))`), false);
   console.log('PASS real home/search/Widget cards: explicit cover, missing/zero/int/str views, batching, taxonomy and escaped text');
 
   // Bundle the real article module only in memory; the fixture never boots a database-backed Typecho route.
