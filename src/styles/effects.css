@@ -648,9 +648,8 @@ html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) {
 
 /* 纸飞机沿对角线划开一条窄缝，再向两侧展开。快照前禁用颜色渐变，避免拍到混色帧。 */
 html.sg-theme-transition {
-  --sg-flight-time: 1.12s;
-  --sg-flight-ease: cubic-bezier(.42, .08, .62, .94);
-  --sg-flight-angle: calc(45deg + atan2(-100dvh, 100dvw));
+  --sg-flight-time: 1.5s;
+  --sg-flight-angle: atan2(-100dvh, 100dvw);
 }
 html.sg-theme-transition,
 html.sg-theme-transition *,
@@ -660,64 +659,97 @@ html.sg-theme-transition *::after { transition: none !important; }
 html.sg-theme-transition--to-dark {
   --sg-flight-glow: #ffc980;
   --sg-flight-start: 0 100%;
+  --sg-flight-crack-early: polygon(0 98%, 10% 88%, 10% 92%, 0 102%);
+  --sg-flight-crack-mid: polygon(0 98%, 50% 48%, 50% 52%, 0 102%);
+  --sg-trail-early: inset(0 90% 0 0);
+  --sg-trail-mid: inset(0 50% 0 0);
   --sg-flight-cut: polygon(0 98%, 100% -2%, 100% 2%, 0 102%);
   --sg-flight-open: polygon(0 -10%, 100% -110%, 100% 110%, 0 210%);
   --sg-trail-hidden: inset(0 100% 0 0);
-  --sg-plane-start: translate(-50%, calc(100dvh - 50%));
-  --sg-plane-end: translate(calc(100dvw - 50%), -50%);
-  --sg-plane-exit: translate(calc(108dvw - 50%), calc(-8dvh - 50%));
-  --sg-plane-angle: var(--sg-flight-angle);
+  --sg-plane-start: 100dvh auto auto 0px;
+  --sg-plane-early: 90dvh auto auto 10dvw;
+  --sg-plane-midpoint: calc(50dvh + 4px) auto auto 50dvw;
+  --sg-plane-near: calc(22.2222dvh + 4px) auto auto 77.7778dvw;
+  --sg-plane-end: 0px auto auto 100dvw;
+  --sg-plane-exit: -8dvh auto auto 108dvw;
+  --sg-plane-angle: calc(var(--sg-flight-angle) + 32deg);
+  --sg-plane-bank-early: 4deg;
+  --sg-plane-bank-mid: -6deg;
+  --sg-plane-bank-near: -12deg;
+  --sg-plane-bank-edge: -2deg;
 }
 html.sg-theme-transition--to-light {
   --sg-flight-glow: #aee7ff;
   --sg-flight-start: 100% 0;
+  --sg-flight-crack-early: polygon(100% 2%, 90% 12%, 90% 8%, 100% -2%);
+  --sg-flight-crack-mid: polygon(100% 2%, 50% 52%, 50% 48%, 100% -2%);
+  --sg-trail-early: inset(0 0 0 90%);
+  --sg-trail-mid: inset(0 0 0 50%);
   --sg-flight-cut: polygon(100% 2%, 0 102%, 0 98%, 100% -2%);
   --sg-flight-open: polygon(100% 110%, 0 210%, 0 -10%, 100% -110%);
   --sg-trail-hidden: inset(0 0 0 100%);
-  --sg-plane-start: translate(calc(100dvw - 50%), -50%);
-  --sg-plane-end: translate(-50%, calc(100dvh - 50%));
-  --sg-plane-exit: translate(calc(-8dvw - 50%), calc(108dvh - 50%));
-  --sg-plane-angle: calc(var(--sg-flight-angle) + 180deg);
+  --sg-plane-start: 0px auto auto 100dvw;
+  --sg-plane-early: 10dvh auto auto 90dvw;
+  --sg-plane-midpoint: calc(50dvh - 4px) auto auto 50dvw;
+  --sg-plane-near: calc(77.7778dvh - 4px) auto auto 22.2222dvw;
+  --sg-plane-end: 100dvh auto auto 0px;
+  --sg-plane-exit: 108dvh auto auto -8dvw;
+  --sg-plane-angle: calc(var(--sg-flight-angle) + 32deg + 180deg);
+  --sg-plane-bank-early: -4deg;
+  --sg-plane-bank-mid: 6deg;
+  --sg-plane-bank-near: 12deg;
+  --sg-plane-bank-edge: 2deg;
 }
 
-.sg-theme-flight { position: fixed; inset: 0; pointer-events: none; }
+.sg-theme-flight { position: fixed; inset: 0 auto auto 0; width: 100dvw; height: 100dvh; pointer-events: none; }
 .sg-theme-trail { position: absolute; inset: 0; width: 100%; height: 100%; view-transition-name: sg-theme-trail; }
 .sg-theme-plane {
-  --sg-plane-size: clamp(3.4rem, 7.2vmin, 5rem);
+  --sg-plane-size: clamp(5.5rem, 13vw, 10rem);
   position: absolute;
   inset: 0 auto auto 0;
   width: var(--sg-plane-size);
-  height: var(--sg-plane-size);
+  height: calc(var(--sg-plane-size) * .65);
+  aspect-ratio: 260 / 169;
   view-transition-name: sg-theme-plane;
 }
 
 html.sg-theme-transition::view-transition { pointer-events: none; }
 html.sg-theme-transition::view-transition-old(root),
 html.sg-theme-transition::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-html.sg-theme-transition::view-transition-new(root) { animation: sg-plane-reveal var(--sg-flight-time) var(--sg-flight-ease) both; }
+html.sg-theme-transition::view-transition-new(root) { animation: sg-plane-reveal var(--sg-flight-time) linear both; }
 html.sg-theme-transition::view-transition-group(sg-theme-trail) { animation: none; z-index: 1; }
-html.sg-theme-transition::view-transition-new(sg-theme-trail) { animation: sg-plane-trail var(--sg-flight-time) var(--sg-flight-ease) both; }
+html.sg-theme-transition::view-transition-new(sg-theme-trail) { animation: sg-plane-trail var(--sg-flight-time) linear both; }
 html.sg-theme-transition::view-transition-group(sg-theme-plane) { animation: none; z-index: 2; }
 html.sg-theme-transition::view-transition-new(sg-theme-plane) {
-  animation: sg-plane-flight var(--sg-flight-time) var(--sg-flight-ease) both;
+  animation: sg-plane-flight var(--sg-flight-time) linear both;
   filter: drop-shadow(0 3px 5px rgb(17 30 50 / .55));
 }
 
-/* 三层共用同一划屏节奏；飞机到达对角时，裂口才向两侧展开。 */
+/* 飞机贴合尾迹端点；轻弧的 4px 偏移留在 7px 光晕内，到达对角后再展开新主题。
+   位移走 inset，与 clip-path 同帧更新；transform 仅负责居中、侧倾和缩放。 */
 @keyframes sg-plane-reveal {
   0% { clip-path: polygon(var(--sg-flight-start), var(--sg-flight-start), var(--sg-flight-start), var(--sg-flight-start)); }
-  53% { clip-path: var(--sg-flight-cut); animation-timing-function: cubic-bezier(.18, .65, .25, 1); }
-  94%, 100% { clip-path: var(--sg-flight-open); }
+  8% { clip-path: var(--sg-flight-crack-early); }
+  32% { clip-path: var(--sg-flight-crack-mid); }
+  50% { clip-path: var(--sg-flight-cut); }
+  80%, 100% { clip-path: var(--sg-flight-open); animation-timing-function: cubic-bezier(.18, .75, .22, 1); }
 }
 @keyframes sg-plane-trail {
-  0% { clip-path: var(--sg-trail-hidden); opacity: .9; }
-  53% { clip-path: inset(0); opacity: .95; }
-  90%, 100% { clip-path: inset(0); opacity: 0; }
+  0% { clip-path: var(--sg-trail-hidden); opacity: 0; }
+  8% { clip-path: var(--sg-trail-early); opacity: .78; }
+  32% { clip-path: var(--sg-trail-mid); opacity: .95; }
+  50% { clip-path: inset(0); opacity: .92; }
+  80% { clip-path: inset(0); opacity: .72; }
+  100% { clip-path: inset(0); opacity: 0; }
 }
 @keyframes sg-plane-flight {
-  0% { transform: var(--sg-plane-start) rotate(var(--sg-plane-angle)) scale(.85); opacity: 1; }
-  53% { transform: var(--sg-plane-end) rotate(var(--sg-plane-angle)) scale(1.08); opacity: 1; animation-timing-function: ease-out; }
-  70%, 100% { transform: var(--sg-plane-exit) rotate(var(--sg-plane-angle)) scale(.94); opacity: 0; }
+  0% { inset: var(--sg-plane-start); transform: translate(-50%, -50%) rotate(calc(var(--sg-plane-angle) + var(--sg-plane-bank-early))) scale(.78); opacity: 0; }
+  8% { inset: var(--sg-plane-early); transform: translate(-50%, -50%) rotate(calc(var(--sg-plane-angle) + var(--sg-plane-bank-early))) scale(.92); opacity: 1; }
+  32% { inset: var(--sg-plane-midpoint); transform: translate(-50%, -50%) rotate(calc(var(--sg-plane-angle) + var(--sg-plane-bank-mid))) scale(1.42); opacity: 1; }
+  42% { inset: var(--sg-plane-near); transform: translate(-50%, -50%) rotate(calc(var(--sg-plane-angle) + var(--sg-plane-bank-near))) scale(1.24); opacity: 1; }
+  50% { inset: var(--sg-plane-end); transform: translate(-50%, -50%) rotate(calc(var(--sg-plane-angle) + var(--sg-plane-bank-edge))) scale(1.12); opacity: 1; }
+  65% { inset: var(--sg-plane-exit); transform: translate(-50%, -50%) rotate(var(--sg-plane-angle)) scale(.92); opacity: 0; }
+  100% { inset: var(--sg-plane-exit); transform: translate(-50%, -50%) rotate(var(--sg-plane-angle)) scale(.92); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -25,17 +25,20 @@ function createThemeFlight(): HTMLDivElement {
   flight.setAttribute('aria-hidden', 'true');
   flight.innerHTML = `
     <svg class="sg-theme-trail" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-      <defs><path id="sg-flight-seam" d="M0 100 22 78 36 63 55 45 71 30 87 12 100 0" vector-effect="non-scaling-stroke"/></defs>
+      <defs><path id="sg-flight-seam" d="M0 100 100 0" vector-effect="non-scaling-stroke"/></defs>
       <g fill="none" stroke-linejoin="round">
         <use href="#sg-flight-seam" stroke="var(--sg-flight-glow)" stroke-width="14" opacity=".17"/>
         <use href="#sg-flight-seam" stroke="var(--sg-flight-glow)" stroke-width="5" opacity=".72"/>
         <use href="#sg-flight-seam" stroke="#fff" stroke-width="1.5"/>
       </g>
     </svg>
-    <svg class="sg-theme-plane" viewBox="0 0 48 48" focusable="false">
-      <path d="M4 22 44 4 28 44l-7-16Z" fill="#fff8e8" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
-      <path d="m21 28 1 10 6-12z" fill="#9ab1c3" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>
-      <path d="M21 28 44 4" stroke="#899cae" stroke-width="1.25"/>
+    <svg class="sg-theme-plane" viewBox="0 0 260 169" focusable="false">
+      <path d="m252 8-92 146-28-50L14 30l108 24Z" fill="#fffcf2" stroke="#748ba1" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M252 8 122 54 14 30 132 104Z" fill="#dce9f4" stroke="#8299af" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M252 8 132 104l28 50Z" fill="#fffaf0" stroke="#8a9eae" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="m122 54 10 50 21-16-9-9Z" fill="#aec4da"/>
+      <path d="m132 104-28-17 7 30 49 37Z" fill="#829db8" stroke="#71889e" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M252 8 132 104m-10-50L132 104 14 30m118 74 28 50" fill="none" stroke="#71889e" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>`;
   return flight;
 }

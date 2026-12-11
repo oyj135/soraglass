@@ -90,7 +90,7 @@ const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-verify-chrome-'));
 const portFile = path.join(userDataDir, 'DevToolsActivePort');
 const child = spawn(chrome, [
   '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-  '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
+  '--no-first-run', '--no-default-browser-check',
   `--remote-debugging-port=0`, `--user-data-dir=${userDataDir}`,
   '--window-size=1280,900', 'about:blank',
 ], { stdio: 'ignore' });
@@ -339,32 +339,118 @@ async function main() {
         await transition.ready;
         const names = ['sg-plane-flight', 'sg-plane-trail', 'sg-plane-reveal'];
         const animations = document.getAnimations().filter(a => names.includes(a.animationName));
+        // View Transition 快照就绪后，动画仍可能在等待合成提交。
+        await Promise.all(animations.map(a => a.ready));
+        const durations = animations.map(a => a.effect.getTiming().duration);
+        const startTimes = animations.map(a => a.startTime);
         window.sgFlightTest = { transition, animations };
         for (const a of animations) a.pause();
         const sample = progress => {
-          for (const a of animations) a.currentTime = a.effect.getTiming().duration * progress;
+          for (const a of animations) a.currentTime = 1500 * progress;
           const plane = getComputedStyle(root, '::view-transition-new(sg-theme-plane)');
           const transform = new DOMMatrixReadOnly(plane.transform === 'none' ? undefined : plane.transform);
-          return [transform.m41, transform.m42];
+          const layoutX = parseFloat(plane.left), layoutY = parseFloat(plane.top);
+          const [originX, originY] = plane.transformOrigin.split(' ').map(Number.parseFloat);
+          const centerX = parseFloat(plane.width) / 2 - originX, centerY = parseFloat(plane.height) / 2 - originY;
+          return { x: layoutX + transform.m41, y: layoutY + transform.m42,
+            centerX: layoutX + originX + transform.m11 * centerX + transform.m21 * centerY + transform.m41,
+            centerY: layoutY + originY + transform.m12 * centerX + transform.m22 * centerY + transform.m42,
+            scale: Math.hypot(transform.m11, transform.m12), angle: Math.atan2(transform.m12, transform.m11),
+            trailClip: getComputedStyle(root, '::view-transition-new(sg-theme-trail)').clipPath };
         };
-        const [x0, y0] = sample(.18);
-        const [x1, y1] = sample(.30);
+        const entrance = sample(.08), midpoint = sample(.32), near = sample(.42);
+        const bank = Math.atan2(Math.sin(near.angle - entrance.angle), Math.cos(near.angle - entrance.angle));
+        const from = sample(.18), middle = sample(.30);
         const clip = getComputedStyle(root, '::view-transition-new(root)').clipPath;
         const trail = getComputedStyle(root, '::view-transition-new(sg-theme-trail)').opacity;
         const plane = getComputedStyle(root, '::view-transition-new(sg-theme-plane)');
         const source = document.querySelector('.sg-theme-plane');
         const wing = parseFloat(plane.width), height = parseFloat(plane.height);
         const opacity = Number(plane.opacity);
+        const seam = document.querySelector('#sg-flight-seam');
+        const seamMatrix = seam.getScreenCTM();
+        const seamLength = seam.getTotalLength();
+        const seamPoints = Array.from({ length: 101 }, (_, index) =>
+          seam.getPointAtLength(seamLength * index / 100).matrixTransform(seamMatrix));
+        const trailWidth = parseFloat(getComputedStyle(root, '::view-transition-new(sg-theme-trail)').width);
+        const trailLeft = document.querySelector('.sg-theme-trail').getBoundingClientRect().left;
+        const glowRadius = parseFloat(getComputedStyle(document.querySelector('.sg-theme-trail use')).strokeWidth) / 2;
+        const route = position => {
+          const x = position.centerX, y = position.centerY;
+          const offset = (x * innerHeight + y * innerWidth - innerWidth * innerHeight) / Math.hypot(innerWidth, innerHeight);
+          const distance = Math.min(...seamPoints.slice(1).map((end, index) => {
+            const start = seamPoints[index], dx = end.x - start.x, dy = end.y - start.y;
+            const t = Math.max(0, Math.min(1, ((x - start.x) * dx + (y - start.y) * dy) / (dx * dx + dy * dy)));
+            return Math.hypot(x - start.x - t * dx, y - start.y - t * dy);
+          }));
+          const insets = [...position.trailClip.matchAll(/([0-9.]+)(%|px)/g)].slice(0, 4)
+            .map(match => Number(match[1]) * (match[2] === '%' ? 1 : 100 / trailWidth));
+          // computedStyle 会将四边相同的 inset 收成单值，左右需按 CSS 简写展开。
+          const right = insets[1] ?? insets[0], left = insets[3] ?? insets[1] ?? insets[0];
+          const dark = root.classList.contains('sg-theme-transition--to-dark');
+          const endpointX = trailLeft + trailWidth * (dark ? 100 - right : left) / 100;
+          const endpointSegment = seamPoints.slice(1).map((end, index) => ({ start: seamPoints[index], end }))
+            .find(({ start, end }) => endpointX >= Math.min(start.x, end.x) - .001 && endpointX <= Math.max(start.x, end.x) + .001);
+          if (!endpointSegment) return { offset, distance, trailDistance: null, trailClip: position.trailClip };
+          const endpointRatio = (endpointX - endpointSegment.start.x) / (endpointSegment.end.x - endpointSegment.start.x);
+          const endpointY = endpointSegment.start.y + (endpointSegment.end.y - endpointSegment.start.y) * endpointRatio;
+          return { offset, distance, trailDistance: Math.hypot(x - endpointX, y - endpointY), trailClip: position.trailClip };
+        };
+        const flightRoutes = [.08, .15, .25, .32, .42, .48, .5].map(progress => route(sample(progress)));
+        const reveal = progress => {
+          sample(progress);
+          const clip = getComputedStyle(root, '::view-transition-new(root)').clipPath;
+          // Chromium serializes zero coordinates as 0px, even in a percentage polygon.
+          const points = [...clip.matchAll(/(-?[\\d.]+)(%|px)\\s+(-?[\\d.]+)(%|px)/g)].map(m => [
+            Number(m[1]) * (m[2] === '%' ? 1 : 100 / innerWidth),
+            Number(m[3]) * (m[4] === '%' ? 1 : 100 / innerHeight),
+          ]);
+          const area = Math.abs(points.reduce((sum, [x, y], i) => {
+            const next = points[(i + 1) % points.length];
+            return sum + x * next[1] - next[0] * y;
+          }, 0)) / 20000;
+          const covers = [[.01, .01], [99.99, .01], [99.99, 99.99], [.01, 99.99]].every(([x, y]) => {
+            let inside = false;
+            for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+              const [xi, yi] = points[i], [xj, yj] = points[j];
+              if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+            }
+            return inside;
+          });
+          return { area, covers, trail: Number(getComputedStyle(root, '::view-transition-new(sg-theme-trail)').opacity) };
+        };
+        const cut = reveal(.5), opening = reveal(.65), opened = reveal(.8);
+        sample(.3);
         button.click();
-        return { calls, count: animations.length, dx: x1 - x0, dy: y1 - y0, clip, trail, wing, height, opacity, square: Math.abs(source.clientWidth - source.clientHeight) <= 1 };
+        return { calls, count: animations.length, dx: middle.x - from.x, dy: middle.y - from.y, clip, trail,
+          wing, height, opacity, sourceRatio: source.clientWidth / source.clientHeight,
+          captureRatio: wing / height, entranceScale: entrance.scale, nearScale: near.scale, bank,
+          routes: [route(midpoint), route(near)], flightRoutes, glowRadius, durations, startTimes,
+          cut, opening, opened };
       } finally { delete document.startViewTransition; }
     })()`);
     const sign = to === 'dark' ? 1 : -1;
     check(`纸飞机飞向${to === 'dark' ? '右上' : '左下'}，光痕揭幕且忽略连点`, direction.calls === 1 && direction.count === 3
       && direction.dx * sign > 0 && direction.dy * sign < 0 && direction.clip.startsWith('polygon(')
-      && Number(direction.trail) > .5 && direction.wing >= 48 && Math.abs(direction.height - direction.wing) <= 1
-      && direction.square && direction.opacity === 1, JSON.stringify(direction));
-    await shot(`theme-flight-to-${to}`);
+      && Number(direction.trail) > .5 && direction.wing >= 48 && direction.opacity === 1, JSON.stringify(direction));
+    check('折纸飞机使用宽幅画布，捕获比例保持完整', direction.sourceRatio > 1.5 && direction.sourceRatio < 1.58
+      && direction.captureRatio > 1.5 && direction.captureRatio < 1.58, JSON.stringify(direction));
+    check('飞机近景掠过时放大，双向侧倾方向相反', direction.nearScale - direction.entranceScale > .25
+      && direction.bank * sign < -.03, JSON.stringify(direction));
+    check('飞机沿轻微弧线掠过且贴合尾迹端点并留在光晕内', direction.routes
+      .every(route => Number.isFinite(route.offset) && route.offset * sign > .5
+        && Number.isFinite(route.distance) && route.distance <= direction.glowRadius
+        && Number.isFinite(route.trailDistance) && route.trailDistance <= direction.glowRadius), JSON.stringify(direction));
+    check('飞机全程贴合尾迹端点，桌面滚动条不使航线错位', direction.flightRoutes
+      .every(route => Number.isFinite(route.trailDistance) && route.trailDistance <= direction.glowRadius), JSON.stringify(direction));
+    check('飞机、尾迹与揭幕共用1.5秒且同时起播', direction.durations.every(duration => duration === 1500)
+      && direction.startTimes.every(Number.isFinite) && Math.max(...direction.startTimes) - Math.min(...direction.startTimes) < 1,
+      JSON.stringify(direction));
+    check('飞机划出窄缝后才展开新主题，尾迹保留至展开结束', direction.cut.area > 0 && direction.cut.area < .06
+      && direction.opening.area > direction.cut.area * 4 && !direction.opening.covers
+      && direction.opened.covers && direction.opened.trail > .2, JSON.stringify(direction));
+    const viewport = await evalJs('window.innerWidth');
+    await shot(`theme-flight-${viewport}-to-${to}`);
     await evalJs(`(async () => {
       const { transition, animations } = window.sgFlightTest;
       animations.forEach(a => a.play());
@@ -395,6 +481,8 @@ async function main() {
   await checkCenteredControl('light');
   await checkFlight('dark', sideToggle);
   await checkCenteredControl('dark');
+  await checkFlight('light', sideToggle);
+  await setTheme(true);
   await evalJs(`document.querySelector('[data-sg-rightside-config]').click()`);
 
   for (const [mode, setup, target, calls] of [
@@ -738,6 +826,7 @@ async function main() {
     await Promise.allSettled(drawer.getAnimations({ subtree: true }).map(animation => animation.finished));
   })()`);
   await checkFlight('light', '.sg-sheet [data-sg-theme-toggle]');
+  await checkFlight('dark', '.sg-sheet [data-sg-theme-toggle]');
   sheet = await sheetState();
   check('移动抽屉切换昼夜后保持可操作且焦点未离开', sheet.open && !sheet.inert && sheet.focusInside, JSON.stringify(sheet));
   await key('Escape');
