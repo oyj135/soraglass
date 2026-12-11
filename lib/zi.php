@@ -22,7 +22,6 @@
  *   posts / notes            计入字海的文章篇数 / 碎语条数
  *   rank                     [[字, 次], …] 全量降序（门厅高频二十取前 20，
  *                            仅一见从尾部遍历 f=1）
- *   todayPool                今日一字池（排名 30–130 的字，避开虚字与孤证）
  *   posts                    {cid: [slug, created, 标题, 是否碎语]}（例句反查链接）
  *   chars                    {字: {
  *       f 频次, r 位次,
@@ -54,18 +53,10 @@ const SG_ZI_MATES_LIMIT = 8;    // 每字共现字上限
 const SG_ZI_MATES_SKIP = 10;    // 共现挑选时剔除频次前 N 的虚字
 const SG_ZI_MATES_RANK_CAP = 800; // 共现只对全站频次前 800 的字计算
 const SG_ZI_SENT_UNIQ_CAP = 30; // 句内不同字超过此数的长句不参与共现统计
-const SG_ZI_TODAY_FROM = 30;    // 今日一字池：频次排名下界（避开「的了我」）
-const SG_ZI_TODAY_TO = 130;     // 今日一字池：频次排名上界（避开孤证）
 
 /* ============================================================
- * 一、开关与版本
+ * 一、版本
  * ============================================================ */
-
-/** 后台 sgZi 开关（默认开）。关掉时字海页显示关闭态、首页挂件不渲染。 */
-function sg_zi_enabled(): bool
-{
-    return sg_opt('sgZi', 'on') !== 'off';
-}
 
 /**
  * 内容指纹：COUNT + MAX(created) + MAX(modified) + 碎语缩略名。
@@ -85,6 +76,7 @@ function sg_zi_version(): string
             . " WHERE type = 'post' AND status = 'publish'"
         ));
         return $version = md5(implode('|', [
+            'zi-index-v2', // Drop the retired daily-character cache field on next read.
             (int) ($row['c'] ?? 0), (int) ($row['m'] ?? 0), (int) ($row['d'] ?? 0), sg_notes_slug(),
         ]));
     } catch (\Throwable $e) {
@@ -105,7 +97,7 @@ function sg_zi_rebuild(): void
 /**
  * 对外索引：['rank' => [['c' => 字, 'f' => 次], …], 'chars' => 原始字表, …]。
  * rank 是全量降序榜（门厅从头部取高频二十、从尾部数仅一见）。
- * 返回 null 表示开关关闭或构建失败；调用方走空态。
+ * 返回 null 表示构建失败；调用方走空态。
  */
 function sg_zi_index(bool $force = false): ?array
 {
@@ -113,9 +105,6 @@ function sg_zi_index(bool $force = false): ?array
     static $shaped = null;
     if (!$force && $shaped !== null) {
         return $shaped;
-    }
-    if (!sg_zi_enabled()) {
-        return $shaped = null;
     }
     $data = sg_zi_cache($force);
     if ($data === null) {
@@ -366,16 +355,6 @@ function sg_zi_build(string $version): ?array
         ];
     }
 
-    /* 今日一字池：排名 30–130 */
-    $todayPool = [];
-    $i = 0;
-    foreach ($freq as $ch => $f) {
-        $i++;
-        if ($i >= SG_ZI_TODAY_FROM && $i <= SG_ZI_TODAY_TO) {
-            $todayPool[] = $ch;
-        }
-    }
-
     /* 今年新见字数（初见年份即今年） */
     $curYear = (int) substr(date('Y-m', sg_date_ts(time())), 0, 4);
     $newYear = 0;
@@ -422,14 +401,13 @@ function sg_zi_build(string $version): ?array
         'posts' => $postCount,
         'notes' => $noteCount,
         'rank' => $rankPairs,
-        'todayPool' => $todayPool,
         'postsMap' => $posts,
         'chars' => $chars,
     ];
 }
 
 /* ============================================================
- * 五、读数与整形（page-zi.php / side-zi.php 的出口）
+ * 五、读数与整形（page-zi.php 与秘境信页的出口）
  * ============================================================ */
 
 /** 字海页地址：无参门厅，['c' => 字] 进字卡，['gate' => 1] 进秘境信页。
@@ -495,7 +473,7 @@ function sg_zi_rank_of(string $ch): int
 
 /**
  * 例句 → 展示行（text / url / ts / title）。posts 反查不到（篇已删）时整条跳过。
- * 字海页与今日一字共用本出口。
+ * 字海相关功能共用本出口。
  */
 function sg_zi_quote_row(array $index, array $q): array
 {
@@ -510,55 +488,6 @@ function sg_zi_quote_row(array $index, array $q): array
         'ts' => (int) $post[1],
         'title' => (string) $post[2],
         'note' => (bool) $post[3],
-    ];
-}
-
-/**
- * 今日一字：按本地日期确定性选取（无随机数，服务端直出，午夜换字）。
- * 池为频次排名 30–130 的字，避开「的了我」也避开孤证。
- */
-function sg_zi_today(): array
-{
-    $data = sg_zi_cache();
-    if ($data === null) {
-        return [];
-    }
-    $pool = (array) ($data['todayPool'] ?? []);
-    if (!$pool) {
-        return [];
-    }
-    $seed = (int) date('Ymd', sg_date_ts(time()));
-    $ch = $pool[$seed % count($pool)];
-    $row = $data['chars'][$ch] ?? null;
-    if (!$row) {
-        return [];
-    }
-
-    $shaped = [
-        'rank' => [],
-        'chars' => [],
-        'posts' => (array) ($data['postsMap'] ?? []),
-    ];
-    $quotes = [];
-    foreach ((array) ($row['q'] ?? []) as $q) {
-        $r = sg_zi_quote_row($shaped, $q);
-        if ($r) {
-            $quotes[] = $r;
-        }
-    }
-    $fiCid = (int) ($row['fc'] ?? 0);
-    $fiPost = $fiCid ? ($shaped['posts'][$fiCid] ?? null) : null;
-
-    return [
-        'char' => $ch,
-        'freq' => (int) ($row['f'] ?? 0),
-        'r' => (int) ($row['r'] ?? 0),
-        'first' => [
-            'ts' => $fiPost ? (int) $fiPost[1] : (int) ($row['fi'] ?? 0),
-            'title' => $fiPost ? (string) $fiPost[2] : '',
-            'url' => $fiPost ? sg_zi_post_url($fiCid, $fiPost) : '',
-        ],
-        'quotes' => $quotes,
     ];
 }
 
@@ -621,7 +550,7 @@ function sg_zi_char(string $ch): ?array
 
 /**
  * 每日轮换的一封「深夜来信」：从「仅一见」里按本地日期确定性挑一个字，
- * 带出它的孤证句与原文。与今日一字同一确定性哲学（无随机数，午夜换字）。
+ * 带出它的孤证句与原文（无随机数，午夜换字）。
  * 门是否打开由访客本地记账决定（zi-gate.ts），这里只备信。
  */
 function sg_zi_gate_letter(): ?array

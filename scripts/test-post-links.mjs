@@ -3,6 +3,21 @@ import assert from 'node:assert/strict';
 import { browserFixture, root } from './test-search-accessibility-browser.mjs';
 import { build } from 'esbuild';
 const page = await browserFixture({ fixture: 'scripts/test-post-links-fixture.php', styles: 'theme' });
+async function checkViewportWave() {
+  const wave = await page.evaluate(`(() => {
+    const el = document.querySelector('.sg-post-waves'), rect = el.getBoundingClientRect();
+    const root = document.documentElement, main = el.parentElement, layers = [...el.querySelectorAll('.parallax use')];
+    return { left: rect.left, right: rect.right, height: rect.height, viewport: innerWidth, pageWidth: root.scrollWidth,
+      tolerance: Math.max(2, (innerWidth - root.clientWidth) / 2 + 1), mainWidth: main.getBoundingClientRect().width,
+      position: getComputedStyle(el).position, layers: layers.length, animation: layers.every(use => getComputedStyle(use).animationName === 'sg-wave-flow') };
+  })()`);
+  assert.ok(Math.abs(wave.left) <= wave.tolerance && Math.abs(wave.right - wave.viewport) <= wave.tolerance, 'Wave spans the viewport within scrollbar-aware tolerance: ' + JSON.stringify(wave));
+  assert.ok(wave.mainWidth < wave.viewport - 1 && wave.pageWidth <= wave.viewport + 1, 'Viewport wave must not widen .sg-main or overflow the page');
+  assert.ok(wave.height > 0 && wave.height <= 64, 'Viewport width must not become the wave height in the mobile flex column: ' + JSON.stringify(wave));
+  assert.equal(wave.position, 'relative', 'Wave breakout stays in flex flow');
+  assert.equal(wave.layers, 4);
+  assert.equal(wave.animation, true, 'Wave SVG animation remains active');
+}
 try {
   await page.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   await page.navigate();
@@ -47,12 +62,20 @@ try {
     await page.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
     await page.command('Emulation.setTouchEmulationEnabled', { enabled: mobile });
     await page.evaluate(`document.documentElement.classList.toggle('dark', ${dark}); document.querySelector('.sg-post-nav').scrollIntoView({block:'center', behavior:'instant'})`);
-    assert.equal(await page.evaluate(`document.documentElement.scrollWidth > innerWidth + 1`), false, 'No horizontal overflow');
+    await checkViewportWave();
     const visible = await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-info, .sg-related-content')].every(el => getComputedStyle(el).opacity === '1' && el.getBoundingClientRect().height > 0)`);
     assert.equal(visible, true);
     assert.equal(await page.evaluate(`[...document.querySelectorAll('.sg-post-nav-info b, .sg-post-nav-info em, .sg-related-title, .sg-related-date')].every(el => { const layer = el.closest('.sg-post-nav-info, .sg-related-content'), r = el.getBoundingClientRect(), g = layer.getBoundingClientRect(); return r.top >= g.top && r.bottom <= g.bottom && g.height < layer.parentElement.getBoundingClientRect().height; })`), true, 'Gradient is confined to the text-bearing bottom region');
     await page.screenshot(`post-${width}-${dark ? 'dark' : 'light'}`);
   }
+  await page.navigate('/?mode=page');
+  assert.equal(await page.evaluate(`document.querySelector('#sg-main').dataset.sgPage`), 'page');
+  for (const [width, height, mobile] of [[1440, 1000, false], [390, 844, true]]) {
+    await page.command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+    await checkViewportWave();
+  }
+  console.log('PASS real post and standalone page waves span the viewport without growing taller or overflowing');
+  await page.navigate();
   const luminance = value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
   const contrast = opacity => (luminance(opacity + (1 - opacity) * .25) + .05) / (luminance(.25) + .05);
   assert.ok(contrast(1) >= 7 && contrast(.85) >= 5);
@@ -102,6 +125,17 @@ try {
     stdin: { contents: "export { initArticle } from './src/scripts/modules/article';", resolveDir: root, loader: 'ts' },
     bundle: true, write: false, format: 'iife', globalName: 'articleModule', target: 'es2020', loader: { '.css': 'empty' },
   })).outputFiles[0].text;
+  await page.navigate('/?hl=%E6%B1%89');
+  await page.evaluate(`window.originalZiText = document.querySelector('[data-sg-article]').textContent`);
+  await page.evaluate(articleBundle);
+  await page.evaluate('articleModule.initArticle();');
+  assert.equal(await page.evaluate(`document.querySelectorAll('[data-sg-article] mark.sg-zi-hl').length`), 1, '?hl=汉 inserts a mark into article text');
+  assert.equal(await page.evaluate(`document.querySelector('.sg-zi-hl-badge')?.textContent.includes('清除')`), true, 'Highlighter clear badge appears');
+  await page.evaluate(`document.querySelector('.sg-zi-hl-badge').click()`);
+  assert.equal(await page.evaluate(`document.querySelectorAll('[data-sg-article] mark.sg-zi-hl').length`), 0, 'Clear badge removes highlight marks');
+  assert.equal(await page.evaluate(`location.search`), '', 'Clear badge removes the hl query without reloading');
+  assert.equal(await page.evaluate(`document.querySelector('[data-sg-article]').textContent === window.originalZiText`), true, 'Clearing highlights preserves article text');
+  console.log('PASS independent ?hl=汉 highlight and clear behavior');
   await page.command('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
   await page.navigate('/?mode=reading');
   await page.evaluate(`window.originalTable = document.querySelector('#reading-table'); window.originalMarkup = originalTable.innerHTML; window.originalHeading = document.querySelector('[data-sg-article] h2'); window.originalCode = [...document.querySelectorAll('pre code')].map(code => code.textContent);`);

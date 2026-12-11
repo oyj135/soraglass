@@ -17,8 +17,10 @@
 
 /* 标题与正文之间的主题波浪：SVG 图层用轻微错速平移制造水面流动。 */
 .sg-post-waves {
-  flex: 0 0 100%;
-  width: 100%;
+  position: relative;
+  left: calc(50% - 50vw);
+  flex: none;
+  width: 100vw;
   height: clamp(2.25rem, 5vw, 3.75rem);
   margin-bottom: calc(var(--sg-space-section) / 4);
   pointer-events: none;

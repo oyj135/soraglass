@@ -122,7 +122,7 @@ ${js ? `<script type="module" src="${js}"></script>` : ''}
       <div class="sg-bg-frame is-active"><img src="${IMG.bg}" alt=""></div>
     </div>
     <div class="sg-bg-mode" data-bg-mode="dark">
-      <div class="sg-bg-frame"><img src="${IMG.bg}" alt=""></div>
+      <div class="sg-bg-frame is-active"><img src="${IMG.bg}" alt=""></div>
     </div>
   </div>
   <div class="sg-gradient" data-sg-gradient></div>
@@ -202,6 +202,7 @@ const foot = (readmode = false) => `
 </div>
 <div class="sg-pace" data-sg-pace aria-hidden="true"><span class="sg-pace-progress"></span></div>
 <div class="sg-rightside" data-sg-rightside>
+  <button class="sg-rightside-btn sg-rightside-ai" type="button" data-sg-assistant-open aria-label="AI 助手" aria-haspopup="dialog" aria-controls="sg-assistant">AI</button>
   <div class="sg-rightside-hidden" id="sg-rightside-hidden" data-sg-rightside-hidden>
     <a class="sg-rightside-btn" data-sg-music-entry href="#" aria-label="音乐馆">${icons.music}</a>
     <button class="sg-rightside-btn" type="button" data-sg-theme-toggle aria-label="切换昼夜模式">${icons.sun.replace('<svg', '<svg class="sg-i-sun"')}${icons.moon.replace('<svg', '<svg class="sg-i-moon"')}</button>
@@ -459,6 +460,13 @@ const countdown = `
   </div>
 </section>`;
 
+const welcome = `
+<section class="sg-hcard sg-hwelcome" data-sg-welcome aria-label="欢迎来访">
+  <div class="sg-hcard-head"><span class="sg-hcard-title">${icons.star}欢迎来访</span></div>
+  <p class="sg-hwelcome-location" data-sg-welcome-location>来自远方的朋友，欢迎来访</p>
+  <p class="sg-hwelcome-meta" data-sg-welcome-meta>愿你在这里找到喜欢的文字</p>
+</section>`;
+
 /* 小站资讯：与 side-webinfo.php 同构（KPI + 时间条 + 年度产出柱状 + 访客统计）。
    今年还没发文也要露出 0（2026-11-16 第三轮）；访客数由 busuanzi 镜像异步回写。 */
 const wiBars = [[2022, 4], [2023, 9], [2024, 12], [2025, 10], [2026, 0]];
@@ -557,11 +565,23 @@ const indexPage = `${head('Soraglass · 空璃')}
     </aside>
   </div>
   <aside class="sg-home-support" aria-label="站点资讯与时令">
-    <div class="sg-sidebar-data" data-sg-sidebar-data>${calendar}${countdown}</div>
+    <div class="sg-sidebar-data" data-sg-sidebar-data>${calendar}${countdown}${welcome}</div>
     ${webinfo}
   </aside>
 </main>
 ${foot()}`;
+
+const readingWave = `<section class="sg-post-waves" aria-hidden="true">
+  <svg viewBox="0 24 150 28" preserveAspectRatio="none">
+    <defs>
+      <path id="sg-gentle-wave" d="M -160 44 c 30 0 58 -18 88 -18 s 58 18 88 18 s 58 -18 88 -18 s 58 18 88 18 v 44 h -352 Z"/>
+      <linearGradient id="sg-rainbow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="150" y2="0">
+        <stop offset="0" stop-color="#eae5d6"/><stop offset=".33" stop-color="#a8aeb2"/><stop offset=".66" stop-color="#919795"/><stop offset="1" stop-color="#eae5d6"/>
+      </linearGradient>
+    </defs>
+    <g class="parallax"><use href="#sg-gentle-wave" x="48" y="0" fill="url(#sg-rainbow)" fill-opacity=".5"/><use href="#sg-gentle-wave" x="48" y="3" fill="url(#sg-rainbow)" fill-opacity=".4"/><use href="#sg-gentle-wave" x="48" y="5" fill="url(#sg-rainbow)" fill-opacity=".5"/><use href="#sg-gentle-wave" x="48" y="7" fill="url(#sg-rainbow)" fill-opacity=".65"/></g>
+  </svg>
+</section>`;
 
 const postPage = `${head('把毛玻璃调成呼吸的频率 - Soraglass')}
 <main id="sg-main" tabindex="-1" class="sg-main sg-article-layout" data-sg-page="post">
@@ -584,7 +604,7 @@ const postPage = `${head('把毛玻璃调成呼吸的频率 - Soraglass')}
           </div>
         </div>
     </header>
-    <section class="sg-post-waves" aria-hidden="true"></section>
+    ${readingWave}
     <article class="sg-glass sg-article sg-reading-surface">
     <div class="sg-article-body">
       <a class="sg-back" href="#">${icons.arrowLeft}返回知识档案</a>
@@ -1408,7 +1428,7 @@ fs.writeFileSync(path.join(dist, 'preview-post.html'), postPage, 'utf8');
 const pagePage = `${head('关于本站 - Soraglass')}
 <main class="sg-main sg-article-layout" data-sg-page="page">
   <header class="sg-post-banner"><h1 class="sg-post-banner-title">关于本站</h1><div class="sg-post-banner-meta"><div class="sg-post-meta-line"><span class="sg-post-meta-item is-updated">更新于 2026-12-04</span></div></div></header>
-  <section class="sg-post-waves" aria-hidden="true"><svg viewBox="0 24 150 28" preserveAspectRatio="none"><path d="M -160 44 c 30 0 58 -18 88 -18 s 58 18 88 18 s 58 -18 88 -18 s 58 18 88 18 v 44 h -352 Z" fill="var(--sg-reading-surface)"/></svg></section>
+  ${readingWave}
   <article class="sg-glass sg-article sg-reading-surface"><div class="sg-article-body"><div class="sg-prose" data-sg-article><p>默认独立页正文预览。</p></div></div></article>
   <aside class="sg-aside"><div class="sg-aside-pin" data-sg-aside-pin><section class="sg-glass sg-author-card">${profile}</section><section class="sg-glass sg-toc" data-sg-toc hidden></section></div></aside>
 </main>

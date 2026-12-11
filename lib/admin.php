@@ -823,9 +823,6 @@ function themeConfig($form): void
         . '<code>name</code> 填仓库名或 <code>owner/repo</code>；<code>cover</code> 支持外链与站内路径，留空用语言色渐变；<code>note</code> 覆盖简介。可用按钮拉取仓库勾选。'
     ) . sg_admin_json_tools() . sg_admin_github_picker('sgProjectList', 'oyj135')));
     /* 导航书签盒 · JSON（兜底）已于第一百零六轮移除：书签盒页正文直接粘 JSON，后台设置不再参与取数。 */
-    $form->addInput(new Radio('sgZi', ['on' => _t('开启（默认）'), 'off' => _t('关闭')], 'on', _t('字海 · 今日一字挂件'), _t(
-        '首页右栏「今日一字」挂件与文章页 <code>?hl=字</code> 回链高亮。'
-    )));
     $form->addInput(new Radio('sgGongRing', ['gong' => _t('显示（默认）'), 'off' => _t('关闭')], 'gong', _t('岁候 · 宫内环'), _t(
         '「岁候」页轮盘内侧黄道十二宫环；关闭后内环不渲染，对照表与挂件不受影响。'
     )));

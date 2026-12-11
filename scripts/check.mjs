@@ -125,10 +125,11 @@ for (const rel of sourceRequired) {
   if (!fs.existsSync(path.join(root, rel))) errors.push(`[源码缺失] soraglass/${rel}`);
 }
 
-const docsRequired = ['AGENS.md', 'IMPLEMENTATION.md', 'IMPLEMENTATION-HISTORY.md', 'HISTORY.md', 'STRUCTURE.md', 'deploy/baota.conf'];
+const docsRequired = ['project.md', 'project-map.md', 'IMPLEMENTATION.md', 'IMPLEMENTATION-HISTORY.md', 'HISTORY.md', 'STRUCTURE.md', 'USER-GUIDE.md', 'USAGE.md', 'usage/01-install-update.md', 'usage/02-quick-start.md', 'usage/03-settings.md', 'usage/04-pages.md', 'usage/05-data-formats.md', 'usage/06-content.md', 'usage/07-effects.md', 'usage/08-integrations.md', 'usage/09-faq.md', 'proposals/README.md', 'design/UI-MOTION-ANALYSIS.md'];
 for (const rel of docsRequired) {
   if (!fs.existsSync(path.join(workspace, 'docs', rel))) errors.push(`[文档缺失] docs/${rel}`);
 }
+if (!fs.existsSync(path.join(workspace, 'AGENTS.md'))) errors.push('[文档缺失] 根目录 AGENTS.md');
 
 // 顶层仅允许三件套 + 只读参考源码 + 已有平台/协作元数据目录
 // （.zwork / .kimi-attachments 都是宿主会话附件目录，与 .workbuddy/.agents 同类，
@@ -138,13 +139,11 @@ for (const rel of docsRequired) {
 //   .qa 是会话 QA 目录（评审截图证据 + 本地 dist 预览服务），2026-11-25 登记）
 //   ai-promo-video-maker 是用户导入的第三方宣传视频工程（自带 .git），2026-11-30 登记
 //   宣传片 是用户的博客宣传片素材目录，2026-12-02 登记
-//   .specify / specs 是 2026-12-02 引入的规格驱动脚手架与特性规格库；
-//   工作流 是该脚手架的来源快照（只读参考，事实源在根目录 .specify/）；
 //   .superpowers 是本地 brainstorm 会话附件目录，不属于主题源码或交付物，2026-12-08 登记
-const allowedTop = new Set(['soraglass', 'docs', 'soraglass.zip', 'plugins', 'SoraglassGallery.zip', 'hexo-theme-fomalhaut', '.workbuddy', '.agents', '.zwork', '.kimi-attachments', '.qa', '.git', '壁纸候选', '配色', 'vectorizer', 'test', '预览-六方向.html', '预览-字海.html', 'ai-promo-video-maker', '宣传片', '.specify', 'specs', '工作流', '.superpowers']);
+const allowedTop = new Set(['soraglass', 'docs', 'soraglass.zip', 'plugins', 'SoraglassGallery.zip', 'hexo-theme-fomalhaut', '.workbuddy', '.agents', '.zwork', '.kimi-attachments', '.qa', '.git', '壁纸候选', '配色', 'vectorizer', 'test', '预览-六方向.html', '预览-字海.html', 'ai-promo-video-maker', '宣传片', '.superpowers', 'AGENTS.md', 'doucument']);
 for (const entry of fs.readdirSync(workspace)) {
   if (!allowedTop.has(entry)) errors.push(`[顶层结构] 多余条目 ${entry}，顶层只允许三件套及已列明的参考/协作目录`);
-  if (entry.endsWith('.md')) errors.push(`[文档归置] 根目录不应有 ${entry}，沉淀文档统一放 docs/`);
+  if (entry.endsWith('.md') && entry !== 'AGENTS.md') errors.push(`[文档归置] 根目录不应有 ${entry}，沉淀文档统一放 docs/`);
 }
 
 // soraglass/ 内只允许源码工程（README.md 例外：GitHub 仓库门面，2026-11-29 第一百一十五轮登记；打包时自动排除）
@@ -190,6 +189,42 @@ for (const file of phpFiles) {
     if (!hasDistFile(`data/${match[1]}.json`)) {
       errors.push(`[静态数据] ${rel} 引用了不存在的 dist/data/${match[1]}.json`);
     }
+  }
+}
+
+// ---------- 7) 今日一字退役与共享字级功能保留 ----------
+{
+  const index = fs.readFileSync(path.join(root, 'index.php'), 'utf8');
+  const zi = fs.readFileSync(path.join(root, 'lib/zi.php'), 'utf8');
+  const admin = fs.readFileSync(path.join(root, 'lib/admin.php'), 'utf8');
+  const ziCss = fs.readFileSync(path.join(root, 'src/styles/zi.css'), 'utf8');
+  const homeCss = fs.readFileSync(path.join(root, 'src/styles/home.css'), 'utf8');
+  const article = fs.readFileSync(path.join(root, 'src/scripts/modules/article.ts'), 'utf8');
+  const removedZiApi = /SG_ZI_TODAY_(?:FROM|TO)|todayPool|sg_zi_today|sg_zi_enabled|sgZi/;
+  if (index.includes("partials/side-zi.php") || fs.existsSync(path.join(root, 'partials/side-zi.php'))) {
+    errors.push('[今日一字] 首页或源码仍引用已退役的 side-zi.php');
+  }
+  if (removedZiApi.test(zi) || /new\s+Radio\(\s*'sgZi'/.test(admin) || /\.sg-hzi(?:[\s.{:#]|$)/.test(ziCss)) {
+    errors.push('[今日一字] 仍存在已退役的开关、每日字 API 或首页卡片样式');
+  }
+  for (const api of ['sg_zi_index', 'sg_zi_char', 'sg_zi_gate_letter', 'sg_zi_quote_row', 'sg_zi_url', 'sg_zi_post_url']) {
+    if (!zi.includes(`function ${api}(`)) errors.push(`[字级共享 API] lib/zi.php 缺少 ${api}()`);
+  }
+  if (!ziCss.includes('.sg-zi-hl {') || !ziCss.includes('.sg-zi-hl-badge {')) {
+    errors.push('[文章高亮] zi.css 缺少 ?hl=字 高亮或回链角标样式');
+  }
+  if (!article.includes("get('hl')") || !article.includes('function initZiHl()')) {
+    errors.push('[文章高亮] article.ts 未保留独立 ?hl=字 行为');
+  }
+  const homeDesktop = homeCss.match(/@media \(min-width: 1024px\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
+  const homeTablet = homeCss.match(/@media \(min-width: 640px\) and \(max-width: 1023\.98px\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
+  if (!/\.sg-home-support \.sg-sidebar-data \{[^}]*grid-template-columns:\s*minmax\(0,\s*1\.2fr\)\s+minmax\(0,\s*1fr\)/s.test(homeDesktop)
+    || !homeDesktop.includes('.sg-home-support .sg-sidebar-data > .sg-hcal { grid-row: span 2;')) {
+    errors.push('[首页侧栏] 桌面端未配置日历主卡及右侧双卡布局');
+  }
+  if (!homeTablet.includes('.sg-home-support .sg-sidebar-data { display: flex; flex-direction: column;')
+    || !homeCss.includes('.sg-sidebar-data { display: flex; flex-direction: column;')) {
+    errors.push('[首页侧栏] 平板与移动端未保留单列卡片布局');
   }
 }
 

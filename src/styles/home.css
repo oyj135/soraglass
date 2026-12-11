@@ -17,7 +17,7 @@
    用户要求回到夜间同款 —— 透明 + 顶部渐隐 scrim，文字压白。 */
 
 /* ---------- 可随内容撑高的通栏首屏 ---------- */
-.sg-main.sg-main--home { width: 100%; max-width: none; padding-top: 0; }
+.sg-main.sg-main--home { --sg-home-gutter: 2rem; width: 100%; max-width: none; padding-top: 0; }
 .sg-home-body, .sg-home-support { width: min(95%, 78rem); margin-inline: auto; }
 @media (min-width: 768px) { .sg-home-body, .sg-home-support { width: min(90%, 78rem); } }
 @media (min-width: 1280px) { .sg-home-body, .sg-home-support { width: min(90%, 84rem); } }
@@ -164,14 +164,18 @@ html:not(.dark) .sg-front-title { text-wrap: balance; }
   min-width: 0;
 }
 @media (min-width: 1024px) {
-  .sg-home-body { flex-direction: row; align-items: flex-start; gap: 2rem; }
+  .sg-home-body { flex-direction: row; align-items: flex-start; gap: var(--sg-home-gutter); }
   .sg-home-aside { position: sticky; top: calc(5.5rem + env(safe-area-inset-top, 0px)); align-self: flex-start; width: 20rem; flex: 0 0 20rem; }
-  .sg-home-support { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr); align-items: start; gap: 1.5rem; }
-  .sg-home-support .sg-sidebar-data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+  .sg-home-support { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); align-items: start; gap: 1.5rem; }
+  .sg-home-support .sg-sidebar-data { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; column-gap: var(--sg-home-gutter); align-items: start; }
+  .sg-home-support .sg-sidebar-data > .sg-hcal { grid-row: span 2; align-self: stretch; }
+  /* 欢迎卡可关闭；日历和倒计时并排填满网格。 */
+  .sg-home-support .sg-sidebar-data:not(:has([data-sg-welcome])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sg-home-support .sg-sidebar-data:not(:has([data-sg-welcome])) > .sg-hcal { grid-row: auto; }
 }
-.sg-home-support { display: grid; gap: 1.5rem; }
+.sg-home-support { display: grid; gap: 1.5rem; column-gap: var(--sg-home-gutter); }
 @media (min-width: 640px) and (max-width: 1023.98px) {
-  .sg-home-support .sg-sidebar-data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+  .sg-home-support .sg-sidebar-data { display: flex; flex-direction: column; gap: 1.5rem; }
 }
 @media (min-width: 1280px) {
   .sg-home-aside { width: 21rem; flex-basis: 21rem; }
@@ -316,6 +320,7 @@ html.dark .sg-hcard { background-color: var(--sg-card); background-image: var(--
 .sg-hcal, .sg-hcd { padding: .875rem .9375rem; }
 .sg-hcal .sg-hcard-head, .sg-hcd .sg-hcard-head { margin-bottom: .55rem; }
 .sg-hcal [hidden], .sg-hweather [hidden], .sg-hcd [hidden] { display: none; }
+.sg-hcal { container: sg-calendar / inline-size; }
 .sg-hcal-main { display: flex; align-items: flex-start; gap: .5rem; }
 .sg-hcal-left { flex: 0 0 44%; min-width: 0; display: flex; flex-direction: column; align-items: center; align-self: center; text-align: center; }
 .sg-hcal-left.is-slim { align-self: flex-start; }
@@ -335,6 +340,17 @@ html.dark .sg-hcard { background-color: var(--sg-card); background-image: var(--
 .sg-hcal-cell > span { display: flex; margin: 0 auto; align-items: center; justify-content: center; width: 1.68em; height: 1.68em; border-radius: 50%; line-height: 1; }
 .sg-hcal-cell.is-empty { visibility: hidden; }
 .sg-hcal-cell.is-today > span { color: var(--sg-cal-ink); font-weight: 600; background: var(--sg-cal-strong); box-shadow: 0 1px 4px color-mix(in srgb, var(--sg-accent) 40%, transparent); }
+/* 卡片不足以并排容纳日期摘要和七列月历时，让月历占满整行。 */
+@container sg-calendar (width < 16.25rem) {
+  .sg-hcal-main { flex-direction: column; align-items: stretch; }
+  .sg-hcal-left { flex: none; width: 100%; text-align: left; }
+  .sg-hcal-left:not(.is-slim) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .55rem; }
+  .sg-hcal-day { grid-area: 1 / 1 / span 3; }
+  .sg-hcal-week, .sg-hcal-solar, .sg-hcal-lunar { grid-column: 2; }
+  .sg-hcal-solar, .sg-hcal-lunar { white-space: normal; }
+  .sg-hcal-solar span { white-space: nowrap; }
+  .sg-hcal-grid { flex: none; width: 100%; }
+}
 /* 附加行：源站 .cal-extra（虚线上边线 + 居中 + 节气在前、日出日落在后） */
 .sg-hcal-extra { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem .75rem; margin-top: .5rem; padding-top: .44rem; border-top: 1px dashed color-mix(in srgb, var(--sg-accent) 22%, var(--sg-line)); font-size: .74rem; color: var(--sg-muted); white-space: nowrap; }
 .sg-hcal-term { font-size: .8rem; color: var(--sg-text); }
@@ -371,6 +387,7 @@ html.dark .sg-hcard { background-color: var(--sg-card); background-image: var(--
 .sg-hwelcome-meta { margin: .3rem 0 0; font-size: .72rem; line-height: 1.7; color: var(--sg-muted); }
 
 /* ---------- 春节倒计时卡（对齐源站 #aside-countdown：左栏 30% 居中，百分比与还剩天数嵌在条内） ---------- */
+.sg-hcd { container: sg-countdown / inline-size; }
 .sg-hcd-main { display: flex; align-items: center; gap: 0 .625rem; }
 .sg-hcd-left { flex: 0 0 30%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .sg-hcd-label { font-family: var(--font-sans); font-size: .72rem; line-height: 1.3; color: var(--sg-muted); white-space: nowrap; }
@@ -387,6 +404,11 @@ html.dark .sg-hcard { background-color: var(--sg-card); background-image: var(--
 .sg-hcd-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--sg-warm) 16%, transparent), color-mix(in srgb, var(--sg-warm) 36%, transparent)); transition: width .6s var(--sg-ease); }
 .sg-hcd-bar em { position: relative; z-index: 1; display: block; padding-left: .55em; line-height: 1.8em; font-style: normal; font-weight: 700; color: var(--sg-warm); font-variant-numeric: tabular-nums; }
 .sg-hcd-bar b { position: absolute; z-index: 1; right: .55em; top: 0; line-height: 1.8em; font-weight: 400; color: var(--sg-muted); background: var(--sg-card); }
+/* 三列布局中卡片变窄时，让进度条独占一行，避免两端文字相互遮挡。 */
+@container sg-countdown (width < 14rem) {
+  .sg-hcd-main { flex-direction: column; align-items: stretch; gap: .55rem; }
+  .sg-hcd-left { flex: 0 0 auto; flex-flow: row wrap; align-items: baseline; justify-content: flex-start; gap: .15rem .45rem; }
+}
 /* 窄屏侧栏是整宽，内容别拉太散（源站同款 380px 上限） */
 @media (max-width: 900px) {
   .sg-hcal-main, .sg-hcd-main { max-width: 380px; margin: 0 auto; }

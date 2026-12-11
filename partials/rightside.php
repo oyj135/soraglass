@@ -30,7 +30,7 @@ try {
   <?php if (sg_assistant_enabled()) : ?>
   <button class="sg-rightside-btn sg-rightside-ai" type="button" data-sg-assistant-open
     aria-label="AI 助手" aria-haspopup="dialog" aria-controls="sg-assistant">
-    <?php echo sg_icon('sparkles'); ?>
+    AI
   </button>
   <?php endif; ?>
   <div class="sg-rightside-hidden" id="sg-rightside-hidden" data-sg-rightside-hidden>

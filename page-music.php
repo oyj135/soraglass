@@ -58,10 +58,6 @@ $sgHead = [
 
         <div class="sg-music-sound">
           <button type="button" class="sg-music-mute" data-sg-mute aria-label="静音"><?php echo sg_icon_color('volume'); ?></button>
-          <div class="sg-music-volume">
-            <input id="sg-music-volume" class="sg-progress" type="range" min="0" max="100" value="80" data-sg-volume aria-label="音量">
-            <span class="sg-music-volume-value" data-sg-volume-value>80%</span>
-          </div>
         </div>
       </div>
     </section>

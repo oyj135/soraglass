@@ -6,7 +6,7 @@
  *   文本    [data-sg-track-title] [data-sg-track-artist] [data-sg-track-cover]
  *   歌词    [data-sg-lyric]（单行打字机） / [data-sg-lyrics]（整页滚动歌词）
  *   进度    [data-sg-progress] [data-sg-time-current] [data-sg-time-total]
- *   控制    [data-sg-play] [data-sg-prev] [data-sg-next] [data-sg-mode] [data-sg-volume] [data-sg-mute]
+ *   控制    [data-sg-play] [data-sg-prev] [data-sg-next] [data-sg-mode] [data-sg-mute]
  *   歌单    [data-sg-track="<index>"]
  *
  * 站内导航保留音频节点，重新绑定页面控件；完整刷新恢复选择/进度，点击播放后续播。
@@ -19,6 +19,7 @@ import { createPlayerVisuals } from './player-visuals';
 let mountPlayer: (() => void) | null = null;
 
 const STATE_KEY = 'sg-player';
+const DEFAULT_VOLUME = 0.8;
 
 type Mode = 'loop' | 'single' | 'random';
 
@@ -273,13 +274,15 @@ export function initPlayer(): void {
     return;
   }
 
-  const saved = readStore<PlayerState>(STATE_KEY, { index: 0, time: 0, playing: false, volume: 0.8, mode: 'loop' });
+  const saved = readStore<PlayerState>(STATE_KEY, { index: 0, time: 0, playing: false, volume: DEFAULT_VOLUME, mode: 'loop' });
   let index = Number.isInteger(saved.index) && saved.index >= 0 && saved.index < tracks.length ? saved.index : 0;
   let mode: Mode = saved.mode === 'single' || saved.mode === 'random' ? saved.mode : 'loop';
-  const volume = typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : 0.8;
+  const volume = typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : DEFAULT_VOLUME;
   let pendingTime = Number.isFinite(saved.time) && saved.time > 0 ? saved.time : 0;
 
   audio.volume = volume;
+  // 旧版滑块允许保存 0；保留静音意图，并让按钮提供明确的取消静音入口。
+  if (volume === 0) audio.muted = true;
   audio.preload = 'none';
   const visuals = createPlayerVisuals(audio);
   onPageDispose(visuals.unmount);
@@ -689,23 +692,7 @@ export function initPlayer(): void {
     });
   });
 
-  /* 音量：只有音乐页有滑条，首页卡没有。节点必须**现查**，不能闭包住首次那枚 ——
-     mountPlayer 每次换页都会调 paintVolume()，闭包旧节点会让 PJAX 进音乐页后
-     滑条停在旧值、百分比也不再更新。
-     注意：这两支必须留在 bindControls **外面**，mountPlayer 也要调它们。 */
-  const paintVolume = (): void => {
-    const bar = q<HTMLInputElement>(music, '[data-sg-volume]');
-    const value = q<HTMLElement>(music, '[data-sg-volume-value]');
-    const pct = Math.round(audio.volume * 100);
-    if (bar) {
-      bar.value = String(pct);
-      /* 音量条复用 .sg-progress 皮肤，轨道填充读 --sg-p；它跟播放进度不是一回事。 */
-      bar.style.setProperty('--sg-p', `${Math.max(0, Math.min(1, audio.volume)) * 100}%`);
-    }
-    if (value) value.textContent = `${pct}%`;
-  };
-
-  /* 静音 UI 只读同一个 audio.muted；音量输入解除静音时也必须同步图标/高亮/ARIA。 */
+  /* 静音 UI 只读同一个 audio.muted；切换静音不改变非零历史音量。 */
   const paintMute = (): void => {
     roots.forEach((root) => {
       const btn = q(root, '[data-sg-mute]');
@@ -750,27 +737,19 @@ export function initPlayer(): void {
   roots.forEach((root) => {
     q(root, '[data-sg-mute]')?.addEventListener('click', (event) => {
       event.stopPropagation();
+      const restoringSilentVolume = audio.muted && audio.volume === 0;
+      if (restoringSilentVolume) audio.volume = DEFAULT_VOLUME;
       audio.muted = !audio.muted;
+      if (restoringSilentVolume) persist();
       paintMute();
     });
   });
 
-  // 音量滑条（只有音乐页有；首页卡查不到就跳过）
-  const volumeBar = q<HTMLInputElement>(music, '[data-sg-volume]');
-  volumeBar?.addEventListener('input', () => {
-    audio.volume = Math.max(0, Math.min(1, Number(volumeBar.value) / 100));
-    audio.muted = false;
-    paintVolume();
-    paintMute();
-    persist();
-  });
-
-  /* 绑完监听就地重画一次图标与数字：这样 bindControls 既是「重绑」也是「重画」，
+  /* 绑完监听就地重画一次静音图标：这样 bindControls 既是「重绑」也是「重画」，
      mountPlayer 换页后只要调它一次就够。
      ⚠️ 这里千万不要再写 bindControls() —— 本函数体一直延伸到下面的整卡跳转 /
      歌单点歌 / 进度拖动，自己调自己会立刻爆栈（2026-11-29 踩过）。 */
   paintMute();
-  paintVolume();
 
   // 整张卡可点跳音乐页（按钮/进度条/链接上不跳）
   roots.forEach((root) => {
@@ -810,7 +789,7 @@ export function initPlayer(): void {
   };
   bindControls();
   /* 换页后按 <audio> 的真实状态**整块重画**。
-     2026-11-29：原来只刷了进度与 is-playing，静音图标、音量数字、歌词当前行、
+     2026-11-29：原来只刷了进度与 is-playing，静音图标、歌词当前行、
      歌单高亮都留在新 DOM 的初始值上，看起来就是「音乐在放，卡片没在放」。
      顺序有讲究：apply 会把标题/封面/时间清零，所以它必须排在最前，
      后面几支 paint 再依次把真实状态盖回去。 */
@@ -825,7 +804,6 @@ export function initPlayer(): void {
     apply(index, true);      // 保留正在播的音频，只重刷文字与封面
     paintMode();
     paintMute();
-    paintVolume();
     syncTime();
     syncLyricLine();         // 歌词停在当前这一句，而不是 apply 铺下的第一句
     setPlaying(!audio.paused);

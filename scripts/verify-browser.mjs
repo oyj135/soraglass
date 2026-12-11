@@ -209,8 +209,12 @@ async function main() {
   check('分组菜单初始折叠且ARIA同步', top.disclosure.every(item => item.expanded === 'false' && !item.visible), JSON.stringify(top.disclosure));
   const groupRect = await evalJs(`(() => { const r=document.querySelector('[data-sg-nav-group]').getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`);
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...groupRect }, sessionId);
-  await sleep(100);
-  let disclosure = await evalJs(`(() => { const g=document.querySelector('[data-sg-nav-group]'),b=g.querySelector('.sg-nav-group-btn'),m=g.querySelector('.sg-nav-group-menu'); return {expanded:b.getAttribute('aria-expanded'), visible:m.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})}; })()`);
+  let disclosure = await evalJs(`(async () => {
+    const group = document.querySelector('[data-sg-nav-group]');
+    const button = group.querySelector('.sg-nav-group-btn'), menu = group.querySelector('.sg-nav-group-menu');
+    await Promise.allSettled(menu.getAnimations().map(animation => animation.finished));
+    return { expanded: button.getAttribute('aria-expanded'), visible: menu.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) };
+  })()`);
   check('分组菜单悬停展开时ARIA为true', disclosure.expanded === 'true' && disclosure.visible, JSON.stringify(disclosure));
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1200, y: 700 }, sessionId);
   await sleep(100);
@@ -302,6 +306,120 @@ async function main() {
     })()`);
     assert.equal(await evalJs(`getComputedStyle(document.documentElement).colorScheme`), dark ? 'dark' : 'light', 'Screenshot theme must match its label');
   };
+  const sideToggle = '.sg-rightside [data-sg-theme-toggle]';
+  const themeState = () => evalJs(`(() => {
+    const root = document.documentElement;
+    return {
+      mode: getComputedStyle(root).colorScheme,
+      saved: localStorage.getItem('sg-theme'),
+      wallpapers: [...document.querySelectorAll('[data-bg-mode]')]
+        .filter(el => getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity === '1')
+        .map(el => el.dataset.bgMode),
+      clean: !root.classList.contains('sg-theme-transition') && !document.querySelector('.sg-theme-flight')
+        && ![...root.classList].some(c => c.startsWith('sg-theme-transition--')),
+    };
+  })()`);
+  const checkTheme = async (name, mode) => {
+    const state = await themeState();
+    check(name, state.mode === mode && state.saved === mode && state.wallpapers.join() === mode && state.clean, JSON.stringify(state));
+  };
+  const checkFlight = async (to, selector) => {
+    const direction = await evalJs(`(async () => {
+      const root = document.documentElement;
+      const button = document.querySelector(${JSON.stringify(selector)});
+      const start = document.startViewTransition;
+      let transition, calls = 0;
+      document.startViewTransition = function (update) {
+        calls++;
+        return transition = start.call(this, update);
+      };
+      try {
+        button.click();
+        button.click();
+        await transition.ready;
+        const names = ['sg-plane-flight', 'sg-plane-trail', 'sg-plane-reveal'];
+        const animations = document.getAnimations().filter(a => names.includes(a.animationName));
+        window.sgFlightTest = { transition, animations };
+        for (const a of animations) a.pause();
+        const sample = progress => {
+          for (const a of animations) a.currentTime = a.effect.getTiming().duration * progress;
+          const plane = getComputedStyle(root, '::view-transition-new(sg-theme-plane)');
+          const transform = new DOMMatrixReadOnly(plane.transform === 'none' ? undefined : plane.transform);
+          return [transform.m41, transform.m42];
+        };
+        const [x0, y0] = sample(.18);
+        const [x1, y1] = sample(.30);
+        const clip = getComputedStyle(root, '::view-transition-new(root)').clipPath;
+        const trail = getComputedStyle(root, '::view-transition-new(sg-theme-trail)').opacity;
+        const plane = getComputedStyle(root, '::view-transition-new(sg-theme-plane)');
+        const source = document.querySelector('.sg-theme-plane');
+        const wing = parseFloat(plane.width), height = parseFloat(plane.height);
+        const opacity = Number(plane.opacity);
+        button.click();
+        return { calls, count: animations.length, dx: x1 - x0, dy: y1 - y0, clip, trail, wing, height, opacity, square: Math.abs(source.clientWidth - source.clientHeight) <= 1 };
+      } finally { delete document.startViewTransition; }
+    })()`);
+    const sign = to === 'dark' ? 1 : -1;
+    check(`纸飞机飞向${to === 'dark' ? '右上' : '左下'}，光痕揭幕且忽略连点`, direction.calls === 1 && direction.count === 3
+      && direction.dx * sign > 0 && direction.dy * sign < 0 && direction.clip.startsWith('polygon(')
+      && Number(direction.trail) > .5 && direction.wing >= 48 && Math.abs(direction.height - direction.wing) <= 1
+      && direction.square && direction.opacity === 1, JSON.stringify(direction));
+    await shot(`theme-flight-to-${to}`);
+    await evalJs(`(async () => {
+      const { transition, animations } = window.sgFlightTest;
+      animations.forEach(a => a.play());
+      await transition.finished;
+      delete window.sgFlightTest;
+    })()`);
+    await checkTheme(`纸飞机转场结束后，${to}主题、存储和壁纸一致且无残留`, to);
+  };
+  const checkCenteredControl = async mode => {
+    const control = await evalJs(`(() => {
+      const button = document.querySelector(${JSON.stringify(sideToggle)});
+      const icon = button.querySelector('.sg-i-${mode === 'dark' ? 'moon' : 'sun'}');
+      const a = button.getBoundingClientRect(), b = icon.getBoundingClientRect();
+      const ai = document.querySelector('.sg-rightside-ai');
+      return {
+        ai: ai?.textContent.trim(), label: ai?.getAttribute('aria-label'), hasIcon: !!ai?.querySelector('svg'),
+        visible: a.width > 0 && b.width > 0 && getComputedStyle(icon).visibility === 'visible',
+        dx: a.left + a.width / 2 - b.left - b.width / 2, dy: a.top + a.height / 2 - b.top - b.height / 2,
+      };
+    })()`);
+    check(`${mode}：右侧 AI 文字与昼夜图标居中`, control.ai === 'AI' && control.label === 'AI 助手'
+      && !control.hasIcon && control.visible && Math.abs(control.dx) < 1 && Math.abs(control.dy) < 1, JSON.stringify(control));
+  };
+
+  await setTheme(false);
+  await evalJs(`document.querySelector('[data-sg-rightside-config]').click()`);
+  await sleep(550);
+  await checkCenteredControl('light');
+  await checkFlight('dark', sideToggle);
+  await checkCenteredControl('dark');
+  await evalJs(`document.querySelector('[data-sg-rightside-config]').click()`);
+
+  for (const [mode, setup, target, calls] of [
+    ['无 API', 'undefined', 'light', 0],
+    ['启动失败', '() => { calls++; throw new Error("fixture"); }', 'dark', 1],
+    ['完成失败', '() => { calls++; return { ready: Promise.reject(), finished: Promise.reject() }; }', 'light', 1],
+    ['取消', 'update => { calls++; transition = native.call(document, update); transition.skipTransition(); return transition; }', 'dark', 1],
+    ['减少动态效果', '() => { calls++; throw new Error("should not start"); }', 'light', 0],
+  ]) {
+    if (mode === '减少动态效果') await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId);
+    const result = await evalJs(`(async () => {
+      const native = document.startViewTransition;
+      let calls = 0, transition;
+      document.startViewTransition = ${setup};
+      try {
+        document.querySelector(${JSON.stringify(sideToggle)}).click();
+        await transition?.finished;
+        return calls;
+      } finally { delete document.startViewTransition; }
+    })()`);
+    check(`转场${mode}：View Transition 调用次数`, result === calls, String(result));
+    await checkTheme(`转场${mode}：正确切换且无残留`, target);
+  }
+  await send('Emulation.setEmulatedMedia', { features: [] }, sessionId);
+
   await setTheme(true);
   await evalJs('window.scrollTo(0, 0)');
   await sleep(250);
@@ -401,11 +519,64 @@ async function main() {
   check('精选文章区由可见标题命名', sectionState.labelledBy !== '' && sectionState.labelledBy === sectionState.titleId, JSON.stringify(sectionState));
   check('精选文章 → 歌词 → 分类的阅读顺序', sectionState.featuredBeforeLyric && sectionState.lyricBeforeCategories, JSON.stringify(sectionState));
 
-  for (const width of [360, 390, 430, 768, 1024]) {
+  for (const width of [360, 390, 430, 640, 768, 1023, 1024, 1100, 1440]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: width <= 430 ? 2 : 1, mobile: width <= 430 }, sessionId);
     await sleep(120);
-    const responsive = await evalJs(`(() => ({ width: window.innerWidth, documentWidth: document.documentElement.scrollWidth, bodyWidth: document.body.scrollWidth }))()`);
+    const responsive = await evalJs(`(() => {
+      const grid = document.querySelector('[data-sg-sidebar-data]');
+      const calendar = grid.querySelector('.sg-hcal');
+      const countdown = grid.querySelector('.sg-hcd');
+      const welcome = grid.querySelector('[data-sg-welcome]');
+      const countColumns = () => new Set([...grid.querySelectorAll(':scope > .sg-hcard')].map(el => el.getBoundingClientRect().left)).size;
+      const cardBox = el => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const calendarBox = cardBox(calendar), countdownBox = cardBox(countdown), welcomeBox = cardBox(welcome);
+      const columns = countColumns(), next = welcome.nextSibling;
+      welcome.remove();
+      const withoutWelcome = countColumns();
+      grid.insertBefore(welcome, next);
+      const textBounds = el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect();
+      };
+      const barGaps = [...grid.querySelectorAll('.sg-hcd-bar')].map(bar =>
+        textBounds(bar.querySelector('b')).left - textBounds(bar.querySelector('em')).right);
+      const calendarEl = grid.querySelector('.sg-hcal');
+      const calendarRect = calendarEl.getBoundingClientRect();
+      const dates = [...calendarEl.querySelectorAll('.sg-hcal-cell > span')];
+      const outside = dates.filter(date => {
+        const icon = date.getBoundingClientRect(), glyph = textBounds(date);
+        const cell = date.parentElement.getBoundingClientRect();
+        return icon.left < calendarRect.left - 1 || icon.right > calendarRect.right + 1
+          || Math.min(icon.left, glyph.left) < cell.left - 1 || Math.max(icon.right, glyph.right) > cell.right + 1;
+      }).map(date => date.textContent);
+      return {
+        width: innerWidth, documentWidth: document.documentElement.scrollWidth, bodyWidth: document.body.scrollWidth,
+        columns, withoutWelcome, cards: grid.querySelectorAll(':scope > .sg-hcard').length,
+        calendarBox, countdownBox, welcomeBox,
+        siteInfo: grid.nextElementSibling?.matches('.sg-hinfo'), barGaps, dates: dates.length, outside,
+      };
+    })()`);
+    const desktop = width >= 1024;
+    const columns = desktop ? 2 : 1;
+    const layoutMatches = desktop
+      ? responsive.calendarBox.x < responsive.countdownBox.x
+        && Math.abs(responsive.countdownBox.x - responsive.welcomeBox.x) <= 1
+        && responsive.countdownBox.y < responsive.welcomeBox.y
+        && responsive.calendarBox.width > responsive.countdownBox.width
+        && responsive.calendarBox.height >= responsive.countdownBox.height + responsive.welcomeBox.height
+      : responsive.calendarBox.y < responsive.countdownBox.y && responsive.countdownBox.y < responsive.welcomeBox.y
+        && Math.abs(responsive.calendarBox.x - responsive.countdownBox.x) <= 1
+        && Math.abs(responsive.countdownBox.x - responsive.welcomeBox.x) <= 1;
     check(`首页 ${width}px 视口无横向溢出`, responsive.width === width && Math.max(responsive.documentWidth, responsive.bodyWidth) <= width + 1, JSON.stringify(responsive));
+    check(`首页 ${width}px 卡片符合${desktop ? '日历主卡 + 右侧纵向双卡' : '纵向排列'}布局`, responsive.columns === columns && layoutMatches, JSON.stringify(responsive));
+    check(`首页 ${width}px 欢迎卡关闭时网格无空列`, responsive.withoutWelcome === (desktop ? 2 : 1)
+      && responsive.cards === 3 && responsive.siteInfo, JSON.stringify(responsive));
+    check(`首页 ${width}px 倒计时的百分比与剩余天数不重叠`, responsive.barGaps.length === 3 && responsive.barGaps.every(gap => gap > 0), JSON.stringify(responsive.barGaps));
+    check(`首页 ${width}px 日期未超出日历卡片或格子`, responsive.dates >= 28 && responsive.outside.length === 0, JSON.stringify(responsive.outside));
   }
   await send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
 
@@ -513,6 +684,16 @@ async function main() {
   await sleep(100);
   check('移动 FAB 顶部复位', !(await toolsState()).hidden, 'y <= 16');
 
+  await openSheet();
+  await evalJs(`(async () => {
+    const drawer = document.querySelector('[data-sg-sheet]');
+    await Promise.allSettled(drawer.getAnimations({ subtree: true }).map(animation => animation.finished));
+  })()`);
+  await checkFlight('light', '.sg-sheet [data-sg-theme-toggle]');
+  sheet = await sheetState();
+  check('移动抽屉切换昼夜后保持可操作且焦点未离开', sheet.open && !sheet.inert && sheet.focusInside, JSON.stringify(sheet));
+  await key('Escape');
+  await sleep(100);
   await openSheet();
   await evalJs(`(() => { const link = document.querySelector('.sg-sheet a'); link.href = '/preview-post.html'; link.click(); })()`);
   await sleep(1200);

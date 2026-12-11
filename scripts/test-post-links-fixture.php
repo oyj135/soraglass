@@ -100,10 +100,10 @@ $view = new class($base) {
     public object $options;
     public function __construct(string $base) { $this->options = (object) ['siteUrl' => $base]; }
     // Like Typecho: magic values are read via __get, not echoing methods or __isset.
-    public function __get($name) { return ['title' => '真实文章模板测试', 'cid' => 7, 'created' => 1796553600, 'modified' => 1796553600][$name] ?? null; }
+    public function __get($name) { return ['title' => '真实文章模板测试', 'cid' => 7, 'created' => 1796553600, 'modified' => 1796553600, 'slug' => 'sample-page', 'fields' => (object) ['view' => 'default']][$name] ?? null; }
     public function content(): void {
         global $mode;
-        echo '<p>文章正文夹具。</p>';
+        echo '<p>文章正文夹具。汉字高亮测试。</p>';
         if ($mode !== 'reading') return;
         echo '<h2>技术阅读夹具</h2><p>列表与段落保持可读。</p><ul><li>外层<ul><li>内层<ul><li>第三层</li></ul></li></ul></li></ul><ol><li>步骤<ol><li>子步骤</li></ol></li></ol>';
         echo '<table id="reading-table"><caption id="parameter-caption">接口参数</caption><thead><tr><th id="parameter-name" scope="col">参数</th><th id="parameter-detail" scope="col">说明</th><th scope="col">示例</th></tr></thead><tbody><tr><th scope="row"><code>description</code></th><td headers="parameter-detail">一段不会被裁切的说明文字</td><td><code>https://example.test/a/long/unbroken/parameter/example</code></td></tr></tbody></table>';
@@ -113,7 +113,14 @@ $view = new class($base) {
     }
     public function date($format): void { echo date($format, $this->created); }
     public function need($path): void {}
-    public function render(): void { require __DIR__ . '/../post.php'; }
+    public function render(): void {
+        global $mode;
+        if ($mode === 'page') {
+            require __DIR__ . '/../page.php';
+        } else {
+            require __DIR__ . '/../post.php';
+        }
+    }
 };
 ?><!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Post links fixture</title><link rel="stylesheet" href="/theme.css" data-sg-style></head><body>

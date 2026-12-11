@@ -223,26 +223,9 @@ html.sg-splash-pending .sg-splash { animation: sg-splash-auto .5s ease 3.4s forw
 }
 
 .sg-bg-frame.is-active { opacity: 1; }
-.sg-bg-mode { position: absolute; inset: 0; visibility: hidden; opacity: 0; }
-/* 2026-11-28 方向二：日/夜两组壁纸从 display:none 硬切改为 opacity 交叉淡化。
-   两组都在渲染树里，隐藏的那组 visibility:hidden 不吃合成层；切换时 opacity 走 animation
-   （不走 transition —— sg-dawn 期间 transition:none 会把它关掉，而 VT 快照拍的是动画进行中的一帧，
-   扩圆扫过时壁纸才是「漫进来」的）。入场同时从 blur(6px) + scale(1.04) 对焦到正常，
-   与扩圆揭幕是同一套「光漫过来」叙事。 */
-.sg-bg-mode[data-bg-mode="dark"] { visibility: hidden; opacity: 0; }
-/* 日间：light 组必须显式写回可见。原版靠默认 display:block，改成 visibility 后
-   没补这条，日间两组都 hidden —— 整站壁纸消失（2026-11-28 回归，已修）。 */
-.sg-bg-mode[data-bg-mode="light"] { visibility: visible; opacity: 1; }
-html.dark .sg-bg-mode[data-bg-mode="light"] { visibility: hidden; opacity: 0; }
+.sg-bg-mode { position: absolute; inset: 0; visibility: hidden; opacity: 0; transition-property: none; }
+html:not(.dark) .sg-bg-mode[data-bg-mode="light"],
 html.dark .sg-bg-mode[data-bg-mode="dark"] { visibility: visible; opacity: 1; }
-.sg-bg-mode.is-dawn-in { visibility: visible; animation: sg-bg-dawn-in 1.3s cubic-bezier(.22, .61, .36, 1) both; }
-@keyframes sg-bg-dawn-in {
-  0%   { opacity: 0; filter: blur(6px); transform: scale(1.04); }
-  100% { opacity: 1; filter: blur(0); transform: scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sg-bg-mode.is-dawn-in { animation: none; }
-}
 
 .sg-bg-frame img {
   position: absolute;
@@ -663,165 +646,85 @@ html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) {
   html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) { animation: none; }
 }
 
-/* 昼夜揭幕（第九十一轮）：形态取自 test/20251224「聚光灯效果」的整屏开孔，
-   但把 box-shadow 铺满换成 clip-path —— 两千像素半径的阴影每帧重绘会掉帧，
-   圆形裁切走合成层。theme.ts 点击时写入 --sg-dawn-x/y（按钮中心），新帧即从该点扩圆揭开。
-   旧帧保持静止（animation:none），不做交叉淡入，孔洞边缘才干净。
-   下面那条 transition:none 是必需的：新帧快照在颜色过渡刚起步时抓取，
-   不关掉过渡会拍到「底色还是白天、文字已是夜间」的错位帧。
-   2026-11-28 方向四：曲线由单段 ease 改为两段节奏（0→55% 慢起、55→100% 收缓），
-   像日落：先是慢的，然后忽然暗下来，最后余晖慢慢散尽。两段用 keyframes 百分比控制进度，
-   缓动曲线换成偏线性的 ease-in-out，节奏交给 keyframes。 */
-html.sg-dawn,
-html.sg-dawn *,
-html.sg-dawn *::before,
-html.sg-dawn *::after { transition: none !important; }
-html.sg-dawn::view-transition-old(root) { animation: none; }
-html.sg-dawn::view-transition-new(root) { animation: sg-dawn 1s cubic-bezier(.45, 0, .25, 1) both; }
-@keyframes sg-dawn {
-  /* 两端都用百分比：px 与 % 混用时浏览器按 calc 插值，前段会突然加速；
-     同单位才是线性推进，揭幕才是匀速扩散。 */
-  0%   { clip-path: circle(0% at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%)); }
-  55%  { clip-path: circle(62% at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%)); }
-  100% { clip-path: circle(150% at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%)); }
+/* 纸飞机沿对角线划开一条窄缝，再向两侧展开。快照前禁用颜色渐变，避免拍到混色帧。 */
+html.sg-theme-transition {
+  --sg-flight-time: 1.12s;
+  --sg-flight-ease: cubic-bezier(.42, .08, .62, .94);
+  --sg-flight-angle: calc(45deg + atan2(-100dvh, 100dvw));
+}
+html.sg-theme-transition,
+html.sg-theme-transition *,
+html.sg-theme-transition *::before,
+html.sg-theme-transition *::after { transition: none !important; }
+
+html.sg-theme-transition--to-dark {
+  --sg-flight-glow: #ffc980;
+  --sg-flight-start: 0 100%;
+  --sg-flight-cut: polygon(0 98%, 100% -2%, 100% 2%, 0 102%);
+  --sg-flight-open: polygon(0 -10%, 100% -110%, 100% 110%, 0 210%);
+  --sg-trail-hidden: inset(0 100% 0 0);
+  --sg-plane-start: translate(-50%, calc(100dvh - 50%));
+  --sg-plane-end: translate(calc(100dvw - 50%), -50%);
+  --sg-plane-exit: translate(calc(108dvw - 50%), calc(-8dvh - 50%));
+  --sg-plane-angle: var(--sg-flight-angle);
+}
+html.sg-theme-transition--to-light {
+  --sg-flight-glow: #aee7ff;
+  --sg-flight-start: 100% 0;
+  --sg-flight-cut: polygon(100% 2%, 0 102%, 0 98%, 100% -2%);
+  --sg-flight-open: polygon(100% 110%, 0 210%, 0 -10%, 100% -110%);
+  --sg-trail-hidden: inset(0 0 0 100%);
+  --sg-plane-start: translate(calc(100dvw - 50%), -50%);
+  --sg-plane-end: translate(-50%, calc(100dvh - 50%));
+  --sg-plane-exit: translate(calc(-8dvw - 50%), calc(108dvh - 50%));
+  --sg-plane-angle: calc(var(--sg-flight-angle) + 180deg);
 }
 
-/* ---------- 揭幕边缘光 + 文案（2026-11-28 方向一、五；119 轮抬升）----------
-   theme.ts 在 VT 开始前创建一个真实的 .sg-dawn-halo 挂在 body 下。
-   一个与扩圆同圆心、略大半拍的 radial-gradient，日→夜是暖橙余晖，夜→日是青白晨光。
-   119 轮起挂 view-transition-name：命名分组渲染在 root 快照之上，揭幕全程可见。
-   注意：真实元素不能自己跑 opacity 动画 —— 快照在动画起步（opacity≈0）时抓取，
-   拍出来是空图，分组再淡入也看不见。所以淡入淡出交给分组伪元素的 sg-halo，
-   真实元素保持满透明度；揭幕结束后 theme.ts 补 .is-dawn-out 跑尾段淡出再自删。 */
-.sg-dawn-halo {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483000;
-  pointer-events: none;
-  display: grid;
-  place-items: center;
-  view-transition-name: sg-dawn-halo;
-  /* 圆心与扩圆一致：径向渐变以 --sg-dawn-x/y 为中心 */
-  background: radial-gradient(circle at var(--sg-dawn-x, 50%) var(--sg-dawn-y, 50%),
-    color-mix(in srgb, var(--sg-halo-c) 55%, transparent) 0%,
-    color-mix(in srgb, var(--sg-halo-c) 18%, transparent) 38%,
-    transparent 68%);
-  --sg-halo-c: #ffb877;
-}
-.sg-dawn-halo--dark { --sg-halo-c: #ffb877; }   /* 日→夜：余晖暖橙 */
-.sg-dawn-halo--light { --sg-halo-c: #bfe9ff; }  /* 夜→日：晨光青白 */
-.sg-dawn-halo.is-dawn-out { animation: sg-halo-out .34s ease-out both; }
-@keyframes sg-halo {
-  0%   { opacity: 0; }
-  18%  { opacity: .55; }
-  60%  { opacity: .28; }
-  100% { opacity: 0; }
-}
-/* 尾段起点 ≈ sg-halo 在 1s/1.3s 处的取值，接上分组动画的进度 */
-@keyframes sg-halo-out { from { opacity: .16; } to { opacity: 0; } }
-::view-transition-group(sg-dawn-halo) {
-  animation: sg-halo 1.3s cubic-bezier(.45, 0, .25, 1) both;
-  z-index: 2147483000;
-}
-::view-transition-old(sg-dawn-halo),
-::view-transition-new(sg-dawn-halo) { animation: none; height: 100%; }
-/* 文案：衬线小字，在圆心附近浮现再散去。文案与扩圆同源，所以也跟圆心走。 */
-.sg-dawn-halo-copy {
+.sg-theme-flight { position: fixed; inset: 0; pointer-events: none; }
+.sg-theme-trail { position: absolute; inset: 0; width: 100%; height: 100%; view-transition-name: sg-theme-trail; }
+.sg-theme-plane {
+  --sg-plane-size: clamp(3.4rem, 7.2vmin, 5rem);
   position: absolute;
-  left: var(--sg-dawn-x, 50%);
-  top: calc(var(--sg-dawn-y, 50%) + 2.6rem);
-  transform: translate(-50%, 0);
-  font-family: var(--font-serif);
-  font-size: .86rem;
-  letter-spacing: .42em;
-  padding-left: .42em; /* 抵消末字字距，让文字真正居中 */
-  white-space: nowrap;
-  color: var(--sg-halo-c);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--sg-halo-c) 60%, transparent), 0 1px 2px rgba(0, 0, 0, .35);
-  opacity: 0;
-  animation: sg-halo-copy 1.3s ease-out both;
+  inset: 0 auto auto 0;
+  width: var(--sg-plane-size);
+  height: var(--sg-plane-size);
+  view-transition-name: sg-theme-plane;
 }
-@keyframes sg-halo-copy {
-  0%   { opacity: 0; transform: translate(-50%, .35rem); }
-  22%  { opacity: 1; transform: translate(-50%, 0); }
-  62%  { opacity: .9; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, -.35rem); }
+
+html.sg-theme-transition::view-transition { pointer-events: none; }
+html.sg-theme-transition::view-transition-old(root),
+html.sg-theme-transition::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.sg-theme-transition::view-transition-new(root) { animation: sg-plane-reveal var(--sg-flight-time) var(--sg-flight-ease) both; }
+html.sg-theme-transition::view-transition-group(sg-theme-trail) { animation: none; z-index: 1; }
+html.sg-theme-transition::view-transition-new(sg-theme-trail) { animation: sg-plane-trail var(--sg-flight-time) var(--sg-flight-ease) both; }
+html.sg-theme-transition::view-transition-group(sg-theme-plane) { animation: none; z-index: 2; }
+html.sg-theme-transition::view-transition-new(sg-theme-plane) {
+  animation: sg-plane-flight var(--sg-flight-time) var(--sg-flight-ease) both;
+  filter: drop-shadow(0 3px 5px rgb(17 30 50 / .55));
 }
+
+/* 三层共用同一划屏节奏；飞机到达对角时，裂口才向两侧展开。 */
+@keyframes sg-plane-reveal {
+  0% { clip-path: polygon(var(--sg-flight-start), var(--sg-flight-start), var(--sg-flight-start), var(--sg-flight-start)); }
+  53% { clip-path: var(--sg-flight-cut); animation-timing-function: cubic-bezier(.18, .65, .25, 1); }
+  94%, 100% { clip-path: var(--sg-flight-open); }
+}
+@keyframes sg-plane-trail {
+  0% { clip-path: var(--sg-trail-hidden); opacity: .9; }
+  53% { clip-path: inset(0); opacity: .95; }
+  90%, 100% { clip-path: inset(0); opacity: 0; }
+}
+@keyframes sg-plane-flight {
+  0% { transform: var(--sg-plane-start) rotate(var(--sg-plane-angle)) scale(.85); opacity: 1; }
+  53% { transform: var(--sg-plane-end) rotate(var(--sg-plane-angle)) scale(1.08); opacity: 1; animation-timing-function: ease-out; }
+  70%, 100% { transform: var(--sg-plane-exit) rotate(var(--sg-plane-angle)) scale(.94); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sg-dawn-halo, .sg-orb { display: none; }
-  html.sg-dawn::view-transition-old(root),
-  html.sg-dawn::view-transition-new(root) { animation: none; }
-}
-
-/* ---------- 天体升落（第一百一十九轮）----------
-   太阳/月亮各挂独立 view-transition-name，揭幕期间浮在 root 快照之上：
-   入夜日沉月升，破晓月沉日升。theme.ts 在 VT 开始前铺好、结束后摘除。
-   关键坑：给 ::view-transition-group 自定义 animation-name 会顶掉 UA 的定位变换，
-   分组基准回到视口 (0,0) —— 关键帧必须写「绝对视口坐标」而非相对位移，
-   否则升起的天体会飞出屏幕。坐标按方向类注入分组伪元素（f=起点 m=弧顶 t=终点）。
-   元素 left/top 只决定快照捕获位置；升起方起点露出视口一截（94vh），
-   完全在视口外的元素可能不被绘制捕获。 */
-.sg-orb {
-  position: fixed;
-  width: 4.6rem;
-  height: 4.6rem;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 2147483001;
-}
-.sg-orb--sun {
-  view-transition-name: sg-orb-sun;
-  left: var(--sun-x);
-  top: var(--sun-y);
-  background: radial-gradient(circle at 38% 34%, #fff7d6, #ffd98a 46%, #ff9d4d 100%);
-  box-shadow: 0 0 3.4rem 1.1rem rgba(255, 180, 90, .55), 0 0 9rem 3rem rgba(255, 150, 80, .22);
-}
-.sg-orb--moon {
-  view-transition-name: sg-orb-moon;
-  left: var(--moon-x);
-  top: var(--moon-y);
-  background:
-    radial-gradient(circle at 62% 58%, rgba(160, 155, 140, .5) 0 .42rem, transparent .46rem),
-    radial-gradient(circle at 40% 70%, rgba(160, 155, 140, .4) 0 .3rem, transparent .34rem),
-    radial-gradient(circle at 36% 32%, #fdfbf4, #e8e3d5 58%, #cfc9ba 100%);
-  box-shadow: 0 0 3rem .9rem rgba(214, 226, 255, .4), 0 0 8rem 2.6rem rgba(180, 200, 255, .16);
-}
-html.sg-dawn--to-dark  { --sun-x: 14vw; --sun-y: 12vh; --moon-x: 82vw; --moon-y: 94vh; }
-html.sg-dawn--to-light { --sun-x: 78vw; --sun-y: 94vh; --moon-x: 18vw; --moon-y: 10vh; }
-
-::view-transition-group(sg-orb-sun),
-::view-transition-group(sg-orb-moon) {
-  animation-duration: 1s;
-  animation-fill-mode: both;
-  z-index: 2147483001;
-}
-::view-transition-old(sg-orb-sun), ::view-transition-new(sg-orb-sun),
-::view-transition-old(sg-orb-moon), ::view-transition-new(sg-orb-moon) { animation: none; height: 100%; }
-
-html.sg-dawn--to-dark::view-transition-group(sg-orb-sun) {
-  --fx: 14vw; --fy: 12vh; --mx: 50vw; --my: 56vh; --tx: 78vw; --ty: 108vh;
-  animation-name: sg-orb-set; animation-timing-function: cubic-bezier(.5, 0, .8, .4);
-}
-html.sg-dawn--to-dark::view-transition-group(sg-orb-moon) {
-  --fx: 82vw; --fy: 94vh; --mx: 46vw; --my: 48vh; --tx: 20vw; --ty: 12vh;
-  animation-name: sg-orb-rise; animation-timing-function: cubic-bezier(.2, .6, .4, 1);
-}
-html.sg-dawn--to-light::view-transition-group(sg-orb-moon) {
-  --fx: 18vw; --fy: 10vh; --mx: 52vw; --my: 56vh; --tx: 82vw; --ty: 108vh;
-  animation-name: sg-orb-set; animation-timing-function: cubic-bezier(.5, 0, .8, .4);
-}
-html.sg-dawn--to-light::view-transition-group(sg-orb-sun) {
-  --fx: 78vw; --fy: 94vh; --mx: 44vw; --my: 48vh; --tx: 14vw; --ty: 12vh;
-  animation-name: sg-orb-rise; animation-timing-function: cubic-bezier(.2, .6, .4, 1);
-}
-@keyframes sg-orb-set {
-  0%   { transform: translate(var(--fx), var(--fy)); opacity: 1; }
-  55%  { transform: translate(var(--mx), var(--my)); opacity: 1; }
-  100% { transform: translate(var(--tx), var(--ty)); opacity: 0; }
-}
-@keyframes sg-orb-rise {
-  0%   { transform: translate(var(--fx), var(--fy)); opacity: 0; }
-  30%  { opacity: 1; }
-  55%  { transform: translate(var(--mx), var(--my)); opacity: 1; }
-  100% { transform: translate(var(--tx), var(--ty)); opacity: 1; }
+  .sg-theme-flight { display: none; }
+  html.sg-theme-transition::view-transition-new(root),
+  html.sg-theme-transition::view-transition-new(sg-theme-trail),
+  html.sg-theme-transition::view-transition-new(sg-theme-plane) { animation: none; }
+  html.sg-theme-transition::view-transition-group(sg-theme-trail),
+  html.sg-theme-transition::view-transition-group(sg-theme-plane) { opacity: 0; }
 }

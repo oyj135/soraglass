@@ -32,7 +32,6 @@ const controls = kind => `<section data-sg-${kind}>
   <button data-sg-play>Play</button><button data-sg-prev>Prev</button><button data-sg-next>Next</button>
   <button data-sg-mode>Mode</button><button data-sg-mute>Mute</button>
   <input data-sg-progress type="range" min="0" max="1000" value="0">
-  ${kind === 'music' ? '<input data-sg-volume type="range" min="0" max="100"><span data-sg-volume-value></span>' : ''}
   <canvas data-sg-wave width="200" height="40"></canvas></section>`;
 const markup = `${controls('player')}${controls('music')}
   <button class="sg-song" data-sg-track="0">Track A</button>
@@ -76,9 +75,11 @@ const server = http.createServer((req, res) => {
     <html><body><div id="page">${markup}</div><button id="unrelated">Unrelated click</button>
     <div data-sg-toast></div><audio data-sg-audio preload="metadata"></audio>
     <script>
-      localStorage.clear();
-      const saved = ${JSON.stringify(options.saved ?? null)};
-      if (saved) localStorage.setItem('sg-player', JSON.stringify(saved));
+      if (!${Boolean(options.preserveStore)}) {
+        localStorage.clear();
+        const saved = ${JSON.stringify(options.saved ?? null)};
+        if (saved) localStorage.setItem('sg-player', JSON.stringify(saved));
+      }
       window.SG = { playlist: ${JSON.stringify(playlist)} };
       window.audio = document.querySelector('[data-sg-audio]');
       window.calls = { load: 0, play: 0, src: [] };
@@ -144,6 +145,7 @@ test('cold start paints metadata without binding/loading/requesting any audio st
   await sleep(200);
   const state = await snapshot();
   assert.equal(state.title, 'Track A');
+  assert.equal(state.volume, .8, 'missing saved volume must use the default level');
   assert.equal(state.src, null, 'initial render must not assign audio.src');
   assert.equal(state.preload, 'none');
   assert.equal(state.calls.load, 0, 'initial render must not call audio.load()');
@@ -189,16 +191,21 @@ test('explicit play binds the selected stream; pause/resume and PJAX keep its so
   assert.equal((await snapshot()).paused, false, 'playing audio survives page disposal/remount');
 });
 
-test('deferred saved progress survives volume/mode/pagehide before first play and seeks once on metadata', async () => {
+test('saved volume restores and persists unchanged with mute/mode before first play', async () => {
   await open({ saved: { index: 1, time: 37, playing: true, volume: .35, mode: 'single' } });
-  await evaluate(`const volume = document.querySelector('[data-sg-volume]'); volume.value = '42';
-    volume.dispatchEvent(new Event('input'));`);
+  assert.equal(await evaluate('audio.volume'), .35, 'stored volume must restore without a volume control');
+  assert.equal(await evaluate("document.querySelector('[data-sg-volume], [data-sg-volume-value], #sg-music-volume, input[type=range][aria-label=\"音量\"]') === null"), true,
+    'music fixture must not contain a volume input or percentage label');
+  await click('[data-sg-mute]');
+  assert.equal(await evaluate('audio.muted'), true);
+  await click('[data-sg-mute]');
+  assert.equal(await evaluate('audio.muted'), false, 'mute button must unmute without slider input');
   await click('[data-sg-mode]');
   await evaluate("window.dispatchEvent(new Event('pagehide'))");
   let state = await snapshot();
   assert.equal(state.saved.time, 37, 'unloaded currentTime=0 must not erase the saved position');
   assert.equal(state.saved.index, 1);
-  assert.equal(state.saved.volume, .42);
+  assert.equal(state.saved.volume, .35, 'mode/mute changes must preserve the restored volume');
   assert.equal(state.saved.mode, 'random');
   assert.equal(state.saved.playing, false);
   await click('[data-sg-play]');
@@ -207,6 +214,50 @@ test('deferred saved progress survives volume/mode/pagehide before first play an
   assert.equal(state.title, 'Track B');
   await evaluate("audio.currentTime = 50; audio.dispatchEvent(new Event('loadedmetadata'))");
   assert.ok((await snapshot()).time >= 50, 'duplicate metadata must not seek back again');
+});
+
+test('legacy zero volume stays silent and persists zero until explicitly unmuted', async () => {
+  const id = await open({ saved: { index: 1, time: 37, playing: false, volume: 0, mode: 'single' } });
+  assert.equal(await evaluate('audio.volume'), 0, 'restoring zero must not raise the volume without user intent');
+  assert.equal(await evaluate('audio.muted'), true, 'legacy zero volume must expose a usable unmute action');
+  assert.equal(await evaluate(`[...document.querySelectorAll('[data-sg-mute]')].every(button => button.getAttribute('aria-label') === '取消静音' && button.classList.contains('is-active'))`), true);
+  await evaluate("window.dispatchEvent(new Event('pagehide')); remount()");
+  const state = await snapshot();
+  assert.equal(state.volume, 0);
+  assert.equal(state.saved.volume, 0, 'pagehide must preserve zero until the user chooses unmute');
+  assert.equal(await evaluate('audio.muted'), true, 'PJAX must preserve the initial silent state');
+  assert.equal(state.src, null);
+  assert.equal(state.calls.load, 0);
+  assert.equal(state.calls.play, 0);
+  assert.deepEqual(requests.filter(item => item.id === id), []);
+});
+
+test('one unmute recovers legacy zero volume and survives PJAX and a full reload', async () => {
+  const id = await open({ saved: { index: 1, time: 37, playing: false, volume: 0, mode: 'single' } });
+  await click('[data-sg-music] [data-sg-mute]');
+  assert.equal(await evaluate('audio.muted'), false, 'one explicit unmute must make the player audible');
+  let state = await snapshot();
+  assert.equal(state.volume, .8, 'unmuting the old zero level must restore the default audible volume');
+  assert.equal(state.saved.volume, .8, 'the recovered volume must be saved immediately');
+  assert.equal(state.saved.index, 1);
+  assert.equal(state.saved.time, 37);
+  assert.equal(state.saved.mode, 'single');
+  await evaluate('remount()');
+  assert.equal(await evaluate('audio.volume === .8 && !audio.muted'), true, 'PJAX must keep the recovered audible state');
+  assert.equal(await evaluate(`[...document.querySelectorAll('[data-sg-mute]')].every(button => button.getAttribute('aria-label') === '静音' && !button.classList.contains('is-active'))`), true);
+  scenarios.set(id, { preserveStore: true });
+  await evaluate('window.initialized = false');
+  await send('Page.reload');
+  await until('window.initialized && document.readyState === "complete"', 'reloaded player did not initialize');
+  state = await snapshot();
+  assert.equal(state.volume, .8, 'a full reload must restore the recovered volume from actual storage');
+  assert.equal(await evaluate('audio.muted'), false);
+  assert.equal(state.saved.volume, .8);
+  assert.equal(state.title, 'Track B');
+  assert.equal(state.src, null);
+  assert.equal(state.calls.load, 0);
+  assert.equal(state.calls.play, 0);
+  assert.deepEqual(requests.filter(item => item.id === id), [], 'unmute/remount/reload must not load an audio stream');
 });
 
 test('next/previous and playlist selection play explicitly without inheriting another track restore offset', async () => {
@@ -293,13 +344,17 @@ test('all unavailable streams stop after one playlist pass and an explicit later
   await until('!audio.paused && audio.readyState >= 2', 'explicit retry should reload a previously failed source');
 });
 
-test('idle PJAX, volume, mute and mode changes remain metadata-only for a saved paused session', async () => {
+test('idle PJAX, mute and mode changes remain metadata-only and preserve saved volume', async () => {
   const id = await open({ saved: { index: 2, time: 22, playing: false, volume: .6, mode: 'single' } });
+  assert.equal(await evaluate('audio.volume'), .6, 'stored volume must restore');
+  assert.equal(await evaluate("document.querySelector('[data-sg-volume], [data-sg-volume-value], #sg-music-volume, input[type=range][aria-label=\"音量\"]') === null"), true,
+    'music fixture must not contain a volume input or percentage label');
   await evaluate('remount(); remount()');
   await click('[data-sg-mute]');
   assert.equal(await evaluate('audio.muted'), true);
-  await evaluate(`const volume = document.querySelector('[data-sg-volume]'); volume.value = '25'; volume.dispatchEvent(new Event('input'));`);
-  assert.equal(await evaluate('audio.muted'), false);
+  await click('[data-sg-mute]');
+  assert.equal(await evaluate('audio.muted'), false, 'mute button must unmute without slider input');
+  assert.equal(await evaluate('audio.volume'), .6, 'mute toggles must not change volume');
   await click('[data-sg-mode]');
   await sleep(80);
   const state = await snapshot();
@@ -308,7 +363,7 @@ test('idle PJAX, volume, mute and mode changes remain metadata-only for a saved 
   assert.equal(state.calls.play, 0);
   assert.equal(state.title, 'Track C');
   assert.equal(state.saved.time, 22);
-  assert.equal(state.saved.volume, .25);
+  assert.equal(state.saved.volume, .6, 'mute/mode changes must persist the restored volume unchanged');
   assert.equal(state.saved.mode, 'random');
   assert.deepEqual(requests.filter(item => item.id === id), []);
 });

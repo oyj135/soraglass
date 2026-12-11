@@ -89,46 +89,7 @@
 .sg-music-stage .sg-album-art { height:100%;width:auto;max-height:17rem;max-width:100%; }
 .sg-music-panel .sg-player-top { position:relative; }
 .sg-music-meta p { font-family:var(--font-sans);font-size:.75rem;font-weight:500;letter-spacing:.02em; }
-/* 音量组（2026-11-29 第一百二十六轮重做）：静音键 + 向上浮出的玻璃胶囊。
-   旧做法是 max-width 0 → 6rem 把滑条「拉」出来：它占布局，整条控制行会被挤动，
-   而且只是宽度变化，没有位移也没有形变，读起来就是一条线在伸长。
-   现在改成绝对定位浮层：尺寸固定，只动 opacity / transform，从图标上方「推」出来，
-   不占布局，行内其它键一动不动。
-   ⚠️ 为什么是向上而不是向左：控制行是 space-between 三段，静音键左侧的空档在
-   1510px 下只有 101px、1180px → 55px、1024px → 26px，而胶囊要 140px，
-   向左展开必然压住「下一首」。向上浮起不动任何键，也是播放器里最常见的做法。 */
-.sg-music-sound { position:relative; display:flex; align-items:center; padding:.45rem; margin:-.45rem; border-radius:999px; }
-.sg-music-volume {
-  /* 停靠在进度行之上：36px 的胶囊压在装饰声波上，不遮时间与滑杆 —— 
-     量过：控件顶 887、进度行 855~883，胶囊底边必须 ≤855（空档只有 4px，
-     所以只能让装饰让位，功能元素一律不动）。 */
-  position:absolute; right:0; bottom:calc(100% + 2rem);
-  display:flex; align-items:center; gap:.5rem;
-  padding:.3rem .55rem .3rem .7rem;
-  border:1px solid var(--sg-border); border-radius:999px;
-  background:color-mix(in srgb, var(--sg-card-strong) 97%, transparent);
-  box-shadow:0 16px 30px -22px rgba(20,32,37,.7), 0 2px 10px -6px rgba(20,32,37,.25), inset 0 1px 0 rgba(255,255,255,.45);
-  -webkit-backdrop-filter:blur(10px) saturate(1.14); backdrop-filter:blur(10px) saturate(1.14);
-  opacity:0; transform:translateY(.45rem) scale(.94); transform-origin:right bottom;
-  pointer-events:none;
-  transition:opacity .18s linear, transform .34s cubic-bezier(.22,1,.28,1);
-  transition-delay:.26s;   /* 收起留一点缓冲：划过边界不会闪一下就没 */
-}
-/* 隐形桥：icon 与浮层之间那段空隙也算组内感应区 */
-.sg-music-volume::before { content:''; position:absolute; top:100%; left:0; right:-.2rem; height:1.25rem; }
-.sg-music-volume input { flex:none; width:5.4rem; max-width:none; }
-.sg-music-volume-value { flex:none; min-width:2.1em; text-align:right; font:700 .75rem/1 var(--font-sans); font-variant-numeric:tabular-nums; letter-spacing:.02em; color:var(--sg-muted); }
-.sg-music-sound:is(:hover,:focus-within) .sg-music-volume {
-  opacity:1; transform:translateY(0) scale(1); pointer-events:auto;
-  transition-delay:0s,.02s;
-}
-@media(hover:none) {
-  .sg-music-sound { position: static; padding: 0; margin: 0; }
-  .sg-music-volume { position: static; display: flex; width: min(8rem, 28vw); padding: 0; border: 0; background: transparent; box-shadow: none; opacity: 1; transform: none; pointer-events: auto; transition: none; }
-  .sg-music-volume::before { display: none; }
-  .sg-music-volume input { width: 100%; min-width: 0; }
-  .sg-music-volume-value { display: none; }
-}
+.sg-music-sound { display:flex; align-items:center; }
 
 /* 传输辅键（2026-11-29 第一百二十六轮统一）：首页卡与音乐页同款「细描边圆钮」。
    旧版是两套语言 —— 首页 30px 裸三角（静态下只是两个图形，看不出能点），
@@ -175,8 +136,6 @@ html.dark .sg-music-controls button[data-sg-prev]:hover, html.dark .sg-music-con
   60% { box-shadow:0 0 0 .42rem transparent, 0 8px 18px -8px color-mix(in srgb,var(--sg-accent) 80%,transparent); }
 }
 @media(prefers-reduced-motion:reduce) {
-  .sg-music-volume { transition:opacity .12s linear; transform:translateY(0) scale(1); }
-  .sg-music-sound:is(:hover,:focus-within) .sg-music-volume { transform:translateY(0) scale(1); }
   .sg-player-controls button[data-sg-prev], .sg-player-controls button[data-sg-next], .sg-player-controls button[data-sg-mute],
   .sg-music-controls button[data-sg-prev], .sg-music-controls button[data-sg-next], .sg-music-controls button[data-sg-mute] { transition:none; }
   .sg-player.is-blocked .sg-player-play, .sg-music.is-blocked .sg-music-play { animation:none; }

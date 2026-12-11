@@ -368,10 +368,7 @@ html.dark .sg-poster-wide .sg-veil { background: linear-gradient(to top, rgba(0,
 .sg-chatter-link:hover { color: var(--sg-accent-pale); transform: translateX(3px); }
 .sg-chatter-link svg { width: 14px; height: 14px; }
 
-/* 昼夜图标：同一按钮内放日月两枚 SVG。
-   2026-11-28 方向三：由 display 硬切改为叠放交替 —— 旧的旋转沉出（rotate 90° + scale 0），
-   新的从另一侧转入，用 --sg-ease-spring 回弹。按钮正好是扩圆的圆心，这个微动画是「圆心处的一粒种子」。
-   叠放只在 [data-sg-theme-toggle] 内生效；两枚都用 visibility 而不是 display，transition 才能跑。 */
+/* 昼夜按钮内的日月图标由主题状态驱动。 */
 [data-sg-theme-toggle] { position: relative; }
 [data-sg-theme-toggle] .sg-i-sun,
 [data-sg-theme-toggle] .sg-i-moon {
@@ -383,19 +380,9 @@ html.dark .sg-poster-wide .sg-veil { background: linear-gradient(to top, rgba(0,
 [data-sg-theme-toggle] .sg-i-sun { visibility: visible; opacity: 1; transform: rotate(0) scale(1); }
 html.dark [data-sg-theme-toggle] .sg-i-sun { visibility: hidden; opacity: 0; transform: rotate(90deg) scale(0); }
 html.dark [data-sg-theme-toggle] .sg-i-moon { visibility: visible; opacity: 1; transform: rotate(0) scale(1); }
-/* 非 VT 路径（无 startViewTransition）没有 transition:none 的干扰，直接走 transition；
-   VT 路径下 sg-dawn 会关掉 transition，改为在 done() 后用 animation 补播一次。 */
-html.sg-dawn [data-sg-theme-toggle] .sg-i-sun,
-html.sg-dawn [data-sg-theme-toggle] .sg-i-moon { transition: none; }
-[data-sg-theme-toggle].is-dawn-spin .sg-i-sun,
-[data-sg-theme-toggle].is-dawn-spin .sg-i-moon { animation: sg-icon-dawn .5s var(--sg-ease-spring) both; }
-@keyframes sg-icon-dawn {
-  from { transform: rotate(-90deg) scale(0); opacity: 0; }
-  to   { transform: rotate(0) scale(1); opacity: 1; }
-}
 @media (prefers-reduced-motion: reduce) {
   [data-sg-theme-toggle] .sg-i-sun,
-  [data-sg-theme-toggle] .sg-i-moon { transition: none; animation: none; }
+  [data-sg-theme-toggle] .sg-i-moon { transition: none; }
 }
 /* 其他地方若单独引用这两个类（首页昼夜卡等），保留原来的显隐语义 */
 :not([data-sg-theme-toggle]) > .sg-i-moon { display: none; }
