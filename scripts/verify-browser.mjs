@@ -519,23 +519,55 @@ async function main() {
   check('精选文章区由可见标题命名', sectionState.labelledBy !== '' && sectionState.labelledBy === sectionState.titleId, JSON.stringify(sectionState));
   check('精选文章 → 歌词 → 分类的阅读顺序', sectionState.featuredBeforeLyric && sectionState.lyricBeforeCategories, JSON.stringify(sectionState));
 
+  // 用真实天气内容与访客欢迎语复现日历撑开跨行网格的场景。
+  await evalJs(`(() => {
+    const calendar = document.querySelector('.sg-hcal');
+    const weather = document.createElement('div');
+    weather.className = 'sg-hweather';
+    weather.dataset.sgWeather = '';
+    weather.innerHTML = '<div class="sg-hweather-main"><span class="sg-hweather-temp">9°</span><span class="sg-hweather-place"><b class="sg-hweather-city">2nd arrondissement of Paris</b><span class="sg-hweather-cond">小雨</span></span></div><div class="sg-hweather-meta">体感 6.6° · 湿度 91% · 西北偏西风 2级 · 更新 06:45</div><div class="sg-hweather-source">和风天气　数据声明</div>';
+    calendar.append(weather);
+    const welcome = document.querySelector('[data-sg-welcome]');
+    welcome.classList.add('sg-hwelcome--visitor');
+    welcome.querySelector('[data-sg-welcome-location]').textContent = '来自法国的访客，下午好，现在是 13:51，你目前距站长约 9276 公里，IP 地址：104.28.162.159';
+  })()`);
+
   for (const width of [360, 390, 430, 640, 768, 1023, 1024, 1100, 1440]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: width <= 430 ? 2 : 1, mobile: width <= 430 }, sessionId);
     await sleep(120);
     const responsive = await evalJs(`(() => {
-      const grid = document.querySelector('[data-sg-sidebar-data]');
+      const grid = document.querySelector('.sg-home-support');
       const calendar = grid.querySelector('.sg-hcal');
       const countdown = grid.querySelector('.sg-hcd');
       const welcome = grid.querySelector('[data-sg-welcome]');
+      const info = grid.querySelector('.sg-hinfo');
       const countColumns = () => new Set([...grid.querySelectorAll(':scope > .sg-hcard')].map(el => el.getBoundingClientRect().left)).size;
       const cardBox = el => {
         const { x, y, width, height } = el.getBoundingClientRect();
         return { x, y, width, height };
       };
+      const homeBodyBox = cardBox(document.querySelector('.sg-home-body'));
+      const homeSupportBox = cardBox(document.querySelector('.sg-home-support'));
+      const sectionGap = homeSupportBox.y - homeBodyBox.y - homeBodyBox.height;
       const calendarBox = cardBox(calendar), countdownBox = cardBox(countdown), welcomeBox = cardBox(welcome);
+      const infoBox = cardBox(info), asideBox = cardBox(document.querySelector('.sg-home-aside'));
+      const topGap = getComputedStyle(document.querySelector('.sg-home-body')).columnGap;
+      const welcomeGap = welcomeBox.y - countdownBox.y - countdownBox.height;
+      const cardGaps = [countdownBox.x - calendarBox.x - calendarBox.width,
+        infoBox.x - countdownBox.x - countdownBox.width, welcomeGap];
+      const infoRadius = getComputedStyle(info).borderTopLeftRadius;
+      const asideRadius = getComputedStyle(document.querySelector('.sg-home-aside .sg-glass')).borderTopLeftRadius;
+      const cardRadiusMatches = infoRadius === asideRadius;
       const columns = countColumns(), next = welcome.nextSibling;
       welcome.remove();
       const withoutWelcome = countColumns();
+      const calendarWithoutWelcomeBox = cardBox(calendar);
+      const countdownWithoutWelcomeBox = cardBox(countdown);
+      const infoWithoutWelcomeBox = cardBox(info);
+      const withoutWelcomeGaps = [
+        countdownWithoutWelcomeBox.x - calendarWithoutWelcomeBox.x - calendarWithoutWelcomeBox.width,
+        infoWithoutWelcomeBox.x - countdownWithoutWelcomeBox.x - countdownWithoutWelcomeBox.width,
+      ];
       grid.insertBefore(welcome, next);
       const textBounds = el => {
         const range = document.createRange();
@@ -556,14 +588,18 @@ async function main() {
       return {
         width: innerWidth, documentWidth: document.documentElement.scrollWidth, bodyWidth: document.body.scrollWidth,
         columns, withoutWelcome, cards: grid.querySelectorAll(':scope > .sg-hcard').length,
-        calendarBox, countdownBox, welcomeBox,
-        siteInfo: grid.nextElementSibling?.matches('.sg-hinfo'), barGaps, dates: dates.length, outside,
+        calendarBox, countdownBox, welcomeBox, infoBox, asideBox, topGap, welcomeGap, cardGaps, sectionGap,
+        calendarWithoutWelcomeBox, countdownWithoutWelcomeBox, infoWithoutWelcomeBox, withoutWelcomeGaps,
+        directRoot: document.querySelector('[data-sg-sidebar-data]') === grid,
+        infoAligned: Math.abs(infoBox.x - asideBox.x) <= 1 && Math.abs(infoBox.width - asideBox.width) <= 1,
+        cardRadiusMatches, cardRadii: { info: infoRadius, aside: asideRadius },
+        siteInfo: grid.querySelector(':scope > .sg-hinfo') === info, barGaps, dates: dates.length, outside,
       };
     })()`);
     const desktop = width >= 1024;
-    const columns = desktop ? 2 : 1;
+    const columns = desktop ? 3 : 1;
     const layoutMatches = desktop
-      ? responsive.calendarBox.x < responsive.countdownBox.x
+      ? responsive.calendarBox.x < responsive.countdownBox.x && responsive.countdownBox.x < responsive.infoBox.x
         && Math.abs(responsive.countdownBox.x - responsive.welcomeBox.x) <= 1
         && responsive.countdownBox.y < responsive.welcomeBox.y
         && responsive.calendarBox.width > responsive.countdownBox.width
@@ -573,8 +609,20 @@ async function main() {
         && Math.abs(responsive.countdownBox.x - responsive.welcomeBox.x) <= 1;
     check(`首页 ${width}px 视口无横向溢出`, responsive.width === width && Math.max(responsive.documentWidth, responsive.bodyWidth) <= width + 1, JSON.stringify(responsive));
     check(`首页 ${width}px 卡片符合${desktop ? '日历主卡 + 右侧纵向双卡' : '纵向排列'}布局`, responsive.columns === columns && layoutMatches, JSON.stringify(responsive));
-    check(`首页 ${width}px 欢迎卡关闭时网格无空列`, responsive.withoutWelcome === (desktop ? 2 : 1)
-      && responsive.cards === 3 && responsive.siteInfo, JSON.stringify(responsive));
+    if (desktop) {
+      check(`首页 ${width}px 四张下方卡片实际间距一致`, responsive.cardGaps.every(gap => Math.abs(gap - Number.parseFloat(responsive.topGap)) <= 1), JSON.stringify(responsive));
+      check(`首页 ${width}px 上下卡片分区间距与上方列距一致`, Math.abs(responsive.sectionGap - Number.parseFloat(responsive.topGap)) <= 1, JSON.stringify(responsive));
+      check(`首页 ${width}px 倒计时卡与日历顶边对齐`, Math.abs(responsive.calendarBox.y - responsive.countdownBox.y) <= 1, JSON.stringify(responsive));
+      check(`首页 ${width}px 关闭欢迎卡后卡片仍顶边对齐且间距一致`,
+        Math.abs(responsive.calendarWithoutWelcomeBox.y - responsive.countdownWithoutWelcomeBox.y) <= 1
+          && Math.abs(responsive.calendarWithoutWelcomeBox.y - responsive.infoWithoutWelcomeBox.y) <= 1
+          && responsive.withoutWelcomeGaps.every(gap => Math.abs(gap - Number.parseFloat(responsive.topGap)) <= 1), JSON.stringify(responsive));
+      check(`首页 ${width}px 资讯卡与右侧卡同宽对齐`, responsive.infoAligned, JSON.stringify(responsive));
+      check(`首页 ${width}px 资讯卡沿用右侧小卡圆角`, responsive.cardRadiusMatches, JSON.stringify(responsive));
+    }
+    check(`首页 ${width}px 日历等卡片直接归属统一网格`, responsive.directRoot && responsive.cards === 4 && responsive.siteInfo, JSON.stringify(responsive));
+    check(`首页 ${width}px 欢迎卡关闭时网格无空列`, responsive.withoutWelcome === (desktop ? 3 : 1)
+      && responsive.cards === 4 && responsive.siteInfo, JSON.stringify(responsive));
     check(`首页 ${width}px 倒计时的百分比与剩余天数不重叠`, responsive.barGaps.length === 3 && responsive.barGaps.every(gap => gap > 0), JSON.stringify(responsive.barGaps));
     check(`首页 ${width}px 日期未超出日历卡片或格子`, responsive.dates >= 28 && responsive.outside.length === 0, JSON.stringify(responsive.outside));
   }

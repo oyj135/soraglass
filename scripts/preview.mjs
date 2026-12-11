@@ -564,9 +564,8 @@ const indexPage = `${head('Soraglass · 空璃')}
       <section class="sg-glass sg-player-card" data-sg-hover>${player}</section>
     </aside>
   </div>
-  <aside class="sg-home-support" aria-label="站点资讯与时令">
-    <div class="sg-sidebar-data" data-sg-sidebar-data>${calendar}${countdown}${welcome}</div>
-    ${webinfo}
+  <aside class="sg-home-support" data-sg-sidebar-data aria-label="站点资讯与时令">
+    ${calendar}${countdown}${welcome}${webinfo}
   </aside>
 </main>
 ${foot()}`;

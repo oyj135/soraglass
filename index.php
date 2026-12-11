@@ -175,8 +175,7 @@ foreach (sg_home_articles($sgHomeListLimit) as $sgHomeCard) {
       <section class="sg-glass sg-player-card" data-sg-hover><?php $this->need('partials/player.php'); ?></section>
     </aside>
   </div>
-  <aside class="sg-home-support" aria-label="站点资讯与时令">
-      <div class="sg-sidebar-data" data-sg-sidebar-data>
+  <aside class="sg-home-support" data-sg-sidebar-data aria-label="站点资讯与时令">
       <?php
       $sgSideCfg = sg_sidebar_cfg();
       $sgSidePublic = [
@@ -192,7 +191,6 @@ foreach (sg_home_articles($sgHomeListLimit) as $sgHomeCard) {
       <?php $this->need('partials/side-calendar.php'); ?>
       <?php $this->need('partials/side-countdown.php'); ?>
       <?php $this->need('partials/side-welcome.php'); ?>
-      </div>
       <?php $this->need('partials/side-webinfo.php'); ?>
   </aside>
 </main>

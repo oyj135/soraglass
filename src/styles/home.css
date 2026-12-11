@@ -163,22 +163,36 @@ html:not(.dark) .sg-front-title { text-wrap: balance; }
   align-content: start;
   min-width: 0;
 }
+.sg-home-support { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.sg-main--home .sg-home-support > .sg-hcard { min-width: 0; }
 @media (min-width: 1024px) {
   .sg-home-body { flex-direction: row; align-items: flex-start; gap: var(--sg-home-gutter); }
+  /* .sg-main 的通用纵向 gap 是 1.5rem；补足半个 rem，让上下内容区与列距同为 2rem。 */
+  .sg-home-body + .sg-home-support { margin-top: .5rem; }
   .sg-home-aside { position: sticky; top: calc(5.5rem + env(safe-area-inset-top, 0px)); align-self: flex-start; width: 20rem; flex: 0 0 20rem; }
-  .sg-home-support { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); align-items: start; gap: 1.5rem; }
-  .sg-home-support .sg-sidebar-data { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; column-gap: var(--sg-home-gutter); align-items: start; }
-  .sg-home-support .sg-sidebar-data > .sg-hcal { grid-row: span 2; align-self: stretch; }
-  /* 欢迎卡可关闭；日历和倒计时并排填满网格。 */
-  .sg-home-support .sg-sidebar-data:not(:has([data-sg-welcome])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sg-home-support .sg-sidebar-data:not(:has([data-sg-welcome])) > .sg-hcal { grid-row: auto; }
-}
-.sg-home-support { display: grid; gap: 1.5rem; column-gap: var(--sg-home-gutter); }
-@media (min-width: 640px) and (max-width: 1023.98px) {
-  .sg-home-support .sg-sidebar-data { display: flex; flex-direction: column; gap: 1.5rem; }
+  .sg-home-aside { gap: var(--sg-home-gutter); }
+  .sg-home-support { gap: var(--sg-home-gutter); }
+  .sg-home-support {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 20rem;
+    grid-template-rows: auto auto;
+    grid-template-areas: 'calendar countdown info' 'calendar welcome info';
+    align-items: start;
+    gap: var(--sg-home-gutter);
+  }
+  .sg-home-support > .sg-hcal { grid-area: calendar; align-self: stretch; }
+  .sg-home-support > .sg-hcd { grid-area: countdown; align-self: stretch; }
+  .sg-home-support > .sg-hwelcome { grid-area: welcome; }
+  .sg-home-support > .sg-hinfo { grid-area: info; }
+  .sg-home-support:not(:has([data-sg-welcome])) {
+    grid-template-areas: 'calendar countdown info';
+    grid-template-rows: auto;
+  }
+  .sg-home-support:not(:has([data-sg-welcome])) > .sg-hcal,
+  .sg-home-support:not(:has([data-sg-welcome])) > .sg-hcd { align-self: start; }
 }
 @media (min-width: 1280px) {
   .sg-home-aside { width: 21rem; flex-basis: 21rem; }
+  .sg-home-support { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 21rem; }
 }
 
 /* ---------- 首页文章列表区 ---------- */
@@ -314,9 +328,7 @@ html.dark .sg-hcard { background-color: var(--sg-card); background-image: var(--
 .sg-hcard-title svg { width: .95rem; height: .95rem; }
 
 /* ---------- 日历卡（对齐源站 aside-calendar.css：左栏 44% 文本 + 右栏月历 + 底部虚线附加行） ---------- */
-/* 两张卡间距收到 12px、内边距 14/15px，与源站 #aside-calendar / #aside-countdown 同参数。
-   只作用于这两张卡，作者/音乐/欢迎/资讯卡的内边距不动。 */
-.sg-sidebar-data { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+/* 日历与倒计时维持紧凑内边距；整组卡片共用上方栏间距。 */
 .sg-hcal, .sg-hcd { padding: .875rem .9375rem; }
 .sg-hcal .sg-hcard-head, .sg-hcd .sg-hcard-head { margin-bottom: .55rem; }
 .sg-hcal [hidden], .sg-hweather [hidden], .sg-hcd [hidden] { display: none; }

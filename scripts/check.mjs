@@ -217,14 +217,25 @@ for (const file of phpFiles) {
     errors.push('[文章高亮] article.ts 未保留独立 ?hl=字 行为');
   }
   const homeDesktop = homeCss.match(/@media \(min-width: 1024px\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
-  const homeTablet = homeCss.match(/@media \(min-width: 640px\) and \(max-width: 1023\.98px\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
-  if (!/\.sg-home-support \.sg-sidebar-data \{[^}]*grid-template-columns:\s*minmax\(0,\s*1\.2fr\)\s+minmax\(0,\s*1fr\)/s.test(homeDesktop)
-    || !homeDesktop.includes('.sg-home-support .sg-sidebar-data > .sg-hcal { grid-row: span 2;')) {
+  const homeSupportBase = homeCss.match(/^\.sg-home-support\s*\{([^{}]*)\}/m)?.[1] ?? '';
+  const homeSupportNode = index.match(/<aside class="sg-home-support"[^>]*>[\s\S]*?<\/aside>/)?.[0] ?? '';
+  const desktopAreas = homeDesktop.includes("grid-template-areas: 'calendar countdown info' 'calendar welcome info';")
+    && homeDesktop.includes("grid-template-areas: 'calendar countdown info';");
+  if (!/grid-template-columns:\s*minmax\(0,\s*1\.2fr\)\s+minmax\(0,\s*1fr\)\s+20rem/.test(homeDesktop)
+    || !desktopAreas
+    || !homeDesktop.includes('.sg-home-support > .sg-hcal { grid-area: calendar;')) {
     errors.push('[首页侧栏] 桌面端未配置日历主卡及右侧双卡布局');
   }
-  if (!homeTablet.includes('.sg-home-support .sg-sidebar-data { display: flex; flex-direction: column;')
-    || !homeCss.includes('.sg-sidebar-data { display: flex; flex-direction: column;')) {
+  if (!/display:\s*grid;\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(homeSupportBase)) {
     errors.push('[首页侧栏] 平板与移动端未保留单列卡片布局');
+  }
+  if (!homeSupportNode.includes('data-sg-sidebar-data')
+    || homeSupportNode.includes('class="sg-sidebar-data"')
+    || !homeSupportNode.includes("partials/side-calendar.php")
+    || !homeSupportNode.includes("partials/side-countdown.php")
+    || !homeSupportNode.includes("partials/side-welcome.php")
+    || !homeSupportNode.includes("partials/side-webinfo.php")) {
+    errors.push('[首页侧栏] 卡片与数据查询根未统一到同一容器');
   }
 }
 
