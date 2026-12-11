@@ -133,25 +133,6 @@
 | 构建 | Vite 6、Tailwind CSS 4 |
 | 图表 | ECharts |
 
-### 本地开发
-
-在 `soraglass/` 目录下安装依赖并运行：
-
-```bash
-npm ci
-npm run dev
-```
-
-常用检查命令：
-
-```bash
-npm run build
-npm run typecheck
-npm run check
-```
-
-`npm run dev` 启动前端开发服务，不会启动完整的 Typecho 站点。`npm run check` 需在完整工作区运行，并且要有构建产物或部署包；单独克隆主题仓库不满足其工作区结构检查前提。部署请使用 Releases 中的整包。
-
 ## 许可证
 
 主题采用 [MIT License](LICENSE) © 2026 oyj135。内置字体、KaTeX 等第三方资源遵循各自的许可。
