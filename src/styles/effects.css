@@ -646,10 +646,12 @@ html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) {
   html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) { animation: none; }
 }
 
-/* 纸飞机沿对角线划开一条窄缝，再向两侧展开。快照前禁用颜色渐变，避免拍到混色帧。 */
+/* 流星沿右上至左下划过，冰青／浅金光迹揭开目标主题。 */
 html.sg-theme-transition {
-  --sg-flight-time: 1.5s;
+  --sg-flight-time: 1s;
   --sg-flight-angle: atan2(-100dvh, 100dvw);
+  --sg-meteor-size: clamp(6.875rem, 18vw, 13.75rem);
+  --sg-meteor-anchor: clamp(5px, .81818vw, 10px);
 }
 html.sg-theme-transition,
 html.sg-theme-transition *,
@@ -657,106 +659,105 @@ html.sg-theme-transition *::before,
 html.sg-theme-transition *::after { transition: none !important; }
 
 html.sg-theme-transition--to-dark {
-  --sg-flight-glow: #ffc980;
-  --sg-flight-start: 0 100%;
-  --sg-flight-crack-early: polygon(0 98%, 10% 88%, 10% 92%, 0 102%);
-  --sg-flight-crack-mid: polygon(0 98%, 50% 48%, 50% 52%, 0 102%);
-  --sg-trail-early: inset(0 90% 0 0);
-  --sg-trail-mid: inset(0 50% 0 0);
-  --sg-flight-cut: polygon(0 98%, 100% -2%, 100% 2%, 0 102%);
-  --sg-flight-open: polygon(0 -10%, 100% -110%, 100% 110%, 0 210%);
-  --sg-trail-hidden: inset(0 100% 0 0);
-  --sg-plane-start: 100dvh auto auto 0px;
-  --sg-plane-early: 90dvh auto auto 10dvw;
-  --sg-plane-midpoint: calc(50dvh + 4px) auto auto 50dvw;
-  --sg-plane-near: calc(22.2222dvh + 4px) auto auto 77.7778dvw;
-  --sg-plane-end: 0px auto auto 100dvw;
-  --sg-plane-exit: -8dvh auto auto 108dvw;
-  --sg-plane-angle: calc(var(--sg-flight-angle) + 32deg);
-  --sg-plane-bank-early: 4deg;
-  --sg-plane-bank-mid: -6deg;
-  --sg-plane-bank-near: -12deg;
-  --sg-plane-bank-edge: -2deg;
-}
-html.sg-theme-transition--to-light {
-  --sg-flight-glow: #aee7ff;
+  --sg-flight-glow: #b8e4f5;
   --sg-flight-start: 100% 0;
-  --sg-flight-crack-early: polygon(100% 2%, 90% 12%, 90% 8%, 100% -2%);
-  --sg-flight-crack-mid: polygon(100% 2%, 50% 52%, 50% 48%, 100% -2%);
+  --sg-flight-crack-early: polygon(100% -2%, 90% 8%, 90% 12%, 100% 2%);
+  --sg-flight-crack-mid: polygon(100% -2%, 45% 53%, 45% 57%, 100% 2%);
   --sg-trail-early: inset(0 0 0 90%);
-  --sg-trail-mid: inset(0 0 0 50%);
-  --sg-flight-cut: polygon(100% 2%, 0 102%, 0 98%, 100% -2%);
+  --sg-trail-mid: inset(0 0 0 45%);
+  --sg-flight-cut: polygon(100% -2%, 24% 60%, 24% 80%, 100% 2%);
   --sg-flight-open: polygon(100% 110%, 0 210%, 0 -10%, 100% -110%);
   --sg-trail-hidden: inset(0 0 0 100%);
-  --sg-plane-start: 0px auto auto 100dvw;
-  --sg-plane-early: 10dvh auto auto 90dvw;
-  --sg-plane-midpoint: calc(50dvh - 4px) auto auto 50dvw;
-  --sg-plane-near: calc(77.7778dvh - 4px) auto auto 22.2222dvw;
-  --sg-plane-end: 100dvh auto auto 0px;
-  --sg-plane-exit: 108dvh auto auto -8dvw;
-  --sg-plane-angle: calc(var(--sg-flight-angle) + 32deg + 180deg);
-  --sg-plane-bank-early: -4deg;
-  --sg-plane-bank-mid: 6deg;
-  --sg-plane-bank-near: 12deg;
-  --sg-plane-bank-edge: 2deg;
+  --sg-meteor-start: 0px auto auto 100dvw;
+  --sg-meteor-early: 10dvh auto auto 90dvw;
+  --sg-meteor-midpoint: 55dvh auto auto 45dvw;
+  --sg-meteor-near: 70dvh auto auto 30dvw;
+  --sg-meteor-end: 100dvh auto auto 0px;
+}
+html.sg-theme-transition--to-light {
+  --sg-flight-glow: #f2d394;
+  --sg-flight-start: 100% 0;
+  --sg-flight-crack-early: polygon(100% -2%, 90% 8%, 90% 12%, 100% 2%);
+  --sg-flight-crack-mid: polygon(100% -2%, 45% 53%, 45% 57%, 100% 2%);
+  --sg-trail-early: inset(0 0 0 90%);
+  --sg-trail-mid: inset(0 0 0 45%);
+  --sg-flight-cut: polygon(100% -2%, 24% 60%, 24% 80%, 100% 2%);
+  --sg-flight-open: polygon(100% 110%, 0 210%, 0 -10%, 100% -110%);
+  --sg-trail-hidden: inset(0 0 0 100%);
+  --sg-meteor-start: 0px auto auto 100dvw;
+  --sg-meteor-early: 10dvh auto auto 90dvw;
+  --sg-meteor-midpoint: 55dvh auto auto 45dvw;
+  --sg-meteor-near: 70dvh auto auto 30dvw;
+  --sg-meteor-end: 100dvh auto auto 0px;
 }
 
 .sg-theme-flight { position: fixed; inset: 0 auto auto 0; width: 100dvw; height: 100dvh; pointer-events: none; }
 .sg-theme-trail { position: absolute; inset: 0; width: 100%; height: 100%; view-transition-name: sg-theme-trail; }
-.sg-theme-plane {
-  --sg-plane-size: clamp(5.5rem, 13vw, 10rem);
+.sg-theme-meteor {
   position: absolute;
   inset: 0 auto auto 0;
-  width: var(--sg-plane-size);
-  height: calc(var(--sg-plane-size) * .65);
-  aspect-ratio: 260 / 169;
-  view-transition-name: sg-theme-plane;
+  width: var(--sg-meteor-size);
+  height: clamp(10px, 1.63636vw, 20px);
+  overflow: visible;
+  transform-origin: var(--sg-meteor-anchor) 50%;
+  view-transition-name: sg-theme-meteor;
+}
+.sg-theme-meteor-tail { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sg-theme-meteor-core {
+  position: absolute;
+  top: 50%;
+  left: var(--sg-meteor-anchor);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 50%, var(--sg-flight-glow) 100%);
+  box-shadow: 0 0 5px 1px color-mix(in srgb, var(--sg-flight-glow) 82%, transparent);
+  transform: translate(-50%, -50%);
 }
 
 html.sg-theme-transition::view-transition { pointer-events: none; }
 html.sg-theme-transition::view-transition-old(root),
 html.sg-theme-transition::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-html.sg-theme-transition::view-transition-new(root) { animation: sg-plane-reveal var(--sg-flight-time) linear both; }
+html.sg-theme-transition::view-transition-new(root) { animation: sg-meteor-reveal var(--sg-flight-time) linear both; }
 html.sg-theme-transition::view-transition-group(sg-theme-trail) { animation: none; z-index: 1; }
-html.sg-theme-transition::view-transition-new(sg-theme-trail) { animation: sg-plane-trail var(--sg-flight-time) linear both; }
-html.sg-theme-transition::view-transition-group(sg-theme-plane) { animation: none; z-index: 2; }
-html.sg-theme-transition::view-transition-new(sg-theme-plane) {
-  animation: sg-plane-flight var(--sg-flight-time) linear both;
-  filter: drop-shadow(0 3px 5px rgb(17 30 50 / .55));
+html.sg-theme-transition::view-transition-new(sg-theme-trail) { animation: sg-meteor-trail var(--sg-flight-time) linear both; }
+html.sg-theme-transition::view-transition-group(sg-theme-meteor) { animation: none; z-index: 2; }
+html.sg-theme-transition::view-transition-new(sg-theme-meteor) {
+  transform-origin: var(--sg-meteor-anchor) 50%;
+  animation: sg-meteor-flight var(--sg-flight-time) linear both;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sg-flight-glow) 78%, transparent));
 }
 
-/* 飞机贴合尾迹端点；轻弧的 4px 偏移留在 7px 光晕内，到达对角后再展开新主题。
-   位移走 inset，与 clip-path 同帧更新；transform 仅负责居中、侧倾和缩放。 */
-@keyframes sg-plane-reveal {
+@keyframes sg-meteor-reveal {
   0% { clip-path: polygon(var(--sg-flight-start), var(--sg-flight-start), var(--sg-flight-start), var(--sg-flight-start)); }
   8% { clip-path: var(--sg-flight-crack-early); }
-  32% { clip-path: var(--sg-flight-crack-mid); }
-  50% { clip-path: var(--sg-flight-cut); }
-  80%, 100% { clip-path: var(--sg-flight-open); animation-timing-function: cubic-bezier(.18, .75, .22, 1); }
+  55% { clip-path: var(--sg-flight-crack-mid); }
+  70% { clip-path: var(--sg-flight-cut); }
+  85%, 100% { clip-path: var(--sg-flight-open); animation-timing-function: cubic-bezier(.18, .75, .22, 1); }
 }
-@keyframes sg-plane-trail {
+@keyframes sg-meteor-trail {
   0% { clip-path: var(--sg-trail-hidden); opacity: 0; }
   8% { clip-path: var(--sg-trail-early); opacity: .78; }
-  32% { clip-path: var(--sg-trail-mid); opacity: .95; }
-  50% { clip-path: inset(0); opacity: .92; }
-  80% { clip-path: inset(0); opacity: .72; }
+  55% { clip-path: var(--sg-trail-mid); opacity: .95; }
+  70% { clip-path: inset(0 0 0 30%); opacity: .9; }
+  80% { clip-path: inset(0); opacity: .78; }
+  85% { clip-path: inset(0); opacity: .72; }
   100% { clip-path: inset(0); opacity: 0; }
 }
-@keyframes sg-plane-flight {
-  0% { inset: var(--sg-plane-start); transform: translate(-50%, -50%) rotate(calc(var(--sg-plane-angle) + var(--sg-plane-bank-early))) scale(.78); opacity: 0; }
-  8% { inset: var(--sg-plane-early); transform: translate(-50%, -50%) rotate(calc(var(--sg-plane-angle) + var(--sg-plane-bank-early))) scale(.92); opacity: 1; }
-  32% { inset: var(--sg-plane-midpoint); transform: translate(-50%, -50%) rotate(calc(var(--sg-plane-angle) + var(--sg-plane-bank-mid))) scale(1.42); opacity: 1; }
-  42% { inset: var(--sg-plane-near); transform: translate(-50%, -50%) rotate(calc(var(--sg-plane-angle) + var(--sg-plane-bank-near))) scale(1.24); opacity: 1; }
-  50% { inset: var(--sg-plane-end); transform: translate(-50%, -50%) rotate(calc(var(--sg-plane-angle) + var(--sg-plane-bank-edge))) scale(1.12); opacity: 1; }
-  65% { inset: var(--sg-plane-exit); transform: translate(-50%, -50%) rotate(var(--sg-plane-angle)) scale(.92); opacity: 0; }
-  100% { inset: var(--sg-plane-exit); transform: translate(-50%, -50%) rotate(var(--sg-plane-angle)) scale(.92); opacity: 0; }
+@keyframes sg-meteor-flight {
+  0% { inset: var(--sg-meteor-start); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)) scale(.72); opacity: 0; }
+  8% { inset: var(--sg-meteor-early); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)) scale(.9); opacity: 1; }
+  55% { inset: var(--sg-meteor-midpoint); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)); opacity: 1; }
+  70% { inset: var(--sg-meteor-near); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)); opacity: .9; }
+  80% { inset: var(--sg-meteor-end); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)); opacity: .48; }
+  85%, 100% { inset: var(--sg-meteor-end); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)) scale(.86); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sg-theme-flight { display: none; }
   html.sg-theme-transition::view-transition-new(root),
   html.sg-theme-transition::view-transition-new(sg-theme-trail),
-  html.sg-theme-transition::view-transition-new(sg-theme-plane) { animation: none; }
+  html.sg-theme-transition::view-transition-new(sg-theme-meteor) { animation: none; }
   html.sg-theme-transition::view-transition-group(sg-theme-trail),
-  html.sg-theme-transition::view-transition-group(sg-theme-plane) { opacity: 0; }
+  html.sg-theme-transition::view-transition-group(sg-theme-meteor) { opacity: 0; }
 }

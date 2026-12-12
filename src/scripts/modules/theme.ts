@@ -19,31 +19,35 @@ function syncThemeCopy(): void {
 
 let themeTransitionActive = false;
 
-function createThemeFlight(): HTMLDivElement {
+function createThemeMeteor(): HTMLDivElement {
   const flight = document.createElement('div');
   flight.className = 'sg-theme-flight';
   flight.setAttribute('aria-hidden', 'true');
   flight.innerHTML = `
     <svg class="sg-theme-trail" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-      <defs><path id="sg-flight-seam" d="M0 100 100 0" vector-effect="non-scaling-stroke"/></defs>
+      <defs><path id="sg-meteor-path" d="M100 0 0 100" vector-effect="non-scaling-stroke"/></defs>
       <g fill="none" stroke-linejoin="round">
-        <use href="#sg-flight-seam" stroke="var(--sg-flight-glow)" stroke-width="14" opacity=".17"/>
-        <use href="#sg-flight-seam" stroke="var(--sg-flight-glow)" stroke-width="5" opacity=".72"/>
-        <use href="#sg-flight-seam" stroke="#fff" stroke-width="1.5"/>
+        <use href="#sg-meteor-path" stroke="var(--sg-flight-glow)" stroke-width="14" opacity=".16"/>
+        <use href="#sg-meteor-path" stroke="var(--sg-flight-glow)" stroke-width="5" opacity=".68"/>
+        <use href="#sg-meteor-path" stroke="#fff" stroke-width="1.5"/>
       </g>
     </svg>
-    <svg class="sg-theme-plane" viewBox="0 0 260 169" focusable="false">
-      <path d="m252 8-92 146-28-50L14 30l108 24Z" fill="#fffcf2" stroke="#748ba1" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M252 8 122 54 14 30 132 104Z" fill="#dce9f4" stroke="#8299af" stroke-width="1.1" stroke-linejoin="round"/>
-      <path d="M252 8 132 104l28 50Z" fill="#fffaf0" stroke="#8a9eae" stroke-width="1.1" stroke-linejoin="round"/>
-      <path d="m122 54 10 50 21-16-9-9Z" fill="#aec4da"/>
-      <path d="m132 104-28-17 7 30 49 37Z" fill="#829db8" stroke="#71889e" stroke-width="1.1" stroke-linejoin="round"/>
-      <path d="M252 8 132 104m-10-50L132 104 14 30m118 74 28 50" fill="none" stroke="#71889e" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>`;
+    <div class="sg-theme-meteor">
+      <svg class="sg-theme-meteor-tail" viewBox="0 0 220 20" preserveAspectRatio="none" focusable="false">
+        <defs><linearGradient id="sg-meteor-tail" x1="100%" y1="50%" x2="0%" y2="50%">
+          <stop offset="0%" stop-color="var(--sg-flight-glow)" stop-opacity="0"/>
+          <stop offset="55%" stop-color="var(--sg-flight-glow)" stop-opacity=".42"/>
+          <stop offset="100%" stop-color="#fff" stop-opacity=".9"/>
+        </linearGradient></defs>
+        <path d="M10 2C73 5 159 8 220 10 159 12 73 15 10 18Z" fill="url(#sg-meteor-tail)" opacity=".68"/>
+        <path d="m10 7 210 3-210 3z" fill="url(#sg-meteor-tail)"/>
+      </svg>
+      <span class="sg-theme-meteor-core" aria-hidden="true"></span>
+    </div>`;
   return flight;
 }
 
-/** 切换昼夜主题，纸飞机划出的裂口揭开新主题快照。 */
+/** 切换昼夜主题，流星留下的光迹揭开新主题快照。 */
 export async function toggleTheme(): Promise<void> {
   if (themeTransitionActive) return;
 
@@ -60,7 +64,7 @@ export async function toggleTheme(): Promise<void> {
   if (typeof document.startViewTransition !== 'function' || reducedMotion() || root.classList.contains('sg-vt')) {
     apply();
   } else {
-    const flight = createThemeFlight();
+    const flight = createThemeMeteor();
     const directionClass = `sg-theme-transition--to-${target}`;
     themeTransitionActive = true;
     let skipped = false;
