@@ -5,9 +5,6 @@
  * 2026-11-22 重构（第六十一轮定稿）：
  *   结构 = 全站标准 sg_page_head 页头（大标题 + 副标题压壁纸、居中，与项目/归档等独立页同款；
  *          miraii moments 的概览面板已按用户要求整块移除）+ 三列响应式卡片网格：
- *   卡片 = 头像/昵称 + 具体日期 + 右上角年月日两行（2026-11-28 按用户要求：原来只给
- *   「N 天前」和日数，看不到年月；现在年月小字 + 日数大字，相对时间收进 title）+
- *   浅色气泡正文（超 10 行可展开）+ 图片栅格（灯箱）+ 尾部标签/心情/地点（不输出原文链接）。
  *   筛选/排序沿用 notes.ts 契约（单组 data-sg-tl-month 承接全部卡片）。
  *
  * 变量通过 $GLOBALS 传（Typecho 的 need() 是独立作用域，普通变量进不来）。
@@ -89,16 +86,12 @@ $sgAvatar = sg_media((string) sg_opt('sgAvatarUrl', ''), sg_theme_url('dist/img/
     $sgMood  = (string) ($sgNote['mood'] ?? '');
     $sgImgs  = is_array($sgNote['images'] ?? null) ? array_values($sgNote['images']) : [];
     $sgTs    = (int) ($sgNote['ts'] ?? 0);
-    $sgCover = $sgImgs[0] ?? (string) ($sgNote['cover'] ?? '');
-    /* 2026-11-28 用户要求卡片显示年月日：昵称下方给具体日期，右上角年月小字 + 日数大字。
-       相对时间（sg_time_ago）不再直接展示，收进 title 作为悬停补充；无效时间戳沿用 0 回显。 */
-    $sgAgo     = sg_time_ago($sgTs);
-    $sgDateNum = $sgTs > 0 ? date('Y-m-d', $sgTs) : '';
-    $sgYear    = $sgTs > 0 ? date('Y', $sgTs) : '';
-    $sgMonth   = $sgTs > 0 ? date('n', $sgTs) : '';
-    $sgDay     = $sgTs > 0 ? date('j', $sgTs) : '';
-    $sgDateCn  = $sgTs > 0 ? date('Y 年 n 月 j 日', $sgTs) : '';
-    $sgDateTitle = $sgAgo !== '' ? $sgDateCn . ' · ' . $sgAgo : $sgDateCn;
+    if ($sgTs > 0) {
+        $sgTime = date('H:i', $sgTs);
+        $sgDateCn = date('Y年n月j日', $sgTs);
+        $sgAgo = sg_time_ago((int) ($sgNote['created'] ?? 0));
+        $sgDateTitle = $sgAgo !== '' ? $sgDateCn . ' · ' . $sgAgo : $sgDateCn;
+    }
     ?>
     <article class="sg-moment" data-sg-tl-item data-ts="<?php echo $sgTs; ?>" data-tag="<?php echo sg_e($sgTag); ?>">
       <?php /* 2026-11-28 卡片内的 header/footer 换成 div：语义地标只留给页面级结构，
@@ -107,13 +100,16 @@ $sgAvatar = sg_media((string) sg_opt('sgAvatarUrl', ''), sg_theme_url('dist/img/
         <img class="sg-moment-avatar" src="<?php echo sg_e($sgAvatar); ?>" alt="" referrerpolicy="no-referrer" loading="lazy">
         <div class="sg-moment-who">
           <b><?php echo sg_e($sgAuthor); ?></b>
-          <time class="sg-moment-ago" datetime="<?php echo sg_e($sgDateNum); ?>" title="<?php echo sg_e($sgDateTitle); ?>"><?php echo sg_e($sgDateCn); ?></time>
+          <?php if ($sgTs > 0) : ?>
+          <time class="sg-moment-ago" datetime="<?php echo sg_e($sgTime); ?>"><?php echo sg_e($sgTime); ?></time>
+          <?php endif; ?>
         </div>
-        <time class="sg-moment-day" datetime="<?php echo sg_e($sgDateNum); ?>" title="<?php echo sg_e($sgDateTitle); ?>">
-          <span class="sg-moment-day-ym"><?php echo sg_e($sgYear . '.' . str_pad($sgMonth, 2, '0', STR_PAD_LEFT)); ?></span>
-          <b aria-hidden="true"><?php echo sg_e($sgDay); ?></b>
-          <span class="sg-sr-only"><?php echo sg_e($sgDateCn); ?></span>
+        <?php if ($sgTs > 0) : ?>
+        <time class="sg-moment-day" datetime="<?php echo date('Y-m-d', $sgTs); ?>" aria-label="<?php echo sg_e($sgDateCn); ?>" title="<?php echo sg_e($sgDateTitle); ?>">
+          <span class="sg-moment-day-ym"><?php echo date('Y.m', $sgTs); ?></span>
+          <b><?php echo date('d', $sgTs); ?></b>
         </time>
+        <?php endif; ?>
       </div>
       <?php if ($sgBody !== '') : ?>
       <div class="sg-moment-bubble"><?php echo nl2br(sg_e($sgBody)); ?></div>

@@ -43,21 +43,20 @@ export function initNotes(): void {
 
   const remeasure = (): void => {
     if (!grid) return;
+    const list = Array.from(grid.querySelectorAll<HTMLElement>('[data-sg-tl-item]'));
+    list.forEach((el) => {
+      el.style.removeProperty('grid-column');
+      el.style.removeProperty('grid-row');
+    });
     const style = getComputedStyle(grid);
     const gap = parseFloat(style.columnGap) || 16;
     const cols = Math.max(1, style.gridTemplateColumns.split(' ').filter(Boolean).length);
     const used = new Array<number>(cols).fill(0);
 
-    /* 现查现排：卡片数量不会变，但查询比闭包里的旧数组更抗「结构被外部改动」 */
-    const list = Array.from(grid.querySelectorAll<HTMLElement>('[data-sg-tl-item]'));
-    list.forEach((el) => {
-      /* 被标签筛掉的卡片量不到高度，清掉落位，等它重新出现再排 */
-      if (el.offsetParent === null) {
-        el.style.removeProperty('grid-column');
-        el.style.removeProperty('grid-row');
-        return;
-      }
-      const span = Math.max(1, Math.ceil((el.getBoundingClientRect().height + gap) / ROW));
+    const heights = list.map((el) => el.getBoundingClientRect().height);
+    list.forEach((el, index) => {
+      if (!heights[index]) return;
+      const span = Math.ceil((heights[index] + gap) / ROW);
       const col = used.indexOf(Math.min(...used));
       el.style.gridColumn = String(col + 1);
       el.style.gridRow = `${used[col] + 1} / span ${span}`;
@@ -71,7 +70,7 @@ export function initNotes(): void {
     lastWidth = grid.clientWidth;
     /* 列宽变了（换行/旋转屏幕）高度才会变；自身高度变化不重排，免得自激 */
     new ResizeObserver(() => {
-      if (!grid || Math.abs(grid.clientWidth - lastWidth) < 2) return;
+      if (grid.clientWidth === lastWidth) return;
       lastWidth = grid.clientWidth;
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(remeasure, 80);

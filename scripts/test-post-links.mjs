@@ -101,7 +101,7 @@ try {
     title: card.querySelector('h3.sg-feature-title a')?.textContent,
     emptyLinks: card.querySelectorAll('a[href=""], a[aria-hidden="true"], a a').length
   })))()`);
-  assert.equal(listCards.length, 9);
+  assert.equal(listCards.length, 10);
   assert.ok(listCards.every(card => card.quote && card.title && !card.emptyLinks));
   assert.ok(listCards.filter(card => card.textOnly).every(card => !card.images && !card.media && !card.copy));
   assert.deepEqual(listCards.slice(0, 3).map(card => [card.hasCover, card.image, card.copy]), [
@@ -121,8 +121,12 @@ try {
   console.log('PASS real home/search/Widget cards: explicit cover, missing/zero/int/str views, batching, taxonomy and escaped text');
 
   const dates = await page.evaluate(`[...document.querySelectorAll('.sg-feature-card')].map(card => card.querySelector('time.sg-feature-date')?.dateTime ?? null)`);
-  assert.deepEqual(dates, [...Array(6).fill('2026-01-01'), null, '2026-01-01', null], 'Convert UTC to site time exactly once, skip unknown dates');
-  assert.deepEqual(await page.evaluate(`[...document.querySelector('.has-cover time.sg-feature-date').children].map(part => part.textContent)`), ['2026.01', '01']);
+  assert.deepEqual(dates, [null, null, null, '2026-01-01', null, '2026-01-01', null, '2026-01-01', null, null], 'Only dated text cards show the site date');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-feature-card.has-cover time, .sg-feature-top .is-cate').length`), 0);
+  assert.deepEqual(await page.evaluate(`[...document.querySelector('.is-text-only time.sg-feature-date').children].map(part => part.textContent)`), ['01', '1月', '2026']);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-feature-card')[8].querySelector('.sg-feature-meta .is-cate a').pathname`), '/category/only/');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-feature-card')[9].querySelector('.sg-feature-meta')`), null);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.sg-feature-top .sg-sticky-badge, .is-text-only .sg-sticky-badge').length`), 2);
   for (const width of [320, 572, 1069, 1440]) {
     await page.command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
     const layout = await page.evaluate(`(async () => {
@@ -135,19 +139,22 @@ try {
         const title = card.querySelector('.sg-feature-title').getBoundingClientRect();
         const excerpt = card.querySelector('.sg-feature-quote').getBoundingClientRect();
         const category = card.querySelector('.is-cate')?.getBoundingClientRect();
+        const badge = card.querySelector('.sg-sticky-badge')?.getBoundingClientRect();
+        const meta = card.querySelector('.sg-feature-meta')?.getBoundingClientRect();
         return {
           fits: card.scrollWidth <= card.clientWidth + 1 && bounds.right <= innerWidth + 1 && excerpt.height > 0 && excerpt.bottom <= bounds.bottom,
-          placement: media ? title.top >= media.bottom && (!date || (date.left > media.left + media.width / 2 && date.bottom <= body.top))
-            && (!category || (category.bottom <= body.top && (!date || category.right <= date.left)))
-            : !date || date.right <= title.left || date.bottom <= title.top
+          placement: media ? title.top >= media.bottom && (!badge || badge.bottom <= body.top)
+            : (!date || date.right <= title.left || date.bottom <= title.top) && (!badge || badge.bottom <= title.top),
+          footer: (!meta || (meta.top >= excerpt.bottom - 1 && meta.bottom <= bounds.bottom))
+            && (!category || (!!card.querySelector('.sg-feature-meta .is-cate') && category.top >= meta.top && category.bottom <= meta.bottom + 1))
         };
       });
     })()`);
-    assert.ok(layout.every(item => item.fits && item.placement), 'Calendar, category, copy and date rail at ' + width + ': ' + JSON.stringify(layout));
+    assert.ok(layout.every(item => item.fits && item.placement && item.footer), 'Badge, date rail and category footer at ' + width + ': ' + JSON.stringify(layout));
     const targets = await page.evaluate(`(() => {
       const card = document.querySelectorAll('.sg-feature-card')[1];
       card.scrollIntoView({ block: 'center', behavior: 'instant' });
-      return ['.sg-feature-media', '.sg-feature-date', '.sg-feature-quote', '.is-views', '.is-cate a', '.is-tags a'].map(selector => {
+      return ['.sg-feature-media', '.sg-feature-title', '.sg-feature-quote', '.is-views', '.is-cate a', '.is-tags a'].map(selector => {
         const rect = card.querySelector(selector).getBoundingClientRect();
         return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.closest('a')?.pathname;
       });
@@ -155,9 +162,8 @@ try {
     assert.deepEqual(targets, [...Array(4).fill('/archives/2/'), '/category/tech/', '/tag/php/'], 'Independent card and taxonomy targets at ' + width);
   }
   await page.evaluate(`document.querySelectorAll('.sg-feature-card')[1].querySelector('.sg-feature-media').focus()`);
-  for (const selector of ['.is-cate a', '.sg-feature-title a', '.is-tags a']) {
-    await page.command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-    await page.command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  for (const selector of ['.sg-feature-title a', '.is-cate a', '.is-tags a']) {
+    await page.key('Tab');
     assert.ok(await page.evaluate(`document.activeElement === document.querySelectorAll('.sg-feature-card')[1].querySelector('${selector}')`), 'Tab reaches ' + selector);
   }
   await page.command('Emulation.setTouchEmulationEnabled', { enabled: false });
@@ -166,7 +172,50 @@ try {
     return [getComputedStyle(card).translate, getComputedStyle(card.querySelector('img')).transform];
   })()`), ['none', 'none'], 'Reduced motion suppresses card lift and zoom');
   await page.command('Emulation.setTouchEmulationEnabled', { enabled: true });
-  console.log('PASS site dates, calendar and rail, long categories, independent links, Tab and reduced motion at 320/572/1069/1440px');
+  console.log('PASS text date rail, footer categories, independent links, Tab and reduced motion at 320/572/1069/1440px');
+
+  await page.navigate('/?mode=notes');
+  const moments = await page.evaluate(`[...document.querySelectorAll('.sg-moment[data-sg-tl-item]')].map(card => {
+    const date = card.querySelector('time.sg-moment-day');
+    const clock = card.querySelector('.sg-moment-who time');
+    return { day: date?.dateTime, label: date?.getAttribute('aria-label'), title: date?.title,
+      parts: date && [...date.children].map(part => part.textContent), clock: clock?.textContent,
+      times: card.querySelectorAll('time').length, tag: card.dataset.tag, stamp: Number(card.dataset.ts) };
+  })`);
+  assert.equal(moments.length, 3);
+  assert.equal(moments[0].day, '2026-01-01');
+  assert.equal(moments[0].label, '2026年1月1日');
+  assert.deepEqual(moments[0].parts, ['2026.01', '01']);
+  assert.equal(moments[0].clock, '01:30');
+  assert.equal(moments[0].tag, '日常');
+  assert.equal(moments[0].stamp, Date.parse('2026-01-01T01:30:00Z') / 1000);
+  assert.match(moments[1].title, /2 小时前$/, 'Use the raw timestamp for relative time');
+  assert.equal(moments[2].times, 0, 'Missing dates must not create a 1970 calendar or clock');
+  console.log('PASS notes calendar, site clock, relative time and missing dates');
+
+  const notesBundle = (await build({
+    stdin: { contents: "import { initNotes } from './src/scripts/modules/notes'; initNotes();", resolveDir: root, loader: 'ts' },
+    bundle: true, write: false, target: 'es2020',
+  })).outputFiles[0].text;
+  await page.evaluate(notesBundle);
+  for (const [width, columns] of [[1440, 3], [640, 2], [639, 1], [320, 1], [1024, 3]]) {
+    await page.command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
+    await page.wait(`new Set([...document.querySelectorAll('.sg-moment')].map(card => card.style.gridColumn)).size === ${columns}`);
+    assert.ok(await page.evaluate(`(() => {
+      const cards = [...document.querySelectorAll('.sg-moment')];
+      return cards.every((card, index) => {
+        const bounds = card.getBoundingClientRect(), date = card.querySelector('.sg-moment-day')?.getBoundingClientRect();
+        const head = card.querySelector('.sg-moment-who').getBoundingClientRect();
+        return card.scrollWidth <= card.clientWidth + 1 && bounds.right <= innerWidth + 1
+          && (!date || (Math.abs(date.top - bounds.top) < 2 && date.left > head.right && date.right <= bounds.right))
+          && cards.slice(0, index).every(other => {
+            const earlier = other.getBoundingClientRect();
+            return earlier.bottom <= bounds.top || earlier.right <= bounds.left || earlier.left >= bounds.right;
+          });
+      });
+    })()`), 'Keep notes and date slips within their columns at ' + width);
+  }
+  console.log('PASS notes resize between three, two and one columns without overlapping dates');
 
   // Bundle the real article module only in memory; the fixture never boots a database-backed Typecho route.
   const articleBundle = (await build({

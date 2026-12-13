@@ -373,21 +373,18 @@ const front = `
 
 const featureCard = (title, desc, date, cat, tags, cover = IMG.bg, views = null, archive = false) => {
   const [year, month, day] = date.split('.');
-  const calendar = `<time class="sg-feature-date" datetime="${year}-${month}-${day}" aria-label="发表于 ${year}年${Number(month)}月${Number(day)}日">${cover
-    ? `<span>${year}.${month}</span><strong>${day}</strong>`
-    : `<strong>${day}</strong><span>${Number(month)}月</span><span class="sg-feature-year">${year}</span>`}</time>`;
-  const labels = cat ? `<div class="sg-feature-labels"><span class="sg-feature-taxonomy is-cate"><a class="sg-meta-link" href="/preview-archive.html">${cat}</a></span></div>` : '';
+  const rail = `<time class="sg-feature-date" datetime="${year}-${month}-${day}" aria-label="发表于 ${year}年${Number(month)}月${Number(day)}日"><strong>${day}</strong><span>${Number(month)}月</span><span class="sg-feature-year">${year}</span></time>`;
   const terms = tags.split(' · ').filter(Boolean).map(tag => `<a class="sg-meta-link" href="/preview-timeline.html">${tag}</a>`).join('');
   const copy = `<h3 class="sg-feature-title"><a href="/preview-post.html">${title}</a></h3>
     ${desc ? `<p class="sg-feature-quote">${desc}</p>` : ''}`;
   return `<article class="sg-feature-card ${cover ? 'has-cover' : 'is-text-only'}"${archive ? ' data-sg-archive-card' : ''}>
     ${cover ? `<div class="sg-feature-top">
       <a class="sg-feature-media" href="/preview-post.html" aria-label="${title}"><img src="${cover}" alt="《${title}》封面" loading="lazy"></a>
-      ${labels}${calendar}
-    </div>` : calendar}
+    </div>` : rail}
     <div class="sg-feature-body">
-      ${cover ? `<div class="sg-feature-copy">${copy}</div>` : labels + copy}
-      ${terms || views !== null ? `<div class="sg-feature-meta">
+      ${cover ? `<div class="sg-feature-copy">${copy}</div>` : copy}
+      ${cat || terms || views !== null ? `<div class="sg-feature-meta">
+        ${cat ? `<span class="sg-feature-taxonomy is-cate"><a class="sg-meta-link" href="/preview-archive.html">${icons.folder}${cat}</a></span>` : ''}
         ${terms ? `<span class="sg-feature-taxonomy is-tags">${terms}</span>` : ''}
         ${views !== null ? `<span class="is-views">${icons.eye}阅读量 ${views}</span>` : ''}
       </div>` : ''}
@@ -1441,6 +1438,15 @@ fs.writeFileSync(path.join(dist, 'preview-about.html'), aboutPage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-timeline.html'), timelinePage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-time.html'), timePage, 'utf8');
 /* 碎语页（notes-stream.php）：sg_page_head 页头 + 行优先响应式卡片网格 */
+const momentHead = (date, ago) => {
+  const [year, month, day] = date.split('-');
+  const label = `${year}年${Number(month)}月${Number(day)}日`;
+  return `<div class="sg-moment-head">
+        <img class="sg-moment-avatar" src="${IMG.avatar}" alt="">
+        <div class="sg-moment-who"><b>Xinghuisama</b><time class="sg-moment-ago" datetime="10:00">10:00</time></div>
+        <time class="sg-moment-day" datetime="${date}" aria-label="${label}" title="${label} · ${ago}"><span class="sg-moment-day-ym">${year}.${month}</span><b>${day}</b></time>
+      </div>`;
+};
 const notesPage = `${head('碎语 - Soraglass')}
 <main class="sg-main sg-main--pad" data-sg-page="notes" data-sg-notes>
   <div class="sg-page-head">
@@ -1467,11 +1473,7 @@ const notesPage = `${head('碎语 - Soraglass')}
   <section class="sg-moments-section" data-sg-tl-month="all">
     <div class="sg-moments-grid" data-sg-tl-items>
     <article class="sg-moment" data-sg-tl-item data-ts="${Date.parse('2026-11-22T10:00:00+08:00') / 1000}" data-tag="瞎语">
-      <header class="sg-moment-head">
-        <img class="sg-moment-avatar" src="${IMG.avatar}" alt="">
-        <div class="sg-moment-who"><b>Xinghuisama</b><time class="sg-moment-ago" datetime="2026-11-22" title="2026 年 11 月 22 日 · 3 天前">2026 年 11 月 22 日</time></div>
-        <time class="sg-moment-day" datetime="2026-11-22" title="2026 年 11 月 22 日 · 3 天前"><span class="sg-moment-day-ym">2026.11</span><b aria-hidden="true">22</b><span class="sg-sr-only">2026 年 11 月 22 日</span></time>
-      </header>
+      ${momentHead('2026-11-22', '3 天前')}
       <div class="sg-moment-bubble">把喜欢的文字留在夜里，把不确定的事交给明天。毛玻璃的呼吸频率刚刚好，再多一分就糊了。</div>
       <div class="sg-moment-media is-many" data-sg-photo-group>
         <a class="sg-photo" href="${IMG.cover}" data-sg-photo><img src="${IMG.cover}" alt=""></a>
@@ -1481,20 +1483,12 @@ const notesPage = `${head('碎语 - Soraglass')}
       <footer class="sg-moment-foot"><span class="sg-tl-tag">#瞎语</span><span class="sg-moment-loc">📍 杭州</span></footer>
     </article>
     <article class="sg-moment" data-sg-tl-item data-ts="${Date.parse('2026-11-18T10:00:00+08:00') / 1000}" data-tag="日常">
-      <header class="sg-moment-head">
-        <img class="sg-moment-avatar" src="${IMG.avatar}" alt="">
-        <div class="sg-moment-who"><b>Xinghuisama</b><time class="sg-moment-ago" datetime="2026-11-18" title="2026 年 11 月 18 日 · 7 天前">2026 年 11 月 18 日</time></div>
-        <time class="sg-moment-day" datetime="2026-11-18" title="2026 年 11 月 18 日 · 7 天前"><span class="sg-moment-day-ym">2026.11</span><b aria-hidden="true">18</b><span class="sg-sr-only">2026 年 11 月 18 日</span></time>
-      </header>
+      ${momentHead('2026-11-18', '7 天前')}
       <div class="sg-moment-bubble">背景渐变标题一样流畅，毛玻璃调好了吗？</div>
       <footer class="sg-moment-foot"><span class="sg-tl-tag">#日常</span><span class="sg-moment-loc">📍 杭州</span></footer>
     </article>
     <article class="sg-moment" data-sg-tl-item data-ts="${Date.parse('2026-11-09T10:00:00+08:00') / 1000}" data-tag="随想">
-      <header class="sg-moment-head">
-        <img class="sg-moment-avatar" src="${IMG.avatar}" alt="">
-        <div class="sg-moment-who"><b>Xinghuisama</b><time class="sg-moment-ago" datetime="2026-11-09" title="2026 年 11 月 9 日 · 16 天前">2026 年 11 月 9 日</time></div>
-        <time class="sg-moment-day" datetime="2026-11-09" title="2026 年 11 月 9 日 · 16 天前"><span class="sg-moment-day-ym">2026.11</span><b aria-hidden="true">9</b><span class="sg-sr-only">2026 年 11 月 9 日</span></time>
-      </header>
+      ${momentHead('2026-11-09', '16 天前')}
       <div class="sg-moment-bubble">夜里把深空色调成了 #020617，字像掉进银河。</div>
       <div class="sg-moment-media is-one" data-sg-photo-group>
         <a class="sg-photo" href="${IMG.cover}" data-sg-photo><img src="${IMG.cover}" alt=""></a>
@@ -1502,20 +1496,12 @@ const notesPage = `${head('碎语 - Soraglass')}
       <footer class="sg-moment-foot"><span class="sg-tl-tag">#随想</span><span class="sg-moment-mood">安静</span></footer>
     </article>
     <article class="sg-moment" data-sg-tl-item data-ts="${Date.parse('2026-10-27T10:00:00+08:00') / 1000}" data-tag="日常">
-      <header class="sg-moment-head">
-        <img class="sg-moment-avatar" src="${IMG.avatar}" alt="">
-        <div class="sg-moment-who"><b>Xinghuisama</b><time class="sg-moment-ago" datetime="2026-10-27" title="2026 年 10 月 27 日 · 1 个月前">2026 年 10 月 27 日</time></div>
-        <time class="sg-moment-day" datetime="2026-10-27" title="2026 年 10 月 27 日 · 1 个月前"><span class="sg-moment-day-ym">2026.10</span><b aria-hidden="true">27</b><span class="sg-sr-only">2026 年 10 月 27 日</span></time>
-      </header>
+      ${momentHead('2026-10-27', '1 个月前')}
       <div class="sg-moment-bubble">把今天的碎语留在这里：改了行优先网格之后，卡片终于按写下的时间从左到右、从上到下出现，不再先沿着第一列往下跑。正文也重新回到舒服的阅读字号，短句不再挤成一小团。标签筛选和最早、最新切换仍然只移动真实卡片，键盘顺序与眼睛看到的顺序保持一致。至于那些还没有想好的事，就交给明天，交给下一次打开这个页面时，窗外刚好吹过的一阵风。也想把绕过的弯路和偶然捡到的好天气记下来：清晨六点的云、雨停后路边的一小块积水、夜里亮着的一扇窗。等以后再回头看，大概会发现，真正留下来的从来不是结论，而是当时认真生活过的心情。</div>
       <footer class="sg-moment-foot"><span class="sg-tl-tag">#日常</span><span class="sg-moment-loc">📍 杭州</span></footer>
     </article>
     <article class="sg-moment" data-sg-tl-item data-ts="${Date.parse('2026-10-12T10:00:00+08:00') / 1000}" data-tag="瞎语">
-      <header class="sg-moment-head">
-        <img class="sg-moment-avatar" src="${IMG.avatar}" alt="">
-        <div class="sg-moment-who"><b>Xinghuisama</b><time class="sg-moment-ago" datetime="2026-10-12" title="2026 年 10 月 12 日 · 上个月">2026 年 10 月 12 日</time></div>
-        <time class="sg-moment-day" datetime="2026-10-12" title="2026 年 10 月 12 日 · 上个月"><span class="sg-moment-day-ym">2026.10</span><b aria-hidden="true">12</b><span class="sg-sr-only">2026 年 10 月 12 日</span></time>
-      </header>
+      ${momentHead('2026-10-12', '上个月')}
       <div class="sg-moment-bubble">云很轻，风很慢，适合把没说完的话再写一行。</div>
       <div class="sg-moment-media is-two" data-sg-photo-group>
         <a class="sg-photo" href="${IMG.cover}" data-sg-photo><img src="${IMG.cover}" alt=""></a>
@@ -1524,11 +1510,7 @@ const notesPage = `${head('碎语 - Soraglass')}
       <footer class="sg-moment-foot"><span class="sg-tl-tag">#瞎语</span><span class="sg-moment-mood">松弛</span></footer>
     </article>
     <article class="sg-moment" data-sg-tl-item data-ts="${Date.parse('2026-09-02T10:00:00+08:00') / 1000}" data-tag="随想">
-      <header class="sg-moment-head">
-        <img class="sg-moment-avatar" src="${IMG.avatar}" alt="">
-        <div class="sg-moment-who"><b>Xinghuisama</b><time class="sg-moment-ago" datetime="2026-09-02" title="2026 年 9 月 2 日 · 2 个月前">2026 年 9 月 2 日</time></div>
-        <time class="sg-moment-day" datetime="2026-09-02" title="2026 年 9 月 2 日 · 2 个月前"><span class="sg-moment-day-ym">2026.09</span><b aria-hidden="true">2</b><span class="sg-sr-only">2026 年 9 月 2 日</span></time>
-      </header>
+      ${momentHead('2026-09-02', '2 个月前')}
       <div class="sg-moment-bubble">秋天适合整理桌面，也适合整理那些迟迟没有答案的念头。</div>
       <footer class="sg-moment-foot"><span class="sg-tl-tag">#随想</span><span class="sg-moment-loc">📍 杭州</span></footer>
     </article>

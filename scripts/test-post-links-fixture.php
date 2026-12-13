@@ -85,9 +85,26 @@ if ($mode === 'cards') {
     $sgCardArchive->created = 0;
     $sgCardArchive->date->timeStamp = 28800;
     $sgCardArchive->fields->cover = '/cover.svg';
+    $sgCardArchive->fields->views = null;
+    $sgCardArchive->categories = [['name' => '独立分类', 'permalink' => '/category/only/']];
     require __DIR__ . '/../partials/card-post.php';
+    echo sg_feature_card_html(['title' => '无附加信息', 'quote' => '无需空白分隔线']);
     echo '</section></main></body></html>';
     exit;
+}
+if ($mode === 'notes') {
+    date_default_timezone_set('UTC');
+    function sg_page_head(array $head): void {}
+    function sg_media(string $value, string $fallback = ''): string { return '/cover.svg'; }
+    function sg_notes(int $limit): array {
+        $created = strtotime('2025-12-31 17:30:00 UTC');
+        $recent = time() - 7200;
+        return [
+            ['ts' => $created + 28800, 'created' => $created, 'body' => '跨年碎语', 'tag' => '日常', 'images' => ['/cover.svg']],
+            ['ts' => $recent + 28800, 'created' => $recent, 'body' => '两小时前'],
+            ['ts' => 0, 'created' => 0, 'body' => '日期未知'],
+        ];
+    }
 }
 if ($mode !== 'cards') {
 function sg_categories($archive): array { return []; }
@@ -126,7 +143,9 @@ $view = new class($base) {
     public function need($path): void {}
     public function render(): void {
         global $mode;
-        if ($mode === 'page') {
+        if ($mode === 'notes') {
+            require __DIR__ . '/../partials/notes-stream.php';
+        } elseif ($mode === 'page') {
             require __DIR__ . '/../page.php';
         } else {
             require __DIR__ . '/../post.php';

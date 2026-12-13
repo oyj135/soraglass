@@ -846,9 +846,10 @@ function sg_feature_terms(array $rows, string $class): string
             continue;
         }
         $link = trim((string) ($row['url'] ?? ''));
+        $label = ($class === 'is-cate' && !$links ? sg_icon('folder') : '') . sg_e($name);
         $links[] = $link !== '' && $link !== '#'
-            ? '<a class="sg-meta-link" href="' . sg_e($link) . '">' . sg_e($name) . '</a>'
-            : '<span class="sg-meta-link">' . sg_e($name) . '</span>';
+            ? '<a class="sg-meta-link" href="' . sg_e($link) . '">' . $label . '</a>'
+            : '<span class="sg-meta-link">' . $label . '</span>';
     }
     if (!$links) {
         return '';
@@ -857,18 +858,15 @@ function sg_feature_terms(array $rows, string $class): string
     return '<span class="sg-feature-taxonomy ' . sg_e($class) . '">' . implode($separator, $links) . '</span>';
 }
 
-function sg_feature_date(int $created, bool $hasCover): string
+function sg_feature_date(int $created): string
 {
     if ($created <= 0) {
         return '';
     }
     $stamp = sg_date_ts($created);
-    $day = '<strong>' . date('d', $stamp) . '</strong>';
-    $parts = $hasCover
-        ? '<span>' . date('Y.m', $stamp) . '</span>' . $day
-        : $day . '<span>' . date('n月', $stamp) . '</span><span class="sg-feature-year">' . date('Y', $stamp) . '</span>';
     return '<time class="sg-feature-date" datetime="' . date('Y-m-d', $stamp) . '" aria-label="发表于 '
-        . date('Y年n月j日', $stamp) . '">' . $parts . '</time>';
+        . date('Y年n月j日', $stamp) . '"><strong>' . date('d', $stamp) . '</strong><span>' . date('n月', $stamp)
+        . '</span><span class="sg-feature-year">' . date('Y', $stamp) . '</span></time>';
 }
 
 function sg_feature_card_html(array $card): string
@@ -880,14 +878,10 @@ function sg_feature_card_html(array $card): string
     if ($title === '') {
         $title = '未命名文章';
     }
-    $date = sg_feature_date((int) ($card['created'] ?? 0), $cover !== '');
     $views = sg_card_views($card['views'] ?? null);
+    $categories = sg_feature_terms((array) ($card['cates'] ?? []), 'is-cate');
     $tags = sg_feature_terms((array) ($card['tagRows'] ?? []), 'is-tags');
-    $labels = !empty($card['sticky']) ? '<span class="sg-sticky-badge">' . sg_icon('pin') . '精选</span>' : '';
-    $labels .= sg_feature_terms((array) ($card['cates'] ?? []), 'is-cate');
-    if ($labels !== '') {
-        $labels = '<div class="sg-feature-labels">' . $labels . '</div>';
-    }
+    $sticky = !empty($card['sticky']) ? '<span class="sg-sticky-badge">' . sg_icon('pin') . '精选</span>' : '';
 
     $html = '<article class="sg-feature-card' . ($cover === '' ? ' is-text-only' : ' has-cover') . '"'
         . (!empty($card['archive']) ? ' data-sg-archive-card' : '') . '>';
@@ -895,10 +889,10 @@ function sg_feature_card_html(array $card): string
         $html .= '<div class="sg-feature-top">';
         $html .= '<a class="sg-feature-media" href="' . sg_e($url) . '" aria-label="' . sg_e($title) . '">';
         $html .= '<img src="' . sg_e($cover) . '" alt="' . sg_e('《' . $title . '》封面') . '" loading="lazy">';
-        $html .= '</a>' . $labels . $date . '</div>';
+        $html .= '</a>' . $sticky . '</div>';
         $html .= '<div class="sg-feature-body"><div class="sg-feature-copy">';
     } else {
-        $html .= $date . '<div class="sg-feature-body">' . $labels;
+        $html .= sg_feature_date((int) ($card['created'] ?? 0)) . '<div class="sg-feature-body">' . $sticky;
     }
     $html .= '<h3 class="sg-feature-title"><a href="' . sg_e($url) . '">' . sg_e($title) . '</a></h3>';
     if ($quote !== '') {
@@ -907,8 +901,8 @@ function sg_feature_card_html(array $card): string
     if ($cover !== '') {
         $html .= '</div>';
     }
-    if ($tags !== '' || $views !== null) {
-        $html .= '<div class="sg-feature-meta">' . $tags;
+    if ($categories !== '' || $tags !== '' || $views !== null) {
+        $html .= '<div class="sg-feature-meta">' . $categories . $tags;
         if ($views !== null) {
             $html .= '<span class="is-views">' . sg_icon('eye') . '阅读量 ' . $views . '</span>';
         }
