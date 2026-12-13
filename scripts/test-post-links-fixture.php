@@ -10,6 +10,11 @@ $mode = $params['mode'] ?? 'sample';
 $longTitle = '白色封面上的完整文章标题：测试两行截断，同时保留辅助技术可以读取的完整链接名称';
 /* Card mode loads the real fields/search modules; this adapter only supplies read-only CMS rows. */
 if ($mode === 'cards') {
+    date_default_timezone_set('UTC');
+    class PostLinksFixtureOptions {
+        public static function alloc(): object { return (object) ['timezone' => 28800]; }
+    }
+    class_alias(PostLinksFixtureOptions::class, 'Widget\\Options');
     class PostLinksFixtureDb {
         public array $queries = [];
         public static function get(): self { static $db; return $db ??= new self(); }
@@ -53,7 +58,7 @@ if ($mode === 'cards') {
     $GLOBALS['SG_CONTEXT'] = (object) ['options' => $options];
     $GLOBALS['fixtureRows'] = array_map(static fn(int $cid): array => [
         'cid' => $cid, 'title' => $cid === 3 ? null : ($cid === 1 ? '\"><script>window.__cardXss=1</script>' : $longTitle),
-        'slug' => 'post-' . $cid, 'type' => 'post', 'created' => 1796553600,
+        'slug' => 'post-' . $cid, 'type' => 'post', 'created' => strtotime('2025-12-31 17:30:00 UTC'),
         'text' => '<p>常驻摘要与真实阅读量。保留完整的标题文本以及分类标签。</p>' . ($cid === 3 ? '' : '<img src="' . ($cid === 1 ? '/body-image-cover.svg' : '/body-image-explicit-ignored.svg') . '">'),
     ], [1, 2, 3]);
     $db = PostLinksFixtureDb::get();
@@ -71,9 +76,15 @@ if ($mode === 'cards') {
         'defaultListCover' => $home[2]['cover'],
     ], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) . '</script>';
     echo '<section class="sg-reading-list">';
+    $search[1]['sticky'] = 1;
+    $search[1]['cates'][] = ['name' => '很长很长的中文分类和英文OutsideTheMountainAndBeyondTheSunrise', 'url' => '/category/long/'];
     foreach (array_merge($home, $search) as $card) echo sg_feature_card_html($card);
     echo sg_feature_card_html(['title' => $longTitle, 'quote' => str_repeat('常驻文字摘要。', 30), 'url' => '/archives/8/', 'sticky' => 1, 'archive' => true, 'views' => 0]);
-    $sgCardArchive = (object) ['title' => 'Widget 卡片', 'cid' => 9, 'permalink' => '/archives/9/', 'date' => (object) ['timeStamp' => 1796553600], 'categories' => [], 'tags' => [], 'fields' => (object) ['description' => 'Widget 已载入字段', 'cover' => '', 'views' => 0]];
+    $sgCardArchive = (object) ['title' => 'Widget 卡片', 'cid' => 9, 'permalink' => '/archives/9/', 'created' => strtotime('2026-01-01 15:30:00 UTC'), 'date' => (object) ['timeStamp' => strtotime('2026-01-01 23:30:00 UTC')], 'categories' => [], 'tags' => [], 'fields' => (object) ['description' => 'Widget 已载入字段', 'cover' => '', 'views' => 0]];
+    require __DIR__ . '/../partials/card-post.php';
+    $sgCardArchive->created = 0;
+    $sgCardArchive->date->timeStamp = 28800;
+    $sgCardArchive->fields->cover = '/cover.svg';
     require __DIR__ . '/../partials/card-post.php';
     echo '</section></main></body></html>';
     exit;

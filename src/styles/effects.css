@@ -492,10 +492,12 @@ html.dark .sg-bg::after {
    隐藏态只挂在 html.sg-ready 下（head 内联脚本同步打标）—— JS 禁用/爬虫/无 JS 时内容始终可见。
    交错步进 55ms、上限 10 步（--stagger-i 由 reveal.ts 按同批元素视口内 top 排好）。 */
 html.sg-ready .sg-reveal {
-  transition:
+  --sg-reveal-motion:
     opacity .48s var(--sg-ease) calc(var(--stagger-i, 0) * 55ms),
     transform .48s var(--sg-ease) calc(var(--stagger-i, 0) * 55ms);
+  transition: var(--sg-reveal-motion);
 }
+html.sg-ready .sg-feature-card.sg-reveal { transition: var(--sg-reveal-motion), var(--sg-feature-motion); }
 html.sg-ready .sg-reveal:not(.is-revealed) {
   opacity: 0;
   transform: translateY(24px);
@@ -564,7 +566,7 @@ svg.sg-si--pending {
   svg.sg-si--pending { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html.sg-ready .sg-reveal {
+  html.sg-ready .sg-reveal, html.sg-ready .sg-feature-card.sg-reveal {
     transition: none;
     opacity: 1;
     transform: none;

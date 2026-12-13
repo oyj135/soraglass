@@ -635,7 +635,7 @@ function sg_related_posts($archive, int $limit = 6): array
  * 直接查库，碎语隔离直接写进 SQL 子查询 —— 分类 slug=notes/名称=碎语、标签同名
  * 同 slug，四条路径全部剔除，不依赖 PHP 侧的 cid 集合。
  *
- * @return array<int,array{url:string,cover:string,quote:string,title:string,dateText:string,cate:string,tags:string,sticky:int}>
+ * @return array<int,array{url:string,cover:string,quote:string,title:string,created:int,cates:array,tagRows:array,sticky:int,views:?int}>
  */
 function sg_home_articles(int $limit = 2): array
 {
@@ -735,7 +735,6 @@ function sg_home_articles(int $limit = 2): array
                 continue;
             }
             $text = (string) ($row['text'] ?? '');
-            /* Markdown 转 HTML 仅用于摘要；列表封面只读取显式 cover。 */
             if (strncmp($text, '<!--markdown-->', 15) === 0) {
                 $text = \Utils\Markdown::convert(substr($text, 15));
             }
@@ -761,8 +760,6 @@ function sg_home_articles(int $limit = 2): array
                 $path = '/archives/' . $cid . '/';
             }
 
-            $stamp = (int) ($row['created'] ?? 0);
-            $ago = sg_time_ago($stamp);
             $cover = trim((string) ($own['cover'] ?? ''));
             if ($cover === '' && preg_match('/<img[^>]+src=["\']([^"\']+)["\']/i', $text, $image)) {
                 $cover = trim((string) $image[1]);
@@ -776,7 +773,7 @@ function sg_home_articles(int $limit = 2): array
                 'cover'    => sg_media($cover),
                 'quote'    => $quote,
                 'title'    => trim((string) ($row['title'] ?? '')),
-                'dateText' => $ago !== '' ? '发表于 ' . $ago : '发表于 ' . date('Y.m.d', sg_date_ts($stamp)),
+                'created'  => (int) ($row['created'] ?? 0),
                 'cates'    => $metaLink('category', $cats[$cid] ?? [], $cats[$cid . ':slug'] ?? []),
                 'tagRows'  => $metaLink('tag', $tags[$cid] ?? [], $tagSlugs[$cid] ?? []),
                 'sticky'   => $stickyMap[$cid] ?? 0,
@@ -840,7 +837,40 @@ function sg_home_categories(int $limit = 6): array
     }
 }
 
-/** 首页、原生归档、搜索与知识档案共用：可选显式封面 + 常驻摘要 + 真实元信息。 */
+function sg_feature_terms(array $rows, string $class): string
+{
+    $links = [];
+    foreach ($rows as $row) {
+        $name = trim((string) ($row['name'] ?? ''));
+        if ($name === '') {
+            continue;
+        }
+        $link = trim((string) ($row['url'] ?? ''));
+        $links[] = $link !== '' && $link !== '#'
+            ? '<a class="sg-meta-link" href="' . sg_e($link) . '">' . sg_e($name) . '</a>'
+            : '<span class="sg-meta-link">' . sg_e($name) . '</span>';
+    }
+    if (!$links) {
+        return '';
+    }
+    $separator = $class === 'is-cate' ? '<span aria-hidden="true">/</span>' : '';
+    return '<span class="sg-feature-taxonomy ' . sg_e($class) . '">' . implode($separator, $links) . '</span>';
+}
+
+function sg_feature_date(int $created, bool $hasCover): string
+{
+    if ($created <= 0) {
+        return '';
+    }
+    $stamp = sg_date_ts($created);
+    $day = '<strong>' . date('d', $stamp) . '</strong>';
+    $parts = $hasCover
+        ? '<span>' . date('Y.m', $stamp) . '</span>' . $day
+        : $day . '<span>' . date('n月', $stamp) . '</span><span class="sg-feature-year">' . date('Y', $stamp) . '</span>';
+    return '<time class="sg-feature-date" datetime="' . date('Y-m-d', $stamp) . '" aria-label="发表于 '
+        . date('Y年n月j日', $stamp) . '">' . $parts . '</time>';
+}
+
 function sg_feature_card_html(array $card): string
 {
     $url = (string) ($card['url'] ?? '#');
@@ -850,57 +880,41 @@ function sg_feature_card_html(array $card): string
     if ($title === '') {
         $title = '未命名文章';
     }
-    $dateText = trim((string) ($card['dateText'] ?? ''));
+    $date = sg_feature_date((int) ($card['created'] ?? 0), $cover !== '');
     $views = sg_card_views($card['views'] ?? null);
+    $tags = sg_feature_terms((array) ($card['tagRows'] ?? []), 'is-tags');
+    $labels = !empty($card['sticky']) ? '<span class="sg-sticky-badge">' . sg_icon('pin') . '精选</span>' : '';
+    $labels .= sg_feature_terms((array) ($card['cates'] ?? []), 'is-cate');
+    if ($labels !== '') {
+        $labels = '<div class="sg-feature-labels">' . $labels . '</div>';
+    }
 
     $html = '<article class="sg-feature-card' . ($cover === '' ? ' is-text-only' : ' has-cover') . '"'
         . (!empty($card['archive']) ? ' data-sg-archive-card' : '') . '>';
-    if (!empty($card['sticky'])) {
-        $html .= '<div class="sg-sticky-badge">' . sg_icon('pin') . '精选<span class="sg-sticky-shine" aria-hidden="true"></span></div>';
-    }
     if ($cover !== '') {
-        /* 封面入口与标题同名，不隐藏真实交互；图作为内容封面提供描述。 */
+        $html .= '<div class="sg-feature-top">';
         $html .= '<a class="sg-feature-media" href="' . sg_e($url) . '" aria-label="' . sg_e($title) . '">';
         $html .= '<img src="' . sg_e($cover) . '" alt="' . sg_e('《' . $title . '》封面') . '" loading="lazy">';
-        $html .= '</a>';
-    }
-    $html .= '<div class="sg-feature-body">';
-    if ($cover !== '') {
-        $html .= '<div class="sg-feature-copy">';
+        $html .= '</a>' . $labels . $date . '</div>';
+        $html .= '<div class="sg-feature-body"><div class="sg-feature-copy">';
+    } else {
+        $html .= $date . '<div class="sg-feature-body">' . $labels;
     }
     $html .= '<h3 class="sg-feature-title"><a href="' . sg_e($url) . '">' . sg_e($title) . '</a></h3>';
     if ($quote !== '') {
         $html .= '<p class="sg-feature-quote">' . sg_e($quote) . '</p>';
     }
-    $html .= '<div class="sg-feature-meta">';
-    if ($dateText !== '') {
-        $html .= '<span class="is-date">' . sg_icon('clock') . sg_e($dateText) . '</span>';
+    if ($cover !== '') {
+        $html .= '</div>';
     }
-    if ($views !== null) {
-        $html .= '<span class="is-views">' . sg_icon('eye') . '阅读量 ' . $views . '</span>';
-    }
-
-    /* 分类与标签不嵌入文章链接；路由不可用时保留文本，不生成空 href。 */
-    $taxonomy = '';
-    foreach (['cates' => ['is-cate', 'folder', '&gt;'], 'tagRows' => ['is-tags', 'tag', '•']] as $key => [$class, $icon, $separator]) {
-        $links = [];
-        foreach (is_array($card[$key] ?? null) ? $card[$key] : [] as $row) {
-            $name = trim((string) ($row['name'] ?? ''));
-            if ($name === '') continue;
-            $link = trim((string) ($row['url'] ?? ''));
-            $links[] = $link !== '' && $link !== '#'
-                ? '<a class="sg-meta-link" href="' . sg_e($link) . '">' . sg_e($name) . '</a>'
-                : '<span class="sg-meta-link">' . sg_e($name) . '</span>';
+    if ($tags !== '' || $views !== null) {
+        $html .= '<div class="sg-feature-meta">' . $tags;
+        if ($views !== null) {
+            $html .= '<span class="is-views">' . sg_icon('eye') . '阅读量 ' . $views . '</span>';
         }
-        if ($links) {
-            $taxonomy .= '<span class="' . $class . '">' . sg_icon($icon)
-                . implode('<span class="sg-meta-sep" aria-hidden="true">' . $separator . '</span>', $links) . '</span>';
-        }
+        $html .= '</div>';
     }
-    if ($taxonomy !== '') {
-        $html .= '<div class="sg-feature-taxonomy">' . $taxonomy . '</div>';
-    }
-    return $html . ($cover !== '' ? '</div>' : '') . '</div></div></article>';
+    return $html . '</div></article>';
 }
 
 /**

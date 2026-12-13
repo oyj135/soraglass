@@ -101,14 +101,14 @@ try {
     title: card.querySelector('h3.sg-feature-title a')?.textContent,
     emptyLinks: card.querySelectorAll('a[href=""], a[aria-hidden="true"], a a').length
   })))()`);
-  assert.equal(listCards.length, 8);
+  assert.equal(listCards.length, 9);
   assert.ok(listCards.every(card => card.quote && card.title && !card.emptyLinks));
   assert.ok(listCards.filter(card => card.textOnly).every(card => !card.images && !card.media && !card.copy));
   assert.deepEqual(listCards.slice(0, 3).map(card => [card.hasCover, card.image, card.copy]), [
     [true, '/body-image-cover.svg', true],
     [true, '/cover.svg', true],
     [true, '/configured-default.svg', true],
-  ], 'Shared feature cards render all three cover sources as cinematic image cards');
+  ], 'Shared feature cards keep all three home cover sources');
   assert.equal(listCards[0].views, null);
   assert.equal(listCards[1].views, '阅读量 0');
   assert.equal(listCards[2].views, '阅读量 42');
@@ -119,6 +119,54 @@ try {
   assert.equal(await page.evaluate(`window.__cardXss || 0`), 0);
   assert.equal(await page.evaluate(`performance.getEntriesByType('resource').some(e => /default-must-not-load|body-image-explicit-ignored/.test(e.name))`), false);
   console.log('PASS real home/search/Widget cards: explicit cover, missing/zero/int/str views, batching, taxonomy and escaped text');
+
+  const dates = await page.evaluate(`[...document.querySelectorAll('.sg-feature-card')].map(card => card.querySelector('time.sg-feature-date')?.dateTime ?? null)`);
+  assert.deepEqual(dates, [...Array(6).fill('2026-01-01'), null, '2026-01-01', null], 'Convert UTC to site time exactly once, skip unknown dates');
+  assert.deepEqual(await page.evaluate(`[...document.querySelector('.has-cover time.sg-feature-date').children].map(part => part.textContent)`), ['2026.01', '01']);
+  for (const width of [320, 572, 1069, 1440]) {
+    await page.command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
+    const layout = await page.evaluate(`(async () => {
+      await document.fonts.ready;
+      return [...document.querySelectorAll('.sg-feature-card')].map(card => {
+        const bounds = card.getBoundingClientRect();
+        const media = card.querySelector('.sg-feature-media')?.getBoundingClientRect();
+        const date = card.querySelector('time')?.getBoundingClientRect();
+        const body = card.querySelector('.sg-feature-body').getBoundingClientRect();
+        const title = card.querySelector('.sg-feature-title').getBoundingClientRect();
+        const excerpt = card.querySelector('.sg-feature-quote').getBoundingClientRect();
+        const category = card.querySelector('.is-cate')?.getBoundingClientRect();
+        return {
+          fits: card.scrollWidth <= card.clientWidth + 1 && bounds.right <= innerWidth + 1 && excerpt.height > 0 && excerpt.bottom <= bounds.bottom,
+          placement: media ? title.top >= media.bottom && (!date || (date.left > media.left + media.width / 2 && date.bottom <= body.top))
+            && (!category || (category.bottom <= body.top && (!date || category.right <= date.left)))
+            : !date || date.right <= title.left || date.bottom <= title.top
+        };
+      });
+    })()`);
+    assert.ok(layout.every(item => item.fits && item.placement), 'Calendar, category, copy and date rail at ' + width + ': ' + JSON.stringify(layout));
+    const targets = await page.evaluate(`(() => {
+      const card = document.querySelectorAll('.sg-feature-card')[1];
+      card.scrollIntoView({ block: 'center', behavior: 'instant' });
+      return ['.sg-feature-media', '.sg-feature-date', '.sg-feature-quote', '.is-views', '.is-cate a', '.is-tags a'].map(selector => {
+        const rect = card.querySelector(selector).getBoundingClientRect();
+        return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.closest('a')?.pathname;
+      });
+    })()`);
+    assert.deepEqual(targets, [...Array(4).fill('/archives/2/'), '/category/tech/', '/tag/php/'], 'Independent card and taxonomy targets at ' + width);
+  }
+  await page.evaluate(`document.querySelectorAll('.sg-feature-card')[1].querySelector('.sg-feature-media').focus()`);
+  for (const selector of ['.is-cate a', '.sg-feature-title a', '.is-tags a']) {
+    await page.command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    await page.command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    assert.ok(await page.evaluate(`document.activeElement === document.querySelectorAll('.sg-feature-card')[1].querySelector('${selector}')`), 'Tab reaches ' + selector);
+  }
+  await page.command('Emulation.setTouchEmulationEnabled', { enabled: false });
+  assert.deepEqual(await page.evaluate(`(() => {
+    const card = document.activeElement.closest('.sg-feature-card');
+    return [getComputedStyle(card).translate, getComputedStyle(card.querySelector('img')).transform];
+  })()`), ['none', 'none'], 'Reduced motion suppresses card lift and zoom');
+  await page.command('Emulation.setTouchEmulationEnabled', { enabled: true });
+  console.log('PASS site dates, calendar and rail, long categories, independent links, Tab and reduced motion at 320/572/1069/1440px');
 
   // Bundle the real article module only in memory; the fixture never boots a database-backed Typecho route.
   const articleBundle = (await build({

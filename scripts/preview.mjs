@@ -371,24 +371,38 @@ const front = `
   </button>
 </section>`;
 
-const featureCard = (title, desc, ago, cat, tags, cover = IMG.bg, views = null, archive = false) => `
-<article class="sg-feature-card${cover ? '' : ' is-text-only'}"${archive ? ' data-sg-archive-card' : ''}>
-  ${cover ? `<a class="sg-feature-media" href="/preview-post.html" aria-label="${title}">
-    <img src="${cover}" alt="《${title}》封面" loading="lazy">
-  </a>` : ''}
-  <div class="sg-feature-body">
-    <h3 class="sg-feature-title"><a href="/preview-post.html">${title}</a></h3>
-    ${desc ? `<p class="sg-feature-quote">${desc}</p>` : ''}
-    <div class="sg-feature-meta">
-      <span class="is-date">${icons.clock}发表于 ${ago}</span>
-      ${views !== null ? `<span class="is-views">${icons.eye}阅读量 ${views}</span>` : ''}
-      ${cat || tags ? `<div class="sg-feature-taxonomy">
-        ${cat ? `<span class="is-cate">${icons.folder}<span class="sg-meta-link">${cat}</span></span>` : ''}
-        ${tags ? `<span class="is-tags">${icons.tag}<span class="sg-meta-link">${tags}</span></span>` : ''}
+const featureCard = (title, desc, date, cat, tags, cover = IMG.bg, views = null, archive = false) => {
+  const [year, month, day] = date.split('.');
+  const calendar = `<time class="sg-feature-date" datetime="${year}-${month}-${day}" aria-label="发表于 ${year}年${Number(month)}月${Number(day)}日">${cover
+    ? `<span>${year}.${month}</span><strong>${day}</strong>`
+    : `<strong>${day}</strong><span>${Number(month)}月</span><span class="sg-feature-year">${year}</span>`}</time>`;
+  const labels = cat ? `<div class="sg-feature-labels"><span class="sg-feature-taxonomy is-cate"><a class="sg-meta-link" href="/preview-archive.html">${cat}</a></span></div>` : '';
+  const terms = tags.split(' · ').filter(Boolean).map(tag => `<a class="sg-meta-link" href="/preview-timeline.html">${tag}</a>`).join('');
+  const copy = `<h3 class="sg-feature-title"><a href="/preview-post.html">${title}</a></h3>
+    ${desc ? `<p class="sg-feature-quote">${desc}</p>` : ''}`;
+  return `<article class="sg-feature-card ${cover ? 'has-cover' : 'is-text-only'}"${archive ? ' data-sg-archive-card' : ''}>
+    ${cover ? `<div class="sg-feature-top">
+      <a class="sg-feature-media" href="/preview-post.html" aria-label="${title}"><img src="${cover}" alt="《${title}》封面" loading="lazy"></a>
+      ${labels}${calendar}
+    </div>` : calendar}
+    <div class="sg-feature-body">
+      ${cover ? `<div class="sg-feature-copy">${copy}</div>` : labels + copy}
+      ${terms || views !== null ? `<div class="sg-feature-meta">
+        ${terms ? `<span class="sg-feature-taxonomy is-tags">${terms}</span>` : ''}
+        ${views !== null ? `<span class="is-views">${icons.eye}阅读量 ${views}</span>` : ''}
       </div>` : ''}
     </div>
-  </div>
-</article>`;
+  </article>`;
+};
+
+const sampleCards = (fallbackCover = '') => [
+  featureCard('把毛玻璃调成呼吸的频率', '背景渐变 15 秒一轮，卡片模糊固定在 12px——再多就糊，再少就透。', '2026.12.10', '设计札记', 'CSS · 设计', IMG.bg, 128),
+  featureCard('Typecho 主题里那些会踩的坑', '自定义模板必须写 @package custom；themeUrl 属性可能是空串。', '2026.12.08', 'Typecho', 'Typecho · PHP', fallbackCover, 0),
+  featureCard('夜里把深空调成 #020617', '夜间模式不是简单反色，卡片透明度与光晕都要重新配。', '2026.12.06', '配色', 'CSS · 配色', IMG.cover),
+  featureCard('用 unicode-range 把中文字体切薄', '自托管思源宋体，按需加载，首屏只下拉几片。', '2026.11.29', 'CSS', '字体 · 性能', fallbackCover),
+  featureCard('给博客加一条会呼吸的歌词栏', '五根声波随播放状态起伏，歌词逐字打出，暂停时全部静止。', '2026.11.22', '设计札记', '交互 · 动效', IMG.cover),
+  featureCard('春节倒计时卡的轻量实现', '内置未来八年春节公历表，前端只做天数差，不引农历算法。', '2026.11.13', 'Typecho', 'Typecho · 日历'),
+].join('');
 
 /* 侧栏日历：与 side-calendar.php 同构（左栏 44% 文本 + 右栏表格月历 + 底部虚线附加行） */
 const calNow = new Date();
@@ -525,14 +539,7 @@ const indexPage = `${head('Soraglass · 空璃')}
           <div class="sg-home-section-head">
             <h2 class="sg-home-section-title" id="sg-home-featured-title">${icons.bookOpen}精选文章</h2>
           </div>
-          <div class="sg-home-grid">
-            ${featureCard('把毛玻璃调成呼吸的频率', '背景渐变 15 秒一轮，卡片模糊固定在 12px——再多就糊，再少就透。', '3 天前', '设计札记', 'CSS · 设计', IMG.bg, 128)}
-            ${featureCard('Typecho 主题里那些会踩的坑', '自定义模板必须写 @package custom；themeUrl 属性可能是空串。', '5 天前', 'Typecho', 'Typecho · PHP', '', 0)}
-            ${featureCard('夜里把深空调成 #020617', '夜间模式不是简单反色，卡片透明度与光晕都要重新配。', '1 周前', '配色', 'CSS · 配色')}
-            ${featureCard('用 unicode-range 把中文字体切薄', '自托管思源宋体，按需加载，首屏只下拉几片。', '2 周前', 'CSS', '字体 · 性能', '')}
-            ${featureCard('给博客加一条会呼吸的歌词栏', '五根声波随播放状态起伏，歌词逐字打出，暂停时全部静止。', '3 周前', '设计札记', '交互 · 动效')}
-            ${featureCard('春节倒计时卡的轻量实现', '内置未来八年春节公历表，前端只做天数差，不引农历算法。', '1 个月前', 'Typecho', 'Typecho · 日历')}
-          </div>
+          <div class="sg-home-grid">${sampleCards(IMG.cover)}</div>
         </section>
         <div class="sg-lyric-bar" data-sg-lyric-bar>
           <span class="sg-lyric-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -707,14 +714,7 @@ const archivePage = `${head('归档 - Soraglass')}
     <a class="sg-filter-btn" href="#">Typecho<span class="sg-filter-count">6</span></a>
     <a class="sg-filter-btn" href="#">配色<span class="sg-filter-count">4</span></a>
   </div>
-  <section class="sg-reading-list" aria-label="文章列表">
-    ${featureCard('把毛玻璃调成呼吸的频率', '背景渐变 15 秒一轮，卡片模糊固定在 12px——再多就糊，再少就透。', '3 天前', '设计札记', 'CSS · 设计', IMG.bg, 128)}
-    ${featureCard('Typecho 主题里那些会踩的坑', '自定义模板必须写 @package custom；themeUrl 属性可能是空串。', '5 天前', 'Typecho', 'Typecho · PHP', '', 0)}
-    ${featureCard('夜里把深空调成 #020617', '夜间模式不是简单反色，卡片透明度与光晕都要重新配。', '1 周前', '配色', 'CSS · 配色')}
-    ${featureCard('用 unicode-range 把中文字体切薄', '自托管思源宋体，按需加载，首屏只下拉几片。', '2 周前', 'CSS', '字体 · 性能', '')}
-    ${featureCard('给博客加一条会呼吸的歌词栏', '五根声波随播放状态起伏，歌词逐字打出，暂停时全部静止。', '3 周前', '设计札记', '交互 · 动效')}
-    ${featureCard('春节倒计时卡的轻量实现', '内置未来八年春节公历表，前端只做天数差，不引农历算法。', '1 个月前', 'Typecho', 'Typecho · 日历')}
-  </section>
+  <section class="sg-reading-list" aria-label="文章列表">${sampleCards()}</section>
 </main>
 ${foot()}`;
 
@@ -735,9 +735,9 @@ const searchPage = `${head('搜索：玻璃 - Soraglass')}
     <button class="sg-btn" type="submit">搜索</button>
   </form>
   <section class="sg-reading-list" aria-label="搜索结果">
-    ${featureCard('把毛玻璃调成呼吸的频率', '毛玻璃的采样根锁死后，质感只剩一层半透明底在硬撑。', '3 天前', '设计札记', 'CSS · 设计', IMG.bg, 128)}
-    ${featureCard('玻璃质感的昼夜两档', '夜间抽屉的玻璃配方：墨底 .78 + blur 18。', '1 周前', '设计札记', 'CSS · 配色')}
-    ${featureCard('关于本站', '空璃是一块会呼吸的玻璃，记录技术与生活。', '1 个月前', '', '')}
+    ${featureCard('把毛玻璃调成呼吸的频率', '毛玻璃的采样根锁死后，质感只剩一层半透明底在硬撑。', '2026.12.10', '设计札记', 'CSS · 设计', IMG.bg, 128)}
+    ${featureCard('玻璃质感的昼夜两档', '夜间抽屉的玻璃配方：墨底 .78 + blur 18。', '2026.12.06', '设计札记', 'CSS · 配色')}
+    ${featureCard('关于本站', '空璃是一块会呼吸的玻璃，记录技术与生活。', '2026.11.13', '', '')}
   </section>
 </main>
 ${foot()}`;

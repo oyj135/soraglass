@@ -49,9 +49,7 @@ try {
             'cid'       => (int) $sgRecent->cid,
             'title'     => (string) $sgRecent->title,
             'permalink' => (string) $sgRecent->permalink,
-            // Widget::date() 是「打印」而非「返回」，取格式化串要用 ->date->format()
-            'date'      => $sgRecent->date->format('Y.m.d'),
-            'stamp'     => (int) ($sgRecent->date->timeStamp ?? 0),
+            'created'   => (int) ($sgRecent->created ?? 0),
             'sticky'    => (int) sg_field($sgRecent, 'sticky', '0'),
             'cover'     => sg_media(sg_field($sgRecent, 'cover', '')),
             'views'     => sg_card_views($sgRecent->fields->views ?? null),
@@ -145,7 +143,6 @@ $sgHead = [
   <div class="sg-archive-list">
     <?php foreach ($sgPosts as $sgPost) : ?>
     <?php
-      $sgAgo = sg_time_ago((int) ($sgPost['stamp'] ?? 0));
       $sgDesc = trim((string) $sgPost['desc']);
       /* 引号摘要精简（2026-11-17）：最多 48 字（两行以内），与首页/归档卡片同步 */
       if (function_exists('mb_strlen') && mb_strlen($sgDesc, 'UTF-8') > 48) {
@@ -157,7 +154,7 @@ $sgHead = [
         'cover' => $sgPost['cover'],
         'quote' => $sgDesc,
         'title' => $sgPost['title'],
-        'dateText' => $sgAgo !== '' ? '发表于 ' . $sgAgo : '发表于 ' . $sgPost['date'],
+        'created' => $sgPost['created'],
         'cates' => $sgPost['cates'],
         'tagRows' => $sgPost['tagRows'],
         'sticky' => $sgPost['sticky'],

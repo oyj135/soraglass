@@ -193,15 +193,13 @@ function sg_search_cards(array $rows): array
             if (mb_strlen($quote, 'UTF-8') > 48) {
                 $quote = mb_substr($quote, 0, 48, 'UTF-8') . '…';
             }
-            $stamp = (int) ($row['created'] ?? 0);
-            $ago = sg_time_ago($stamp);
             $cover = trim((string) ($own['cover'] ?? ''));
             $out[] = [
                 'url'      => sg_search_permalink($row),
                 'cover'    => sg_media($cover),
                 'quote'    => $quote,
                 'title'    => trim((string) ($row['title'] ?? '')),
-                'dateText' => $ago !== '' ? '发表于 ' . $ago : '发表于 ' . date('Y.m.d', sg_date_ts($stamp)),
+                'created'  => (int) ($row['created'] ?? 0),
                 'cates'    => $metaLink('category', $cats[$cid] ?? [], $catSlugs[$cid] ?? []),
                 'tagRows'  => $metaLink('tag', $tags[$cid] ?? [], $tagSlugs[$cid] ?? []),
                 'sticky'   => $stickyMap[$cid] ?? 0,
