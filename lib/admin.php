@@ -828,9 +828,6 @@ function themeConfig($form): void
     )));
     $form->addInput(new Text('sgGithubUser', null, 'oyj135', _t('GitHub 账号'), _t('项目页列仓库的账号，如 <code>oyj135</code>；留空不启用 GitHub 源。')));
     $form->addInput(new Text('sgGithubLimit', null, '12', _t('仓库上限（个）'), _t('仅自动模式生效，默认 12；0 为全量。手填清单不受限。')));
-    $form->addInput(new Textarea('sgTimeMilestones', null, '', _t('时光机 · 站史里程碑'), _t(
-        '每行「日期|标题|说明」，说明可省；留空用内置三条。'
-    )));
     $form->addInput(new Textarea('sgTimeModels', null, '', _t('时光机 · 使用过的模型与占比'), _t(
         '每行「模型名|占比」，占比 0–100 可带 %；留空不输出该面板。'
     )));

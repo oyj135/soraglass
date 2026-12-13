@@ -1542,8 +1542,6 @@ html.dark [data-sg-gallery] .sg-gallery-masonry .sg-photo {
 .sg-gallery-masonry .sg-photo img { height: auto; min-height: 8rem; }
 
 /* ---------- 时光机（2026-11-22 新增，同日改版为年报式：参考源站「旧时光」）：
-   页头 = SITE CHANGELOG 徽章 + 大标题 + 统计行 + 年份筛选胶囊（time-machine.ts 点击筛选）；
-   页头下两块：站史里程碑（后台 sgTimeMilestones，留空用内置三条）、使用过的模型与占比（后台 sgTimeModels，留空不输出）；
    主体 = 大年份分区（巨号年份 + N 条记录 · N 天）→ 竖轴 + 日期节点 + 日期卡，
    卡内轮次自动编号，轮内 (1)(2) / ①② 小序号拆成独立子项再编号。 */
 /* 整页收纳进一张纸面大底板：底色/描边/圆角/投影/内距只在这里给，
@@ -1658,7 +1656,7 @@ html.dark [data-sg-gallery] .sg-gallery-masonry .sg-photo {
   width: 100%;
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
 }
 .sg-time-ms {
   position: relative;
@@ -1678,7 +1676,7 @@ html.dark [data-sg-gallery] .sg-gallery-masonry .sg-photo {
   background: linear-gradient(to bottom, var(--sg-accent), color-mix(in srgb, var(--sg-accent) 30%, transparent));
 }
 .sg-time-ms-date { font-family: var(--font-serif); font-weight: 800; font-size: .98rem; letter-spacing: .03em; color: var(--sg-accent-ink); }
-.sg-time-ms h3 { margin: .3rem 0 .25rem; font-size: 1rem; font-weight: 700; color: var(--sg-text); }
+.sg-time-ms h3 { margin: .3rem 0 .25rem; font-size: 1rem; font-weight: 700; color: var(--sg-text); overflow-wrap: anywhere; }
 .sg-time-ms p { margin: 0; font-size: .84rem; line-height: 1.72; color: var(--sg-muted); }
 /* ECharts 柱状图容器（2026-11-25）：与参考图同款浅格底 + 圆角，柱由 JS 绘制；
    横条列表保留为读屏内容，仅视觉隐藏（不用 display:none，读屏仍可读到名称与占比）。 */
@@ -1819,7 +1817,7 @@ html.dark [data-sg-gallery] .sg-gallery-masonry .sg-photo {
   font-variant-numeric: tabular-nums;
 }
 .sg-time-round-body { flex: 1; min-width: 0; }
-.sg-time-round-title { margin: 0 0 .5rem; font-weight: 700; color: var(--sg-text); font-size: .98rem; line-height: 1.6; }
+.sg-time-round-title { margin: 0 0 .5rem; font-weight: 700; color: var(--sg-text); font-size: .98rem; line-height: 1.6; overflow-wrap: anywhere; }
 .sg-time-round-text { margin: 0; font-size: .9rem; line-height: 1.8; color: var(--sg-text); overflow-wrap: anywhere; }
 .sg-time-subs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55rem; }
 .sg-time-subs li { display: flex; gap: .65rem; font-size: .9rem; line-height: 1.78; color: var(--sg-text); overflow-wrap: anywhere; }

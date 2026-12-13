@@ -975,31 +975,26 @@ const notfoundPage = `${head('404 - Soraglass')}
 </main>
 ${foot()}`;
 
-/* 时光机（page-time.php）：年报式页头 + 里程碑/模型面板 + 大年份分区（轴 + 轮次 + 子项，里程碑已并入时间轴） */
-const sgTimeMsRound = (lead, desc) => `<li class="sg-time-round">
-  <span class="sg-time-round-num" aria-hidden="true">1</span>
+const sgTimeDays = [
+  { date: '2026-12-09', entries: [['首页首屏恢复全屏高度约束', '首页首屏随浏览器可视高度调整。']] },
+  { date: '2026-11-16', entries: [
+    ['修复与调整（用户反馈）', ['调整首页布局。', '增加知识档案分页。']],
+    ['再调整（用户反馈）', '更新导航下拉菜单。'],
+  ] },
+  { date: '2025-12-18', entries: [['博客迁移到 Typecho', '从 WordPress 迁移到 Typecho。']] },
+];
+const sgTimeYears = [...new Set(sgTimeDays.map(day => day.date.slice(0, 4)))].map(year => {
+  const days = sgTimeDays.filter(day => day.date.startsWith(year));
+  return { year, days, first: days.at(-1), count: days.reduce((sum, day) => sum + day.entries.length, 0) };
+});
+const sgTimeMax = Math.max(...sgTimeYears.map(year => year.count));
+const sgTimeRound = ([lead, body], index, milestone) => `<li class="sg-time-round">
+  <span class="sg-time-round-num" aria-hidden="true">${index + 1}</span>
   <div class="sg-time-round-body">
-    <p class="sg-time-round-title">${lead} <span class="sg-time-ms-tag">里程碑</span></p>
-    <p class="sg-time-round-text">${desc}</p>
+    <p class="sg-time-round-title">${lead}${milestone ? ' <span class="sg-time-ms-tag">里程碑</span>' : ''}</p>
+    ${Array.isArray(body) ? `<ol class="sg-time-subs">${body.map((text, subIndex) => `<li><span class="sg-time-sub-num" aria-hidden="true">${subIndex + 1}</span><div class="sg-time-sub-text">${text}</div></li>`).join('')}</ol>` : `<p class="sg-time-round-text">${body}</p>`}
   </div>
 </li>`;
-const sgTimeRound = (n, lead, subs) => `<li class="sg-time-round">
-  <span class="sg-time-round-num" aria-hidden="true">${n}</span>
-  <div class="sg-time-round-body">
-    <p class="sg-time-round-title">${lead}</p>
-    <ol class="sg-time-subs">
-      ${subs.map((t, i) => `<li><span class="sg-time-sub-num" aria-hidden="true">${i + 1}</span><div class="sg-time-sub-text"><strong>小节标题</strong>：${t}</div></li>`).join('')}
-    </ol>
-  </div>
-</li>`;
-const sgTimeYearSection = (year, meta, inner) => `
-  <section class="sg-time-year" data-sg-time-year="${year}">
-    <div class="sg-time-year-head">
-      <h2 class="sg-time-year-num">${year}</h2>
-      <span class="sg-time-year-meta">${meta}</span>
-    </div>
-    <ol class="sg-time">${inner}</ol>
-  </section>`;
 const timePage = `${head('时光机 - Soraglass')}
 <main class="sg-main sg-main--pad" data-sg-page="time">
   <div class="sg-time-sheet">
@@ -1007,33 +1002,22 @@ const timePage = `${head('时光机 - Soraglass')}
     <span class="sg-time-badge">SITE CHANGELOG</span>
     <h1 class="sg-time-title">时光机</h1>
     <p class="sg-time-stats">
-      <span>从 <b>2023-11-02</b> 记到 <b>2026-11-22</b></span><i>·</i>
-      <span>历时 <b>1116</b> 天（约 3 年 20 天）</span><i>·</i>
-      <span>更新于<b>今天</b></span><i>·</i>
-      <span>共 <b>73</b> 条记录</span><i>·</i>
-      <span>横跨 <b>3</b> 个年份</span>
+      <span>从 <b>${sgTimeDays.at(-1).date}</b> 记到 <b>${sgTimeDays[0].date}</b></span><i>·</i>
+      <span>历时 <b>${(Date.parse(sgTimeDays[0].date) - Date.parse(sgTimeDays.at(-1).date)) / 86400000}</b> 天</span><i>·</i>
+      <span>共 <b>${sgTimeYears.reduce((sum, year) => sum + year.count, 0)}</b> 条记录</span><i>·</i>
+      <span>横跨 <b>${sgTimeYears.length}</b> 个年份</span>
     </p>
-    <div class="sg-time-yearpills" role="group" aria-label="按年份筛选" data-sg-time-pills>
-      <button class="sg-time-yearpill" type="button" data-sg-time-pill="2026" aria-pressed="false">
-        <span class="sg-time-yearpill-year">2026</span><span class="sg-time-yearpill-count">71 条</span>
-        <span class="sg-time-yearpill-bar" aria-hidden="true"><span style="width:100%"></span></span>
-      </button>
-      <button class="sg-time-yearpill" type="button" data-sg-time-pill="2025" aria-pressed="false">
-        <span class="sg-time-yearpill-year">2025</span><span class="sg-time-yearpill-count">1 条</span>
-        <span class="sg-time-yearpill-bar" aria-hidden="true"><span style="width:4%"></span></span>
-      </button>
-      <button class="sg-time-yearpill" type="button" data-sg-time-pill="2023" aria-pressed="false">
-        <span class="sg-time-yearpill-year">2023</span><span class="sg-time-yearpill-count">1 条</span>
-        <span class="sg-time-yearpill-bar" aria-hidden="true"><span style="width:4%"></span></span>
-      </button>
+    <div class="sg-time-yearpills" role="group" aria-label="按年份跳转" data-sg-time-pills>
+      ${sgTimeYears.map(({ year, count }) => `<button class="sg-time-yearpill" type="button" data-sg-time-pill="${year}" aria-pressed="false">
+        <span class="sg-time-yearpill-year">${year}</span><span class="sg-time-yearpill-count">${count} 条</span>
+        <span class="sg-time-yearpill-bar" aria-hidden="true"><span style="width:${Math.round(count / sgTimeMax * 100)}%"></span></span>
+      </button>`).join('')}
     </div>
   </header>
   <section class="sg-time-milestones" aria-label="站史里程碑">
     <h2 class="sg-time-section-title">站史 · 里程碑</h2>
     <ol class="sg-time-ms-list">
-      <li class="sg-time-ms"><time class="sg-time-ms-date">2023-11-02</time><div class="sg-time-ms-body"><h3>拥有属于自己的博客</h3><p>大二这年，用 WordPress 搭起了自己的第一台博客，主题 Astra</p></div></li>
-      <li class="sg-time-ms"><time class="sg-time-ms-date">2025-12-18</time><div class="sg-time-ms-body"><h3>博客迁移到 Typecho</h3><p>从 WordPress 整体迁移，主题换用 Butterfly 移植版</p></div></li>
-      <li class="sg-time-ms"><time class="sg-time-ms-date">2026-11-06</time><div class="sg-time-ms-body"><h3>开始开发自己的主题</h3><p>决定基于 Typecho 框架，开发一个属于自己的博客主题 —— Soraglass（空璃）</p></div></li>
+      ${sgTimeYears.map(({ first }) => `<li class="sg-time-ms"><time class="sg-time-ms-date">${first.date}</time><div class="sg-time-ms-body"><h3>${first.entries[0][0]}</h3><p>当天共 ${first.entries.length} 条记录</p></div></li>`).join('')}
     </ol>
   </section>
   <section class="sg-time-models" aria-label="使用过的模型与占比" data-sg-model-chart>
@@ -1043,41 +1027,23 @@ const timePage = `${head('时光机 - Soraglass')}
       <li class="sg-time-model"><span class="sg-time-model-name">GLM</span><span class="sg-time-model-bar" aria-hidden="true"><span style="width:40%"></span></span><span class="sg-time-model-ratio">40%</span></li>
     </ul>
   </section>
-  <section class="sg-time-year" data-sg-time-year="2026">
+  ${sgTimeYears.map(({ year, days, first, count }) => `<section class="sg-time-year" data-sg-time-year="${year}">
     <div class="sg-time-year-head">
-      <h2 class="sg-time-year-num">2026</h2>
-      <span class="sg-time-year-meta">70 条记录 · 7 天</span>
+      <h2 class="sg-time-year-num">${year}</h2>
+      <span class="sg-time-year-meta">${count} 条记录 · ${days.length} 天</span>
     </div>
     <ol class="sg-time">
-      <li class="sg-time-item" data-sg-time-latest>
-        <h3 class="sg-time-when"><span class="sg-time-when-year">2026</span><span class="sg-time-when-day">11-22</span></h3>
-        <span class="sg-time-latest">最新记录</span>
+      ${days.map(day => `<li class="sg-time-item"${day === sgTimeDays[0] ? ' data-sg-time-latest' : ''}>
+        <h3 class="sg-time-when"><span class="sg-time-when-year">${year}</span><span class="sg-time-when-day">${day.date.slice(5)}</span></h3>
+        ${day === sgTimeDays[0] ? '<span class="sg-time-latest">最新记录</span>' : ''}
         <div class="sg-time-card">
           <ol class="sg-time-rounds">
-            ${sgTimeMsRound('开始开发自己的主题', '决定基于 Typecho 框架，开发一个属于自己的博客主题 —— Soraglass（空璃）')}
+            ${day.entries.map((entry, index) => sgTimeRound(entry, index, day === first && index === 0)).join('')}
           </ol>
         </div>
-      </li>
-      <li class="sg-time-item">
-        <h3 class="sg-time-when"><span class="sg-time-when-year">2026</span><span class="sg-time-when-day">11-21</span></h3>
-        <div class="sg-time-card">
-          <ol class="sg-time-rounds">
-            ${sgTimeRound(1, '第五十三轮（用户七项）', ['标签云背景、封面文字可读性、分类芯片 hover、页头网格、网站图标、精选卡宽。'])}
-          </ol>
-        </div>
-      </li>
+      </li>`).join('')}
     </ol>
-  </section>
-  ${sgTimeYearSection('2025', '1 条记录 · 1 天', `
-    <li class="sg-time-item">
-      <h3 class="sg-time-when"><span class="sg-time-when-year">2025</span><span class="sg-time-when-day">12-18</span></h3>
-      <div class="sg-time-card"><ol class="sg-time-rounds">${sgTimeMsRound('博客迁移到 Typecho', '从 WordPress 整体迁移，主题换用 Butterfly 移植版')}</ol></div>
-    </li>`)}
-  ${sgTimeYearSection('2023', '1 条记录 · 1 天', `
-    <li class="sg-time-item">
-      <h3 class="sg-time-when"><span class="sg-time-when-year">2023</span><span class="sg-time-when-day">11-02</span></h3>
-      <div class="sg-time-card"><ol class="sg-time-rounds">${sgTimeMsRound('拥有属于自己的博客', '大二这年，用 WordPress 搭起了自己的第一台博客，主题 Astra')}</ol></div>
-    </li>`)}
+  </section>`).join('')}
   </div>
 </main>
 ${foot()}`;
