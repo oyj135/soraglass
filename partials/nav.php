@@ -104,7 +104,7 @@ $sgNavGroups = [
     'archives' => '文章', 'timeline' => '文章', 'time' => '文章', 'notes' => '文章',
     'chatter' => '文章', 'moments' => '文章', 'categories' => '文章', 'label' => '文章',
     'photowall' => '画廊', 'gallery' => '画廊',
-    'nav' => '百宝箱', 'projects' => '百宝箱', 'music' => '百宝箱', 'overview' => '百宝箱', 'ai-daily' => '百宝箱',
+    'nav' => '百宝箱', 'projects' => '百宝箱', 'music' => '百宝箱', 'overview' => '百宝箱', 'ai-daily' => '百宝箱', 'free-ai' => '百宝箱',
     'about' => '关于', 'friends' => '关于',
 ];
 $sgNavGroupFor = static function (array $page) use ($sgNavKey, $sgNavGroups): string {
@@ -115,7 +115,7 @@ $sgNavIconMap = [
     'notes' => 'message', 'chatter' => 'message', 'moments' => 'message',
     'categories' => 'folder', 'label' => 'tag', 'season' => 'calendar',
     'nav' => 'link', 'projects' => 'code', 'music' => 'music', 'overview' => 'activity',
-    'ai-daily' => 'book-open', 'photowall' => 'image', 'gallery' => 'image',
+    'ai-daily' => 'book-open', 'free-ai' => 'sparkles', 'photowall' => 'image', 'gallery' => 'image',
     'about' => 'user', 'friends' => 'users',
 ];
 $sgNavIcon = static function (array $page) use ($sgNavKey, $sgNavIconMap): string {

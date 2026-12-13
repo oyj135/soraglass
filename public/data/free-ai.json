@@ -1,0 +1,112 @@
+[
+  {
+    "id": "openrouter", "name": "OpenRouter", "groups": ["api"], "featured": true,
+    "quota": "50 次", "unit": "每天 · 免费模型共用", "tags": ["每日刷新"],
+    "note": "用一套接口试用多种模型，适合做原型。",
+    "detail": "用 openrouter/free 自动选择免费模型，或指定以 :free 结尾的模型 ID。每分钟最多 20 次，累计购买不足 10 credits 时每天最多 50 次，达到 10 credits 后每天最多 1,000 次。上游也可能临时限流。",
+    "base": "https://openrouter.ai/api/v1", "model": "openrouter/free",
+    "url": "https://openrouter.ai/models?max_price=0", "guide": "https://openrouter.ai/docs/api_reference/limits#rate-limits", "checked": "2026-12-13"
+  },
+  {
+    "id": "bailian", "name": "阿里云百炼", "groups": ["api"], "featured": true,
+    "quota": "90 天", "unit": "各模型独立试用", "tags": ["国内直连", "需实名", "新用户"],
+    "note": "北京地域首次开通，按模型发放额度。", "warning": "超额默认计费，可提前开启「用完即停」。",
+    "detail": "实名认证后查看北京地域的适用模型。开通、模型发布和申请通过三者中，最晚的日期为起算日。仅抵扣指定的实时推理费用，过期不重置。",
+    "url": "https://bailian.console.aliyun.com/cn-beijing/costing-balance/free-quota", "guide": "https://help.aliyun.com/zh/model-studio/new-free-quota", "checked": "2026-12-13"
+  },
+  {
+    "id": "copilot", "name": "GitHub Copilot Free", "groups": ["code"], "featured": true,
+    "quota": "2,000 次", "unit": "每月 · 行内补全", "tags": ["长期免费"],
+    "note": "写代码时自动补全，聊天另用 AI 积分。", "reset": "monthly", "resetName": "Copilot AI 积分",
+    "detail": "适用于未通过企业或组织获得 Copilot 的个人开发者。AI 积分每月 1 日 UTC 零点重置，余额不结转。免费版聊天使用自动模型选择。",
+    "plan": {"name": "Copilot Pro", "price": "US$10", "limit": "1,000 基础 AI 积分，另有弹性积分", "cycle": "每月 1 日 08:00 北京时间", "tools": "IDE、GitHub、CLI", "fit": "日常补全与代码审查"},
+    "url": "https://github.com/features/copilot/plans", "guide": "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing", "checked": "2026-12-13"
+  },
+  {
+    "id": "workers", "name": "Cloudflare Workers AI", "groups": ["api", "cloud"], "featured": true,
+    "quota": "10,000", "unit": "Neurons / 天", "tags": ["每日刷新"], "reset": "daily", "resetName": "Workers AI",
+    "note": "在边缘节点部署推理，消耗随模型变化。", "warning": "免费计划超额停用，付费计划超额计费。",
+    "detail": "每天 UTC 零点恢复。Neurons 衡量算力消耗，不能直接折算成固定调用次数。部分模型需要付费计划或预付额度。",
+    "url": "https://dash.cloudflare.com/?to=/:account/ai/workers-ai", "guide": "https://developers.cloudflare.com/workers-ai/platform/pricing/", "checked": "2026-12-13"
+  },
+  {
+    "id": "modelscope", "name": "魔搭 ModelScope", "groups": ["api", "art"], "featured": true,
+    "quota": "200 魔粒", "unit": "每日登录", "tags": ["国内直连", "每日刷新"],
+    "note": "用于模型推理、图片和视频创作。",
+    "detail": "需验证邮箱。关联阿里云可再获得 50 魔粒，每日奖励不结转。具体消耗取决于模型与任务类型。",
+    "url": "https://www.modelscope.cn/", "guide": "https://www.modelscope.cn/docs/magicube/intro", "checked": "2026-12-13"
+  },
+  {
+    "id": "recraft", "name": "Recraft Free", "groups": ["art"], "featured": true,
+    "quota": "3 次", "unit": "每种风格 / 天", "tags": ["每日刷新"],
+    "note": "尝试插画与图标设计，每次最多生成两张。", "warning": "免费图片公开，不可商用。",
+    "detail": "适合非商业练习。不要上传保密素材，发布前请确认作品许可。",
+    "url": "https://www.recraft.ai/", "guide": "https://www.recraft.ai/pricing", "checked": "2026-12-13"
+  },
+  {
+    "id": "kiro", "name": "Kiro Free", "groups": ["code"], "quota": "50 积分", "unit": "每月", "tags": ["长期免费"],
+    "note": "用规格文档拆解需求，试用编程智能体。",
+    "detail": "按任务复杂度和模型消耗积分，一次操作可能消耗多个积分。请在个人用量面板确认新计费周期的开始时间。",
+    "plan": {"name": "Kiro Pro", "price": "US$20", "limit": "1,000 积分 / 月", "cycle": "按计费月恢复", "tools": "Kiro IDE、CLI", "fit": "按需求规格推进项目"},
+    "url": "https://kiro.dev/pricing/", "guide": "https://kiro.dev/docs/billing/", "checked": "2026-12-13"
+  },
+  {
+    "id": "siliconflow", "name": "硅基流动", "groups": ["api"], "quota": "零单价", "unit": "指定模型", "tags": ["国内直连", "需实名"],
+    "note": "可调用模型广场中标价为零的模型。",
+    "detail": "完成实名认证后，按账户和模型分别限速。超过频率限制返回 429，选择其他收费模型会按价格表计费。",
+    "url": "https://cloud.siliconflow.cn/", "guide": "https://docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation", "checked": "2026-12-13"
+  },
+  {
+    "id": "zerogpu", "name": "Hugging Face ZeroGPU", "groups": ["cloud"], "quota": "5 分钟", "unit": "每天 · GPU 时间", "tags": ["每日刷新"],
+    "note": "用免费账号运行支持 ZeroGPU 的 Spaces。",
+    "detail": "首次使用后 24 小时重置，未登录时配额为两分钟。xlarge 占用双倍额度，繁忙时可能排队。",
+    "url": "https://huggingface.co/spaces", "guide": "https://huggingface.co/docs/hub/spaces-zerogpu#usage-tiers", "checked": "2026-12-13"
+  },
+  {
+    "id": "gemini", "name": "Gemini API", "groups": ["api"], "quota": "按项目", "unit": "免费档日请求上限", "tags": ["每日刷新"],
+    "note": "在 AI Studio 查看项目中各模型的限额。",
+    "detail": "日请求额度在美国太平洋时间午夜恢复，对应北京时间夏令时 15:00、冬令时 16:00。可用模型因地区与账户而异。",
+    "url": "https://aistudio.google.com/usage", "guide": "https://aistudio.google.com/docs/rate-limits", "checked": "2026-12-13"
+  },
+  {
+    "id": "azure", "name": "Azure for Students", "groups": ["edu", "cloud"], "quota": "100 美元", "unit": "云服务额度", "tags": ["免绑卡"],
+    "note": "学生认证后领取，用于符合条件的云服务。",
+    "detail": "无需信用卡，须通过 Microsoft 学生资格验证。使用范围、有效期和续期要求以学生订阅条款为准。",
+    "url": "https://azure.microsoft.com/zh-cn/free/students/", "checked": "2026-12-13"
+  },
+  {
+    "id": "student", "name": "Copilot Student", "groups": ["edu", "code"], "quota": "免费", "unit": "学生方案",
+    "note": "需学生认证，聊天仅支持自动选择模型。",
+    "detail": "通过 GitHub Education 学生身份验证后申请。包含限量 AI 积分，部分智能体不在方案内。",
+    "url": "https://education.github.com/pack", "guide": "https://docs.github.com/zh/copilot/get-started/plans#individual-plans", "checked": "2026-12-13"
+  },
+  {
+    "id": "codex", "name": "OpenAI Codex", "groups": ["code"], "quota": "有限用量", "unit": "ChatGPT Free",
+    "note": "可在本地试用，免费档不含云任务。",
+    "detail": "消耗取决于模型、任务复杂度和上下文。可在用量面板或 CLI 的 /status 中查看个人进度。",
+    "plan": {"name": "Codex · Plus", "price": "US$20", "limit": "按任务消耗，可能另有周限", "cycle": "5 小时窗口，查看个人用量", "tools": "Codex 应用、CLI、IDE", "fit": "代码库改造与并行开发"},
+    "url": "https://openai.com/codex/", "guide": "https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan", "checked": "2026-12-13"
+  },
+  {
+    "id": "claude", "name": "Claude Code", "groups": ["code"], "quota": "付费", "unit": "Claude Pro", "planOnly": true,
+    "note": "订阅含编程用量，Claude API 另外计费。",
+    "detail": "聊天和编程共享用量，任务越长、上下文越大，消耗通常越多。登录后在用量页查看恢复时间。",
+    "plan": {"name": "Claude Code · Pro", "price": "US$20", "limit": "Claude 聊天与编程共享用量", "cycle": "5 小时窗口和周限额", "tools": "终端、IDE", "fit": "在对话与编程间切换"},
+    "url": "https://claude.com/pricing", "guide": "https://support.claude.com/en/articles/8325606-what-is-the-pro-plan", "checked": "2026-12-13"
+  },
+  {
+    "id": "glm", "name": "GLM Coding Plan", "groups": ["code"], "quota": "付费", "unit": "Lite 月付", "tags": ["国内直连"], "planOnly": true,
+    "note": "用于指定编程工具，标准 API 另计。",
+    "detail": "表中为普通月付标价，连续订阅和限时活动以结算页为准。不同模型和任务的积分消耗不同。",
+    "plan": {"name": "GLM Coding Lite", "price": "¥118", "limit": "2,000 积分 / 5 小时，10,000 积分 / 周", "cycle": "5 小时窗口和周限额", "tools": "ZCode、Claude Code、Codex 等", "fit": "国内多工具开发"},
+    "url": "https://bigmodel.cn/glm-coding", "guide": "https://docs.bigmodel.cn/cn/coding-plan/overview", "checked": "2026-12-13"
+  },
+  {
+    "type": "event", "date": "2026-12-13", "end": "2026-12-31", "name": "Copilot Fusion 模型费用七折",
+    "note": "适用于付费 Copilot 方案，具体模型、资格和截止时刻以 GitHub 说明为准。", "url": "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing"
+  },
+  {
+    "type": "event", "date": "2025-09-08", "name": "百炼调整新人额度有效期",
+    "note": "当日 11 时后新开通用户的适用额度有效期调整为 90 天。", "url": "https://help.aliyun.com/zh/model-studio/new-free-quota-validity-adjustment"
+  }
+]

@@ -74,6 +74,15 @@ function loadOverviewCharts(): void {
     .catch((error) => { if (!signal.aborted && window.console) window.console.warn('[soraglass] overview-charts 加载失败：', error); });
 }
 
+function loadFreeAi(): void {
+  const root = document.querySelector<HTMLElement>('[data-sg-page="free-ai"]');
+  if (!root) return;
+  const signal = pageSignal();
+  void import('./modules/free-ai')
+    .then(({ initFreeAi }) => { if (!signal.aborted) safe('free-ai', () => initFreeAi(root)); })
+    .catch(error => { if (!signal.aborted) console.warn('[soraglass] free-ai 加载失败：', error); });
+}
+
 function mountPage(): void {
   // 全局骨架先跑，保证首屏与交互不依赖下面任何可选模块
   safe('core', initCore);
@@ -101,6 +110,7 @@ function mountPage(): void {
   safe('time-machine', initTimeMachine);
   loadTimeModelChart();
   loadOverviewCharts();
+  loadFreeAi();
   safe('season', initSeasonWheel);
   safe('season-sky', initSeasonSky);
 }

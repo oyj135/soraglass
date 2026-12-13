@@ -32,7 +32,7 @@ function sg_is_reading_page($archive): bool
         }
         $slug = (string) $archive->slug;
         $template = (string) ($archive->template ?? '');
-        $specialSlugs = ['about', 'friends', 'projects', 'nav', 'photowall', 'timeline', 'time', 'music', 'season', 'chatter', 'notes', 'moments', 'archives', 'categories', 'label', 'overview'];
+        $specialSlugs = ['about', 'friends', 'projects', 'nav', 'free-ai', 'photowall', 'timeline', 'time', 'music', 'season', 'chatter', 'notes', 'moments', 'archives', 'categories', 'label', 'overview'];
         if (in_array($slug, $specialSlugs, true) || ($template !== '' && $template !== 'page.php')) {
             return false;
         }

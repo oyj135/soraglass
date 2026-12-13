@@ -493,3 +493,11 @@ test('real navigation PHP keeps exactly one legacy notes fallback', async () => 
   assertMenus(html, ['https://theme.test/', pages[0].url, pages[2].url]);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 2);
 });
+
+test('free AI template uses the toolbox group with a custom slug', async () => {
+  const page = navRow(1, 'ai-guide', 0, 'page-free-ai.php');
+  const notes = navRow(2, 'notes');
+  const { html, sequence } = await renderNav([page, notes], page.slug);
+  assertMenus(html, ['https://theme.test/', page.url, notes.url]);
+  assert.equal(sequence.find(item => item.name === '百宝箱')?.items[0].slug, page.slug);
+});
