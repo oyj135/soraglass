@@ -42,7 +42,6 @@
   /* 底色取日间天空顶色（#f1ecdf，与 .sg-profile 卡面同值）：banner 只覆盖 inset:0，
      抗锯齿那一圈会透出底下的卡面，不同值就会显出一圈白边。 */
   background-color: var(--sg-profile-surface);
-  filter: saturate(.35);
   background-image: url("../../assets/banner-day.svg");
   background-size: 100% auto;
   background-position: center top;
