@@ -1,24 +1,3 @@
-/* 岁候：二十四节气 × 黄道十二宫
-   ------------------------------------------------------------------
-   一条黄道，两种读法。外环 24 节气按四时分「墨分四浓」（焦 / 浓 / 重 / 淡，
-   第七十七轮由「四时色 + 线型」改为纯墨阶，黑白下也分得出四季），内环 12 宫
-   按阳性 / 阴性交替做实墨与素块 —— 太极的色块层，中气位置外沿一枚朱点 = 宫界。
-   夜间只有当前节气名参与 12s 三色轮询（复用 article.css 的 sg-post-neon），
-   宫环、读数、挂件都不发光。
-
-   2026-11-23 第七十七轮：盘转针定。指针恒在 12 点钟，整盘绕心旋转，
-   静置角 = −α(选中区间中心)；字号不再随盘面缩水（JS 反算 --sg-wheel-fs）。
-
-   2026-11-23 第七十六轮：整页由「六张纸面卡接龙」改成三幕
-   —— 舞台（轮盘居中 + 四角读数）、年表（展陈与对照表挂同一条脊柱）、跋。
-   气质参考 fomal.cc/box/astronomy 的仪器面板与 xinghuisheng/tree 的场景层，
-   但只借形态：颜色仍只用本主题 token（纸白 / 玄墨 / 灰青 / 印朱），
-   不引入深空蓝与金色。环境层是两层伪元素（径向晕 + 暗角），零 JS。
-
-   命名：页面级 .sg-season-* / .sg-stage-* / .sg-gauge / .sg-range-* /
-   .sg-table-* / .sg-strip-*；轮盘级 .sg-wheel-*。
-   不复用 .sg-hero*（首页 grid）与 .sg-post-hero*（文章头图）。 */
-
 .sg-sr-only {
   position: absolute;
   width: 1px; height: 1px;
@@ -29,574 +8,266 @@
   white-space: nowrap;
   border: 0;
 }
-
-/* ---------- 局部变量 ---------- */
 .sg-season {
   --sg-sheet-x: clamp(1.1rem, 3vw, 1.9rem);
   --sg-sheet-y: clamp(1rem, 2.4vw, 1.5rem);
-  /* 仪表数字：站点没有等宽中文字体，只给数字与英文标签用系统等宽栈 */
   --sg-num: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
-  /* 盘面：比舞台底再亮一档，轮盘才像一块「放上去的盘」而不是挖空的洞 */
-  --sg-dial: var(--sg-panel);
 }
-html.dark .sg-season {
-  --sg-dial: var(--sg-card-strong);
-}
-
-/* ============================================================
-   纸面 · 舞台与年表共用一张（第七十八轮 → 岁轮再设计 P0-5）
-   ============================================================ */
-/* 分两张卡时，盘面卡底与「这一段」之间露出一条壁纸，读起来像两个互不相干的部件。
-   并成一张之后：纸面从这里一直落到对照表底，舞台与年表只靠一条渐隐细线分栏。
-   P0-5：环境光渐变（上半段暖/冷双束光）+ 手机纯纸（≤900px 去掉渐变，留纯纸色最干净）。 */
+.sg-season.sg-orbit-arrival { animation: none; }
 .sg-season-sheet {
-  position: relative;
-  /* R2-1 轮盘加大后给盘面与右栏读数让位：62→66rem，纸面仍一张到底 */
+  container: almanac / inline-size;
   width: min(100%, 66rem);
-  /* 与纸外的「跋」只隔一档常规间距：两张纸像同一组的表与注，而不是两块独立内容 */
-  margin: 1.2rem auto clamp(1rem, 2.4vw, 1.5rem);
-  /* 环境层：右上一点朱砂暖、左上一点灰青冷，都极淡；底色仍是纸/墨，不引入新色。
-     两束光的高度要盖住整张纸（纸比原来长得多）：只铺上半段的话，纸会从中间
-     由暖白转回冷白，看起来像两截纸拼起来。 */
-  background:
-    radial-gradient(122% 104% at 80% -14%, color-mix(in srgb, var(--sg-warm) 7%, transparent), transparent 70%),
-    radial-gradient(70% 72% at 2% -4%, color-mix(in srgb, var(--sg-muted) 10%, transparent), transparent 62%),
-    var(--sg-card);
+  margin: 0 auto;
+  background: var(--sg-card);
   border: 1px solid var(--sg-line);
   border-radius: var(--sg-radius);
   box-shadow: var(--sg-shadow);
   overflow: hidden;
-  isolation: isolate;
 }
-/* 仪器面板的顶沿高光：一条从中间亮到两端消失的印朱细线 */
-.sg-season-sheet::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 3;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--sg-warm) 52%, transparent), transparent);
-}
-
-/* ============================================================
-   幕一 · 舞台（P1-10：8+4 非对称栅格，左文右器）
-   ============================================================ */
-/* 舞台不再自带纸面：底色、边框、圆角、投影都由 .sg-season-sheet 承担，
-   这里只管「一屏之内怎么排」。 */
 .sg-season-stage {
   position: relative;
-  display: grid;
-  /* 岁轮再设计 P0-2：左文右器一行排布。旧 "copy ." / "instrument instrument"
-     两行方案里 instrument 没写 grid-area，被自动放进 "." 格，min-content
-     宽度把文案列挤到 76px、还留下一行空行。改为显式两列单行，文案列有保底宽。 */
-  grid-template-columns: minmax(12rem, 0.5fr) minmax(0, 1.5fr);
-  grid-template-rows: auto;
-  grid-template-areas: "copy instrument";
-  gap: clamp(1rem, 2.4vw, 1.5rem);
-  width: 100%;
-  /* R2-1 内容下移居中：grid 行在 min-height 内垂直居中，不再顶头贴边。
-     min-height 同步抬到 88vh/60rem，给放大后的盘面让出呼吸位 */
-  align-content: center;
-  align-items: center;
-  justify-content: center;
-  min-height: clamp(38rem, 88vh, 60rem);
-  margin: 0;
-  padding: clamp(1.2rem, 2.4vw, 1.6rem) var(--sg-sheet-x) clamp(1.4rem, 2.8vw, 1.8rem);
-}
-/* 暗角：P1-10 8+4 布局下不再需要整屏暗角 —— 盘右侧有读数栏遮挡，关掉 */
-.sg-season-stage::after { display: none; }
-
-/* ---------- 定调文案（左列 8/12）---------- */
-.sg-stage-copy {
-  position: relative;
-  z-index: 2;
-  grid-area: copy;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.sg-stage-kicker {
-  font-family: var(--sg-num);
-  font-size: .75rem;
-  letter-spacing: .3em;
-  text-transform: uppercase;
-  color: var(--sg-warm);
-}
-.sg-season-title {
-  margin-top: .38rem;
-  font-family: var(--font-serif);
-  /* P1-10：H1 2.4rem，字距 0.08em，左对齐 */
-  font-size: clamp(2rem, 3.8vw, 2.4rem);
-  font-weight: 400;
-  letter-spacing: .08em;
-  line-height: 1.1;
-  color: var(--sg-text);
-}
-.sg-season-sub {
-  margin-top: .35rem;
-  font-size: .8rem;
-  letter-spacing: .24em;
-  color: var(--sg-muted);
-}
-/* 定调句：当令 gloss，左侧一条 24px 朱线起头（P1-10 左对齐） */
-.sg-stage-romance {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  max-width: 40rem;
-  margin: .7rem 0 0;
-  font-family: var(--font-serif);
-  font-size: .95rem;
-  letter-spacing: .06em;
-  color: var(--sg-text);
-}
-.sg-stage-romance::before {
-  content: '';
-  flex: 0 0 1.5rem;
-  height: 2px;
-  background: var(--sg-warm);
-}
-.sg-stage-romance::after { display: none; }
-
-/* 「这一页怎么读」：2026-11-28 由默认收起的 <details> 改为定调句下方一行常显小字。
-   这句是整页概念的唯一解释，不该藏在折叠里；用 muted 色 + 左侧短朱线，不抢定调句。 */
-.sg-stage-manual {
-  max-width: 40rem;
-   margin: .7rem 0 0;
-  font-size: .84rem;
-  line-height: 1.9;
-  color: var(--sg-muted);
-  padding-left: .75rem;
-  border-left: 2px solid color-mix(in srgb, var(--sg-warm) 45%, transparent);
-}
-@media (max-width: 1080px) {
-  .sg-stage-manual { margin-left: auto; margin-right: auto; text-align: left; }
-}
-
-/* ---------- 仪表（盘 + 右栏读数）---------- */
-.sg-stage-instrument {
-  position: relative;
-  z-index: 2;
-  /* P0-2：显式占位 + min-width:0，允许盘面列被压缩而不是撑破栅格 */
-  grid-area: instrument;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(14rem, 17vw, 17rem);
-  gap: clamp(1.2rem, 2.4vw, 2rem);
-  align-items: center;
-  width: 100%;
-  margin: 0 auto;
-}
-
-/* 右栏读数栏（P1-11 替换四角 gauges） */
-.sg-stage-readings {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(.8rem, 1.2vw, 1rem);
-  padding-left: clamp(1rem, 2vw, 1.5rem);
-  border-left: 1px dashed color-mix(in srgb, var(--sg-line) 60%, transparent);
-}
-.sg-reading {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: .5rem 1rem;
-  align-items: baseline;
-}
-.sg-reading-k {
-  font-family: var(--sg-num);
-  font-size: .75rem; /* 2026-11-28 P1-3：读数键是中文，.64rem → .72rem */
-  letter-spacing: .2em;
-  color: var(--sg-muted);
-  white-space: nowrap;
-}
-.sg-reading-v {
-  font-family: var(--font-serif);
-  font-size: clamp(1.1rem, 2vw, 1.4rem);
-  font-weight: 400;
-  letter-spacing: .02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--sg-text);
-  line-height: 1.2;
-}
-.sg-reading-u {
-  font-size: .75rem; /* 2026-11-28 P1-3：单位行含中文，.66rem → .72rem */
-  letter-spacing: .08em;
-  color: var(--sg-muted);
-}
-
-/* 旧四角 gauges：P1-11 被右栏读数栏替换，仅在移动端 ≤1080px 保留作 fallback */
-.sg-stage-gauges { display: none; }
-.sg-gauge { display: none; }
-
-/* 朱印（第六十六轮 玉玺感）：印泥层叠底 + 内外双边栏。
-   印面不再是单色矩形：上部一点高光、下部一点沉墨，像印泥压出的厚薄不均；
-   外框是 inset 细白线，内框由 ::before 画，字落在栏内。 */
-.sg-seal {
-  position: relative;
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: .62rem .38rem;
-  background:
-    radial-gradient(130% 90% at 30% 18%, rgba(255, 255, 255, .10), transparent 55%),
-    radial-gradient(130% 120% at 76% 88%, rgba(0, 0, 0, .16), transparent 62%),
-    var(--sg-warm);
-  color: #fdfbf4;
-  font-family: var(--font-serif);
-  font-size: .95rem;
-  line-height: 1;
-  letter-spacing: .22em;
-  writing-mode: vertical-rl;
-  border-radius: 3px 4px 3px 5px;
-  box-shadow:
-    inset 0 0 0 1px rgba(253, 251, 244, .30),
-    0 2px 8px -3px color-mix(in srgb, var(--sg-warm) 55%, transparent);
+  height: 371px;
+  height: clamp(371px, 54cqw, 421px);
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff9e9;
+  background: #284f76;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
+  line-height: 1.5;
 }
-.sg-seal::before {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border: 1px solid rgba(253, 251, 244, .30);
-  border-radius: 2px;
-  pointer-events: none;
-}
-.sg-seal--stage {
-  position: absolute;
-  top: clamp(1.2rem, 2.6vw, 1.8rem);
-  right: var(--sg-sheet-x);
-  z-index: 4;
-  /* 落章（升级）：朱印入纸 —— 从放大模糊到落定，像印泥压上去的一瞬 */
-  animation: sg-seal-stamp .55s cubic-bezier(.2, .8, .3, 1) .35s both;
-}
-
-@keyframes sg-seal-stamp {
-  from { opacity: 0; transform: scale(1.6) rotate(-7deg); filter: blur(3px); }
-  60% { opacity: 1; transform: scale(.96) rotate(1deg); filter: blur(0); }
-  to { opacity: 1; transform: none; filter: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sg-seal--stage { animation: none; }
-}
-
-/* R2-4 求签落章：摇完停在某一节气时，一枚朱印从盘心压下去。
-   印章压在盘心读数之上（z 高于 .sg-wheel-center），落定后停留到下页跳转。
-   与舞台右上角那枚 sg-seal--stage 同一套字形，但尺寸更大、带「落章」的动作。 */
-.sg-seal--draw {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 6;
-  padding: .9rem .55rem;
-  font-size: 1.28rem;
-  letter-spacing: .3em;
-  box-shadow:
-    inset 0 0 0 1.5px rgba(253, 251, 244, .34),
-    0 2px 10px -2px color-mix(in srgb, var(--sg-warm) 45%, transparent);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, -50%) scale(1.7) rotate(-8deg);
-  filter: blur(4px);
-  will-change: transform, opacity, filter;
-}
-/* 落章洇开：印泥压下的瞬间，一圈朱晕从印边散出（只挂盘心这枚） */
-.sg-seal--draw::after {
-  content: '';
-  position: absolute;
-  inset: -7px;
-  border: 1px solid color-mix(in srgb, var(--sg-warm) 55%, transparent);
-  border-radius: 7px;
-  opacity: 0;
-  pointer-events: none;
-}
-.sg-wheel.is-stamped .sg-seal--draw {
-  animation: sg-seal-stamp-center .5s cubic-bezier(.18, .86, .28, 1) forwards;
-}
-.sg-wheel.is-stamped .sg-seal--draw::after {
-  animation: sg-seal-bleed .8s ease-out .12s forwards;
-}
-@keyframes sg-seal-stamp-center {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(1.7) rotate(-8deg); filter: blur(4px); }
-  55%  { opacity: 1; transform: translate(-50%, -50%) scale(1.14, .86) rotate(2.4deg); filter: blur(0); }
-  72%  { transform: translate(-50%, -50%) scale(.95, 1.04) rotate(-1.6deg); }
-  86%  { transform: translate(-50%, -50%) scale(1.03, .98) rotate(-2.4deg); }
-  to   { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-2deg); filter: none; }
-}
-@keyframes sg-seal-bleed {
-  from { opacity: .75; transform: scale(.94); }
-  to { opacity: 0; transform: scale(1.4); }
-}
-/* 落章时让盘心读数让位：印压上去，字就不该透出来 */
-.sg-wheel.is-stamped .sg-wheel-center { opacity: 0; }
-/* 2026-11-28 落章后「立即前往」：盘面变手型，朱印下浮出一行小字提示可点。
-   停驻只有 0.9s，这行字是给想立刻走的人的，不是必读。 */
-.sg-wheel.is-stamped--armed .sg-wheel-plot { cursor: pointer; }
-.sg-wheel.is-stamped--armed .sg-seal--draw::before {
-  content: '点击立即前往';
-  position: absolute;
-  left: 50%;
-  top: calc(100% + .55rem);
-  transform: translateX(-50%);
-  font-family: var(--sg-num);
-  font-size: .75rem;
-  letter-spacing: .18em;
-  white-space: nowrap;
-  color: var(--sg-muted);
-  opacity: 0;
-  animation: sg-seal-hint .4s ease-out .35s forwards;
-}
-@keyframes sg-seal-hint { to { opacity: .85; } }
-@media (prefers-reduced-motion: reduce) {
-  .sg-wheel.is-stamped .sg-seal--draw {
-    animation: none;
-    opacity: 1;
-    transform: translate(-50%, -50%) rotate(-2deg);
-    filter: none;
-  }
-  .sg-wheel.is-stamped .sg-seal--draw::after { animation: none; opacity: 0; }
-}
-
-/* ============================================================
-   轮盘
-   ============================================================ */
-.sg-wheel {
-  position: relative;
-  /* P0-2 左文右器后，盘宽跟随仪表左列（min(100%,…) 不会撑破栅格）：
-     30rem 上限 + 62vh 矮窗保险；字号由 JS 按实际盘宽钉死，缩到 300px 也不糊。 */
-  width: min(100%, 30rem, 62vh);
-  margin: 0 auto;
-}
-.sg-wheel-disc { display: block; }
-.sg-wheel-plot {
-  position: relative;
-  width: 100%;
-  /* L2 交互层（升级）：盘面朝指针方向轻倾 ±3.2 度，像把仪器拿在手里看；
-     触屏上 pan-y 让纵向滚动优先，横向拖动才归盘面 */
-  transform: perspective(1000px) rotateX(var(--sg-tilt-x, 0deg)) rotateY(var(--sg-tilt-y, 0deg));
-  transition: transform .3s ease-out;
-  touch-action: pan-y;
-  /* 字号按「真实像素」钉死：--sg-wheel-target 是想要的 px（14），JS 用 ResizeObserver
-     反算出等价 viewBox 单位写进 --sg-wheel-fs。CSS 只声明意图，不参与换算——
-     这样盘面被缩到 336px 时也不会把 13px 缩成 8.4px（第七十七轮根因）。 */
-  --sg-wheel-target: 14;
-}
-/* 盘面：closest-side + 实心 86% 兜住整个外环（第七十五轮修正，勿退回 farthest-corner）。
-   一圈 1px 描边 + 内侧极淡的墨，让它是「放上去的盘」而不是挖空的洞。 */
-.sg-wheel-plot::before {
-  content: '';
-  position: absolute;
-  inset: -3%;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--sg-line) 82%, transparent);
-  background: radial-gradient(circle closest-side at 50% 50%, var(--sg-dial) 0 86%, color-mix(in srgb, var(--sg-dial) 82%, transparent) 94%, transparent 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
-  pointer-events: none;
-}
-/* 盘缘刻度：二十四长刻（节气）+ 七十二短刻（候），纯 CSS conic-gradient，零 DOM。
-   长短差用「一层盖布」做出来：短刻在下，第二层用盘面色把短刻的内半段遮住，
-   长刻叠在最上面穿透整条带 —— 一层 mask 就能同时表达两种长度（岁轮再设计 P0-3）。 */
-.sg-wheel-plot::after {
-  content: '';
+.sg-season-stage[data-quarter="0"] { --sg-sky-tint: saturate(1.12) hue-rotate(13deg); --sg-sky-glow: #ffb9c52b; }
+.sg-season-stage[data-quarter="1"] { --sg-sky-tint: saturate(1.25) hue-rotate(-10deg) brightness(.91); --sg-sky-glow: #95d8fb20; }
+.sg-season-stage[data-quarter="2"] { --sg-sky-tint: sepia(.36) saturate(1.2); --sg-sky-glow: #ffd79f16; }
+.sg-season-stage[data-quarter="3"] { --sg-sky-tint: saturate(.75) hue-rotate(-5deg); --sg-sky-glow: #e2f9ff2d; }
+.sg-season-clouds, .sg-season-fall, .sg-season-clouds::after, .sg-wheel-plot > svg {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
+}
+.sg-season-clouds img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--sg-cloud-position) center;
+  filter: var(--sg-sky-tint);
+  transition: object-position .54s cubic-bezier(.2,.65,.3,1), filter .54s ease;
+}
+.sg-season-clouds::after {
+  content: '';
   background:
-    repeating-conic-gradient(from 0deg,
-      color-mix(in srgb, var(--sg-text) 52%, transparent) 0 .7deg,
-      transparent .7deg 15deg),
-    radial-gradient(circle closest-side,
-      transparent 0 90.6%, var(--sg-dial) 90.8% 93.1%, transparent 93.3%),
-    repeating-conic-gradient(from 0deg,
-      color-mix(in srgb, var(--sg-text) 26%, transparent) 0 .32deg,
-      transparent .32deg 5deg);
-  -webkit-mask: radial-gradient(circle closest-side, transparent 0 90.4%, #000 90.8% 95.2%, transparent 95.6%);
-  mask: radial-gradient(circle closest-side, transparent 0 90.4%, #000 90.8% 95.2%, transparent 95.6%);
-  /* 刻度带属于盘面，跟着转子一起转：--sg-rot 是针定，--sg-drift 是滚动缓转（L3），
-     外环比主环多转一点，仪器自己「活着」，但不与任何读数打架 */
-  transform: rotate(calc(var(--sg-rot, 0deg) + var(--sg-drift, 0deg)));
+    linear-gradient(180deg, #0b192e91, transparent 33%, transparent 51%, #0b1a31e3),
+    linear-gradient(90deg, rgb(10 28 52 / 75%), transparent 85%),
+    radial-gradient(ellipse at 78% 47%, var(--sg-sky-glow), transparent 47%);
 }
-.sg-wheel-svg { position: relative; display: block; width: 100%; height: auto; overflow: visible; }
-
-/* 转子：盘面上会转的一切（宫环 / 节气环 / 朱点 / 岁首）都在这一个 g 里。
-   transform-box: view-box 让 260px 直接落在 viewBox 坐标系，不必换算百分比。 */
-.sg-wheel-rotor {
-  transform-box: view-box;
-  transform-origin: 260px 260px;
-  transform: rotate(var(--sg-rot, 0deg));
+html.dark .sg-season-clouds::after { background-color: #16233e48; }
+.sg-season-stage a { color: inherit; border-radius: 7px; }
+.sg-season-stage a:focus-visible { outline: 2px solid #fff9e9; outline-offset: -2px; }
+.sg-season-mast {
+  position: absolute;
+  inset: 12px 4% auto 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
-
-/* 标签永远正立（岁轮再设计 P0-1）：SVG 的 transform 属性不吃 calc()/var()，
-   反向抵消必须走 CSS transform 属性。每个标签的旋转原点由模板内联写在
-   style="transform-origin: {x}px {y}px"（viewBox 坐标，与 rotor 同一坐标系），
-   于是盘怎么转，字都朝着人。 */
-.sg-wheel-term-label,
-.sg-wheel-gong-label,
-.sg-wheel-year-label {
-  transform-box: view-box;
-  transform: rotate(calc(-1 * var(--sg-rot, 0deg)));
+.sg-season-mast h1 { display: flex; align-items: center; font: 500 22px/1 var(--font-serif); letter-spacing: .16em; }
+.sg-season-mast h1 span {
+  font: 400 14px/1.1 Georgia, serif;
+  letter-spacing: .12em;
+  margin-left: 10px;
+  padding-left: 13px;
+  border-left: 1px solid #fdfbf485;
 }
-
-/* 指针：盘转针定 —— 全盘唯一不动的东西，恒在 12 点钟。
-   墨针压 paper 描边（paint-order: stroke 把描边画在填充之下），
-   针尖落一枚朱锋，压在深墨扇区上也剥得出来。 */
-.sg-wheel-needle-body {
-  fill: var(--sg-text);
-  stroke: var(--sg-card);
-  stroke-width: 2.6;
-  stroke-linejoin: round;
-  paint-order: stroke;
+.sg-season-mast nav { display: flex; }
+.sg-season-mast a:not([hidden]), .sg-orbit [data-step]:not([hidden]) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 17px;
 }
-.sg-wheel-needle-tip { fill: var(--sg-warm); }
-.sg-wheel-needle-tail {
-  stroke: var(--sg-text);
-  stroke-width: 1;
-  opacity: .4;
-  stroke-linecap: round;
+.sg-season-mast a { isolation: isolate; }
+.sg-season-mast a::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
 }
-
-/* L1 环境动效（升级）：指针如悬着的秤杆微颤，针尖朱点呼吸 ——
-   全是 ±0.4 度与透明度级别的低频动，只在 no-preference 下开启 */
-@media (prefers-reduced-motion: no-preference) {
-  .sg-wheel-needle {
-    transform-box: view-box;
-    transform-origin: 260px 44px;
-    animation: sg-needle-sway 6.5s ease-in-out infinite alternate;
-  }
-  .sg-wheel-needle-tip {
-    animation: sg-needle-tip 3.4s ease-in-out infinite;
-  }
+.sg-season-mast a:hover::before { background: #fff3; }
+.sg-season-mast a[aria-current] { color: #872f26; }
+.sg-season-mast a[aria-current]::before { background: #fff9e9; }
+.sg-season-heading { position: absolute; inset: 26% 5% auto 8%; }
+.sg-season-heading h2 {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  font: 400 50px/1.2 var(--font-serif);
+  font: 400 clamp(50px, 8.7cqw, 68px)/1.2 var(--font-serif);
+  letter-spacing: .12em;
 }
-
-@keyframes sg-needle-sway {
-  from { transform: rotate(-.4deg); }
-  to { transform: rotate(.4deg); }
+.sg-season-heading small {
+  writing-mode: vertical-rl;
+  padding: 6px 4px 4px;
+  font: 400 13px/1 var(--font-serif);
+  letter-spacing: .15em;
+  border-radius: 3px 4px 3px 2px;
+  outline: 1px solid #ffebca96;
+  outline-offset: -3px;
+  color: #fff8de;
+  background: #a63e2f;
+  transform: rotate(3deg);
 }
-
-@keyframes sg-needle-tip {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .55; }
+.sg-season-dates { font: 400 15px/1.5 Georgia, serif; letter-spacing: .13em; margin: 12px 0 3px; }
+.sg-season-heading p { font-size: 18px; letter-spacing: .045em; }
+.sg-orbit {
+  position: absolute;
+  inset: auto 0 13px;
+  height: 110px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
 }
-
-/* 蚀刻内环（含第八十一轮新增的节气环内外沿 hairline r182/r238）：
-   一圈发丝线把 24 段读成一条完整环带，而不是 24 个独立块 */
-.sg-wheel-etch circle {
-  fill: none;
-  stroke: color-mix(in srgb, var(--sg-text) 14%, transparent);
-  stroke-width: .8;
-}
-/* 七十二候刻度：只给质感不给信息压力，再淡一档；窄窗（≤1200px）整组隐藏 */
-.sg-wheel-hou line {
-  stroke: color-mix(in srgb, var(--sg-text) 15%, transparent);
-  stroke-width: 1;
-  stroke-linecap: round;
-}
-@media (max-width: 1200px) {
-  .sg-wheel-hou { display: none; }
-}
-
-/* 宫界分隔刻：12 道跨宫环带的细线（PHP .sg-wheel-gong-ticks），静置时是环带的节拍 */
-.sg-wheel-gong-ticks line {
-  stroke: color-mix(in srgb, var(--sg-text) 24%, transparent);
-  stroke-width: .8;
-  stroke-linecap: round;
-}
-
-/* 旋转动效：只在这两种状态下开 transition ——
-   .is-drawing 是求签（长程、先快后慢、末尾长尾），.is-snapping 是拖动松手后的 15° 吸附。
-   平时不挂 transition，拖动时每一帧写 --sg-rot 才不会被「追赶」拖出橡皮筋感。 */
-.sg-wheel-plot.is-drawing .sg-wheel-rotor,
-.sg-wheel-plot.is-drawing::after {
-  /* 2026-11-28：3.4s → 2.2s，缓动末尾收得更紧（.06,.9,.18,1），落定前最后 15° 几乎停在针尖下 */
-  transition: transform var(--sg-spin-dur, 2.2s) cubic-bezier(.06, .9, .18, 1);
-}
-.sg-wheel-plot.is-snapping .sg-wheel-rotor,
-.sg-wheel-plot.is-snapping::after {
-  transition: transform .28s cubic-bezier(.22, .8, .24, 1);
-}
-/* 标签的反向旋转与转子共用同一条时长/缓动，旋转全程字都正立；
-   拖动时两者都不挂 transition，逐帧同步（P0-1） */
-.sg-wheel-plot.is-drawing .sg-wheel-term-label,
-.sg-wheel-plot.is-drawing .sg-wheel-gong-label,
-.sg-wheel-plot.is-drawing .sg-wheel-year-label {
-  transition: transform var(--sg-spin-dur, 2.2s) cubic-bezier(.06, .9, .18, 1), fill .2s ease-out;
-}
-.sg-wheel-plot.is-snapping .sg-wheel-term-label,
-.sg-wheel-plot.is-snapping .sg-wheel-gong-label,
-.sg-wheel-plot.is-snapping .sg-wheel-year-label {
-  transition: transform .28s cubic-bezier(.22, .8, .24, 1), fill .2s ease-out;
-}
-.sg-wheel-plot.is-drag,
-.sg-wheel-plot.is-drawing {
-  transform: none;
-}
-.sg-wheel-plot.is-drawing { cursor: progress; }
-.sg-wheel-plot.is-drawing .sg-wheel-rotor a { pointer-events: none; }
-.sg-wheel-plot.is-drawing .sg-wheel-center { opacity: .18; }
-
-/* 求签：摇一次落一节气。与自动旋转共用 spinTo()，样式只负责外壳。
-   R2-4 由「朱线小签」改为实底朱印：求签是这页唯一的动作，该有个按得下去的手感。 */
-.sg-wheel-foot {
+.sg-orbit [data-step] { grid-row: 1; top: 20px; }
+.sg-orbit [data-step="1"] { grid-column: 3; }
+.sg-orbit [data-step]:hover { background: #fff2; }
+.sg-orbit [data-step] svg { width: 19px; height: 19px; }
+.sg-wheel-plot {
+  grid-row: 1;
+  grid-column: 2;
+  position: relative;
   display: flex;
   justify-content: center;
-  /* 第六十五轮：盘缘刻度带外沿与按钮只隔 .5rem，夜间看起来贴在一起——
-     抬到 1.4–2.2rem，给盘底留出呼吸位 */
-  margin-top: clamp(1.4rem, 3.2vw, 2.2rem);
+  align-items: center;
+  clip-path: inset(-21px 0 -10px);
 }
-.sg-wheel-draw {
+.sg-wheel-plot > svg { overflow: visible; }
+.sg-wheel-plot, .sg-wheel-plot * { transition-property: none; }
+.sg-orbit-arc { stroke-opacity: .74; }
+.sg-orbit-ticks { stroke-opacity: .64; stroke-linecap: round; }
+.sg-wheel-plot.is-ready, .sg-wheel-plot.is-ready a { cursor: grab; }
+.sg-wheel-plot.is-drag, .sg-wheel-plot.is-drag a { cursor: grabbing; }
+.sg-orbit-term:not([hidden]) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--sg-target, 20%);
+  height: 76px;
+  padding-top: 21px;
+  gap: 3px;
+  white-space: nowrap;
+  font: 400 17px/1.32 var(--font-serif);
+  letter-spacing: .07em;
+}
+.sg-wheel-plot.is-ready .sg-orbit-term { position: absolute; left: 0; top: -11px; translate: -50% 0; }
+.sg-orbit-term::before {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  top: 11px;
+  left: 50%;
+  translate: -50% -50%;
+  background: #fff9e9;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #ffeabbbb;
+}
+.sg-orbit-term:hover::before { box-shadow: 0 0 0 6px #fffae433; }
+.sg-orbit-term span { transform: scale(var(--sg-emphasis, 1)); letter-spacing: .08em; padding-left: .08em; }
+.sg-orbit-term[aria-current] span { color: #ffedc8; text-shadow: 0 0 12px #ffcb796e; }
+.sg-orbit-term small { font: 400 12px/1.45 Georgia, serif; letter-spacing: .05em; }
+.sg-wheel-plot.is-ready .sg-orbit-pin {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  width: 15px;
+  height: 15px;
+  translate: -50% -50%;
+  border: 2px solid #fff5d7;
+  background: #b74735;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #fff9df4d, 0 0 18px #ffe5b4;
+}
+.sg-season-journal {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) min(17%, 116px);
+  gap: 24px;
+  align-items: center;
+  padding: 21px 5.5%;
+  min-height: 137px;
+}
+.sg-season-journal time {
+  display: grid;
+  justify-items: center;
+  padding-right: 24px;
+  border-right: 1px solid var(--sg-line);
+  font: 400 14px/1.45 var(--font-serif);
+  color: var(--sg-warm);
+  letter-spacing: .09em;
+}
+.sg-season-journal b { font: 400 35px/1.15 Georgia, serif; letter-spacing: .01em; }
+.sg-season-writing { overflow-wrap: anywhere; }
+.sg-season-writing > span { font-size: 13px; color: var(--sg-warm); letter-spacing: .12em; }
+.sg-season-writing h2 { font: 500 22px/1.4 var(--font-serif); letter-spacing: .04em; }
+.sg-season-writing p { font-size: 15px; line-height: 1.65; margin-top: 5px; color: var(--sg-muted); }
+.sg-season-sprig { display: block; width: 100%; height: auto; pointer-events: none; }
+.sg-season-tools {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 15px;
+  align-items: start;
+  margin: 0 5.5%;
+  padding-block: 7px;
+  border-top: 1px solid var(--sg-line);
+}
+.sg-season-almanac { grid-row: 1; grid-column: 1 / -1; }
+.sg-season-almanac summary, .sg-season-today, .sg-wheel-draw:not([hidden]) {
   display: inline-flex;
-  align-items: baseline;
-  gap: .5rem;
-  padding: .5rem 1.35rem;
-  /* R2-4 由「朱线小签」改为实底朱印：求签是这页唯一的动作，该有个按得下去的手感 */
-  border: 1px solid var(--sg-warm);
-  border-radius: 3px;
-  background: var(--sg-warm);
-  color: #fdfbf4;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--sg-muted);
   cursor: pointer;
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--sg-warm) 30%, transparent);
-  transition: background .18s ease-out, color .18s ease-out, transform .12s ease-out, box-shadow .18s ease-out;
 }
-.sg-wheel-draw-cn { font-family: var(--font-serif); font-size: .84rem; letter-spacing: .18em; }
-.sg-wheel-draw-en {
-  font-family: var(--sg-num);
-  font-size: .75rem;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  opacity: .78;
+.sg-season-almanac summary::-webkit-details-marker { display: none; }
+.sg-season-almanac[open] summary svg { transform: rotate(180deg); }
+.sg-season-tools svg { width: 15px; height: 15px; }
+.sg-season-today { grid-row: 1; grid-column: 2; }
+.sg-wheel-draw:not([hidden]) { grid-row: 1; grid-column: 3; position: relative; color: var(--sg-warm); padding: 0 8px; }
+.sg-wheel-draw::before {
+  content: '';
+  position: absolute;
+  inset: 6px 0;
+  border: 1px solid color-mix(in srgb, var(--sg-warm) 55%, transparent);
+  border-radius: 6px;
 }
-.sg-wheel-draw:hover {
-  background: var(--sg-warm-bright);
-  border-color: var(--sg-warm-bright);
-  transform: translateY(-1px);
-  box-shadow: 0 3px 10px -3px color-mix(in srgb, var(--sg-warm) 55%, transparent);
-}
-.sg-wheel-draw:active { transform: translateY(0); }
-.sg-wheel-draw:focus-visible { outline: 2px solid var(--sg-warm); outline-offset: 3px; }
-/* 摇卦进行中：按钮不可再按，亮度退一档（不是 disabled 属性，避免失焦） */
-.sg-wheel-draw[aria-disabled='true'] { opacity: .5; cursor: default; transform: none; }
-
-/* 年份切换行（2026-11-28）：紧挨轮盘，‹ 2024 2025 2026 ›。胶囊复用跋里的 .sg-year。
-   到头的 ‹ › 退成占位（aria-disabled + tabindex=-1），保持左右对称不塌。 */
+.sg-wheel-draw:hover::before { background: color-mix(in srgb, var(--sg-warm) 8%, transparent); }
+.sg-season-almanac summary:hover, .sg-season-today:hover, .sg-season-meta a { color: var(--sg-warm); }
+.sg-season-meta { padding-block: 12px; margin-top: 7px; border-top: 1px dashed var(--sg-line); font-size: 14px; color: var(--sg-muted); }
 .sg-wheel-years {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: .35rem;
-  margin-top: clamp(.9rem, 2.2vw, 1.3rem);
-  padding-top: clamp(.8rem, 2vw, 1.1rem);
+  margin: 0 5.5%;
+  padding: .5rem 0;
   border-top: 1px dashed color-mix(in srgb, var(--sg-line) 70%, transparent);
 }
 .sg-wheel-year-step {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.9rem;
-  height: 1.9rem;
+  flex: none;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--sg-line);
   border-radius: 50%;
   font-family: var(--sg-num);
@@ -608,392 +279,9 @@ html.dark .sg-season {
 .sg-wheel-year-step:hover { border-color: var(--sg-accent-deep); color: var(--sg-accent-deep); }
 .sg-wheel-year-step:focus-visible { outline: 2px solid var(--sg-warm); outline-offset: 2px; }
 .sg-wheel-year-step.is-disabled { opacity: .28; pointer-events: none; }
-.sg-wheel-years .sg-years-row { flex-wrap: nowrap; gap: .25rem; }
+.sg-wheel-years .sg-years-row { flex-wrap: nowrap; gap: .25rem; min-width: 0; overflow-x: auto; }
 .sg-wheel-years .sg-year { text-decoration: none; }
 .sg-wheel-years .sg-year:hover:not(.is-current) { color: var(--sg-text); }
-
-/* 可拖动：桌面显示抓手，拖动中变握持（触屏不启用拖动，见 season.ts） */
-@media (hover: hover) and (pointer: fine) {
-  .sg-wheel-plot,
-  .sg-wheel-plot a { cursor: grab; }
-  .sg-wheel-plot.is-drag,
-  .sg-wheel-plot.is-drag a { cursor: grabbing; }
-}
-
-.sg-wheel-term-arc {
-  /* 第八十一轮 朱色预算制：基态退成中性墨线（22% 细描边 + 3% 墨底）。
-     旧版基态就是朱砂描边 ×24——整圈全是强调色等于没有强调色，
-     朱砂只留给「当令 / 选中 / 指示」三处。 */
-  fill: color-mix(in srgb, var(--sg-text) 3%, transparent);
-  stroke: color-mix(in srgb, var(--sg-text) 22%, transparent);
-  stroke-width: 1;
-  transition: fill .2s ease-out, stroke .2s ease-out, stroke-width .2s ease-out, opacity .2s ease-out;
-}
-
-/* is-empty：虚格 —— 中性墨虚线，字半透明；朱砂不参与空态 */
-.sg-wheel-term.is-empty .sg-wheel-term-arc {
-  fill: none;
-  stroke: color-mix(in srgb, var(--sg-text) 26%, transparent);
-  stroke-width: .8;
-  stroke-dasharray: 2 3;
-  stroke-linecap: round;
-}
-.sg-wheel-term.is-empty .sg-wheel-term-label { opacity: .5; }
-
-/* is-sel：选中态（第六十六轮）——求签命中的节气与「当令」同一套配色：
-   朱砂实底 + 反相字，两块印用同一枚印泥，不再走「纸面翻正」的旧读法 */
-.sg-wheel-term.is-sel .sg-wheel-term-arc {
-  fill: var(--sg-warm);
-  stroke: var(--sg-warm);
-  stroke-width: 1;
-  stroke-dasharray: none;
-}
-.sg-wheel-term.is-sel .sg-wheel-term-label { fill: var(--sg-card); }
-
-/* is-current：当令 —— 朱砂实块 + 反相字，盘面上唯一的「实块」（第六十五轮：
-   夜间纸白块在夜纸上发白一片读不出笔画，改朱砂底；昼夜统一，与右上朱印同一套色） */
-.sg-wheel-term.is-current .sg-wheel-term-arc {
-  fill: var(--sg-warm);
-  stroke: var(--sg-warm);
-  stroke-width: 1;
-  stroke-dasharray: none;
-  /* 删除原 translateY(-4px) 外缘空隙，色块应当贴合扇区边界 */
-  transform: none;
-}
-.sg-wheel-term.is-current .sg-wheel-term-label { fill: var(--sg-card); }
-
-/* is-linked / hover：10% 朱底 + 朱边 + 字改朱。第八十一轮删掉 translateY——
-   单格上移会让 24 段的圆环在悬停时「破洞」，与收敛状态语言的目标相反。 */
-.sg-wheel-term.is-linked .sg-wheel-term-arc,
-.sg-wheel-term:hover .sg-wheel-term-arc {
-  fill: color-mix(in srgb, var(--sg-warm) 10%, transparent);
-  stroke: var(--sg-warm);
-  stroke-width: 1;
-  stroke-dasharray: none;
-}
-.sg-wheel-term.is-linked .sg-wheel-term-label,
-.sg-wheel-term:hover .sg-wheel-term-label { fill: var(--sg-warm); }
-
-/* is-empty 被指示 / 悬停：提回实线朱边，不显虚 */
-.sg-wheel-term.is-empty.is-linked .sg-wheel-term-arc,
-.sg-wheel-term.is-empty:hover .sg-wheel-term-arc {
-  opacity: 1;
-  fill: color-mix(in srgb, var(--sg-warm) 10%, transparent);
-  stroke: var(--sg-warm);
-  stroke-width: 1;
-  stroke-dasharray: none;
-}
-.sg-wheel-term.is-empty.is-linked .sg-wheel-term-label,
-.sg-wheel-term.is-empty:hover .sg-wheel-term-label { opacity: 1; }
-
-/* is-current / is-sel 被 hover / 指示时仍保持朱块 + 反相字：
-   印已经压下去，不该被指针翻回纸色 */
-.sg-wheel-term.is-current.is-linked .sg-wheel-term-arc,
-.sg-wheel-term.is-sel.is-linked .sg-wheel-term-arc,
-.sg-wheel-term.is-current:hover .sg-wheel-term-arc,
-.sg-wheel-term.is-sel:hover .sg-wheel-term-arc {
-  fill: var(--sg-warm);
-  stroke: var(--sg-warm);
-  stroke-width: 1;
-  transform: none;
-}
-.sg-wheel-term.is-current.is-linked .sg-wheel-term-label,
-.sg-wheel-term.is-sel.is-linked .sg-wheel-term-label,
-.sg-wheel-term.is-current:hover .sg-wheel-term-label,
-.sg-wheel-term.is-sel:hover .sg-wheel-term-label { fill: var(--sg-card); }
-
-.sg-wheel-term-label {
-  font-family: var(--font-serif);
-  /* 由 JS 按渲染宽度反算；未接管时 16.5px 兜底（34rem 盘面 ≈ 17px，25rem ≈ 12.6px） */
-  font-size: calc(var(--sg-wheel-fs, 16.5px) * 1);
-  font-weight: 500;
-  fill: var(--sg-text);
-  letter-spacing: .02em;
-  transition: fill .2s ease-out;
-}
-.sg-wheel-term:focus { outline: none; }
-.sg-wheel-term:focus-visible .sg-wheel-term-arc { stroke: var(--sg-accent-ink, var(--sg-text)); stroke-width: 2.6; }
-
-/* P1-14 盘心导线：从节气名向盘心的细朱线，只在 hover 时出现 */
-.sg-wheel-term-leader {
-  stroke: var(--sg-warm);
-  stroke-width: .5;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .18s ease-out;
-}
-/* 导线微露：只在悬停 / 指示时出现 */
-.sg-wheel-term:hover .sg-wheel-term-leader,
-.sg-wheel-term.is-linked .sg-wheel-term-leader {
-  opacity: .25;
-}
-
-/* 宫环 = 太极的色块层：十二块阳/阴交替（i % 2）。
-   黄道十二宫古典上就是阳性/阴性交替排列（白羊阳、金牛阴、双子阳……），
-   所以这个交替不是硬贴的装饰，和 gong = floor(i/2) 一样是自洽的。 */
-/* 第八十一轮 宫环去棋盘：阴阳交替色块（实墨 74% / 素块 7%）不带任何可读信息，
-   却是盘面上最高频的对比图案——退成一条安静的连续细带，
-   「分块」读数交给 12 道宫界分隔刻（.sg-wheel-gong-ticks）。
-   有篇 / 无篇：整段降透明 + 名字半透明，不再用块面与虚线表达。 */
-.sg-wheel-gong-arc {
-  fill: color-mix(in srgb, var(--sg-text) 4%, transparent);
-  stroke: color-mix(in srgb, var(--sg-text) 16%, transparent);
-  stroke-width: .7;
-  transition: fill .2s ease-out, stroke .2s ease-out, opacity .2s ease-out;
-}
-.sg-wheel-gong.is-empty .sg-wheel-gong-arc { opacity: .45; }
-.sg-wheel-gong.is-empty .sg-wheel-gong-label { opacity: .5; }
-/* 选中的宫也走「翻转」：实块转虚、虚块仍是虚，靠朱边与朱字确认 */
-.sg-wheel-gong.is-sel .sg-wheel-gong-arc {
-  fill: color-mix(in srgb, var(--sg-text) 7%, transparent);
-  stroke: var(--sg-warm);
-  stroke-width: 1.6;
-}
-/* 宫块同一条规则：朱底 + 反相字，阳块（浅）阴块（深）hover 后都落到同一个朱色上 */
-.sg-wheel-gong.is-linked .sg-wheel-gong-arc {
-  fill: color-mix(in srgb, var(--sg-warm) 88%, transparent);
-  stroke: color-mix(in srgb, var(--sg-warm) 88%, transparent);
-  stroke-width: 1.6;
-}
-.sg-wheel-gong.is-linked .sg-wheel-gong-label { fill: var(--sg-card); }
-/* 无篇的宫被指示时提回本色，朱印与节气环那格同档 */
-.sg-wheel-gong.is-empty.is-linked .sg-wheel-gong-arc { opacity: 1; stroke: none; }
-.sg-wheel-gong-label {
-  font-family: var(--font-serif);
-  font-size: calc(var(--sg-wheel-fs, 16.5px) * .82);
-  fill: var(--sg-text);
-  letter-spacing: .04em;
-  transition: fill .2s ease-out;
-}
-/* 第八十一轮：宫名统一墨字——底带已中性，不再需要阳宫反白 / 阴宫加深两套 */
-.sg-wheel-gong.is-sel .sg-wheel-gong-label { fill: var(--sg-warm); }
-.sg-wheel-gong:focus { outline: none; }
-.sg-wheel-gong:focus-visible .sg-wheel-gong-arc { stroke: var(--sg-text); stroke-width: 1.8; }
-
-/* 中气点：默认中性墨点——12 枚全朱会稀释「当令」那一处朱点的分量，仅当令保朱 */
-.sg-wheel-mark { fill: color-mix(in srgb, var(--sg-text) 38%, transparent); transition: fill .2s ease-out; }
-.sg-wheel-mark.is-now { fill: var(--sg-warm); }
-/* 当令宫界的中气外散一圈：2.8s，与天文馆的 ripple 同节奏（只有这一处会「呼吸」） */
-.sg-wheel-pulse {
-  fill: none;
-  stroke: var(--sg-warm);
-  stroke-width: 1.2;
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: sg-wheel-ping 2.8s ease-out infinite;
-}
-@keyframes sg-wheel-ping {
-  0% { transform: scale(.4); opacity: .85; }
-  100% { transform: scale(2.6); opacity: 0; }
-}
-.sg-wheel-year { stroke: var(--sg-warm); stroke-width: 1.2; fill: none; }
-.sg-wheel-year-label {
-  font-size: calc(var(--sg-wheel-fs, 16.5px) * .66);
-  /* 第八十一轮：岁首朱刻保留，文字退成淡墨——朱预算留给当令与指示 */
-  fill: color-mix(in srgb, var(--sg-text) 48%, transparent);
-  letter-spacing: .1em;
-}
-/* 2026-11-28 岁首防碰撞：岁首在黄道 315°，盘转到当令时它常落到右侧与「大寒 / 立春」贴字。
-   刻线（.sg-wheel-year）永远在；二字只在鼠标悬停到盘面、或键盘停在轮盘上时出现。
-   读屏不受影响：sr-only 列表与各 <title> 本来就不含它。 */
-.sg-wheel-year-label { opacity: 0; transition: opacity .18s ease-out; }
-.sg-wheel-disc:hover .sg-wheel-year-label,
-.sg-wheel-disc:focus-within .sg-wheel-year-label,
-.sg-wheel-plot.is-drawing .sg-wheel-year-label { opacity: 1; }
-.sg-wheel-year-label:hover { opacity: 1; }
-
-/* ---------- P1-12 日轨 + 日点 + 晷影 ----------
-   日轨：盘心留白上 55%，1px 朱线弧（viewBox 半径 47），弧高由 --sg-sun-h 定。
-   日点：5px 朱点，随三候进度在弧上从左走到右。
-   晷影：从针尖垂直落下的软影，宽 6、12% 朱、blur(2)，长度由 --sg-shadow-len 定。 */
-.sg-wheel-sun {
-  pointer-events: none;
-}
-.sg-wheel-sun-track {
-  fill: none;
-  stroke: var(--sg-warm);
-  stroke-width: 1;
-  opacity: .2;
-}
-.sg-wheel-sun-dot {
-  fill: var(--sg-warm);
-  filter: drop-shadow(0 0 2px var(--sg-warm));
-}
-.sg-wheel-needle-shadow {
-  pointer-events: none;
-}
-.sg-wheel-needle-shadow-path {
-  stroke: var(--sg-text);
-  stroke-width: 6;
-  opacity: .14;
-  filter: blur(2px);
-  stroke-linecap: round;
-}
-
-/* P1-15 入场光扫：一道 15° 朱色扇形沿盘面旋转一圈后淡出。
-   只在页面加载时触发一次（.sg-wheel.is-sweeping），3.5s 匀速。
-   用户设置 prefers-reduced-motion 时完全跳过。 */
-.sg-wheel-sweep {
-  pointer-events: none;
-  opacity: 0;
-  transform-box: view-box;
-  transform-origin: 260px 260px;
-}
-
-/* P1-15 晷影生长：用 stroke-dasharray + stroke-dashoffset，从 0 到长度。
-   --sg-shadow-anim 由 season.ts 在非减弱动效时挂上。 */
-@keyframes sg-shadow-grow {
-  from {
-    stroke-dasharray: var(--sg-shadow-len, 96) var(--sg-shadow-len, 96);
-    stroke-dashoffset: var(--sg-shadow-len, 96);
-  }
-  to {
-    stroke-dasharray: var(--sg-shadow-len, 96) var(--sg-shadow-len, 96);
-    stroke-dashoffset: 0;
-  }
-}
-.sg-wheel-needle-shadow-path[style*="--sg-shadow-anim"] {
-  animation: var(--sg-shadow-anim);
-}
-@media (prefers-reduced-motion: reduce) {
-  .sg-wheel-needle-shadow-path[style*="--sg-shadow-anim"] { animation: none; }
-}
-.sg-wheel-sweep-wedge {
-  fill: none;
-  stroke: var(--sg-warm);
-  stroke-width: 1;
-  opacity: .15;
-}
-.sg-wheel.is-sweeping .sg-wheel-sweep {
-  opacity: 1;
-  animation: sg-wheel-sweep-rot 3.5s linear forwards;
-}
-@keyframes sg-wheel-sweep-rot {
-  from { transform: rotate(-360deg); }
-  to   { transform: rotate(0deg); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sg-wheel.is-sweeping .sg-wheel-sweep { animation: none; opacity: 0; }
-}
-
-/* 中心读数：仪表排法 —— 名称大字、日期小字等宽。
-   inset 21.5% 对齐新的中心留白 r150（180→150 后中心收了一圈，读数才不悬空）。 */
-.sg-wheel-center {
-  position: absolute;
-  inset: 21.5%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: .35rem;
-  text-align: center;
-  pointer-events: none;
-  transition: opacity .3s ease-out;
-}
-.sg-wheel-center-name {
-  font-family: var(--font-serif);
-  font-size: clamp(1.3rem, 2.9vw, 1.82rem);
-  letter-spacing: .08em;
-  line-height: 1.3;
-  color: var(--sg-text);
-}
-.sg-wheel-center-sub {
-  font-family: var(--sg-num);
-  font-size: .75rem; /* 2026-11-28 P1-3：副题含「N 篇」，.7rem → .72rem */
-  letter-spacing: .12em;
-  line-height: 1.6;
-  color: var(--sg-muted);
-}
-
-/* R2-3 三候点改小 + 加 caption：点本身只作指示，「二候 · 麋角解」才说得清含义。
-   当前候填朱，其余 10% 朱描边，点径缩到 10px，caption 用等宽小号淡墨。 */
-.sg-wheel-hou-dots {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: .35rem;
-  margin-top: .55rem;
-}
-.sg-wheel-hou-dots .sg-wheel-hou-dots-row {
-  display: flex;
-  gap: 8px;
-}
-.sg-wheel-hou-dots i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--sg-warm) 10%, transparent);
-}
-.sg-wheel-hou-dots i.is-now {
-  background: var(--sg-warm);
-  border-color: var(--sg-warm);
-}
-.sg-wheel-hou-caption {
-  font-family: var(--sg-num);
-  font-size: .75rem; /* 2026-11-28 P1-3：候名是中文，.58rem → .72rem */
-  letter-spacing: .08em;
-  color: var(--sg-muted);
-  opacity: .85;
-}
-
-/* ---------- 移动端滑条 + 12 格宫条 ---------- */
-.sg-season-strip { display: none; }
-.sg-strip-terms {
-  display: flex;
-  gap: .4rem;
-  overflow-x: auto;
-  padding: .2rem 0 .6rem;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-}
-.sg-strip-terms li { flex: 0 0 auto; scroll-snap-align: center; }
-.sg-strip-term {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: .1rem;
-  min-width: 3.5rem;
-  padding: .4rem .45rem;
-  border: 1px solid var(--sg-line);
-  border-radius: var(--sg-radius-inner);
-  font-family: var(--font-serif);
-  font-size: .82rem;
-  color: var(--sg-muted);
-}
-.sg-strip-term em { font-style: normal; font-size: .75rem; color: var(--sg-muted); font-variant-numeric: tabular-nums; }
-.sg-strip-term.is-empty { opacity: .45; }
-.sg-strip-term.is-empty em { opacity: .6; }
-.sg-strip-term.is-current { border-color: var(--sg-accent-deep); color: var(--sg-text); }
-.sg-strip-term.is-sel { border-color: var(--sg-warm); color: var(--sg-warm); }
-
-.sg-strip-gongs {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 3px;
-  align-items: end;
-  margin-top: .1rem;
-}
-.sg-strip-gong {
-  position: relative;
-  display: block;
-  height: .7rem;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--sg-text) 6%, transparent);
-}
-.sg-strip-gong.has-content { box-shadow: inset 0 -2px 0 var(--sg-accent-deep); }
-.sg-strip-gong.is-sel { background: var(--sg-warm); }
-.sg-strip-gong span {
-  position: absolute;
-  top: calc(100% + .2rem);
-  left: 0;
-  font-size: .75rem; /* 2026-11-28 P1-3：宫名是中文，.68rem → .72rem */
-  color: var(--sg-muted);
-  letter-spacing: .04em;
-  white-space: nowrap;
-}
-.sg-strip-gong:last-child span { left: auto; right: 0; }
-.sg-strip-gong i { display: none; }
 
 /* ============================================================
    幕二 · 年表（与舞台同处一张纸）
@@ -1100,14 +388,10 @@ html.dark .sg-season {
   color: var(--sg-muted);
 }
 
-/* ---------- P1-16 三候尺（幕二顶部，压在 .sg-range-head 的线上）----------
-   三段等宽 grid，2px 朱线在顶部标当前候；候应转墨，其余淡墨。
-   点击跳到对应候组锚点（.sg-range-hou 带 id）。 */
 .sg-range-hou-rail {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0 0 2.5rem;
-  border-bottom: 1px solid var(--sg-line);
+  margin: 0 0 .5rem;
 }
 .sg-range-hou-btn {
   display: grid;
@@ -1376,7 +660,7 @@ html.dark .sg-season {
 .sg-table tr.is-now td.is-num { font-weight: 600; }
 
 /* 展开 24 节气：一枚朱线小签，与求签同一套手感 */
-.sg-table-more { margin-top: 1.5rem; }
+.sg-table-more { margin-top: 1.5rem; overflow-x: auto; }
 .sg-table-more summary {
   display: inline-flex;
   align-items: center;
@@ -1500,7 +784,7 @@ html.dark .sg-season {
   display: flex;
   flex-direction: column;
   gap: clamp(.9rem, 2.4vw, 1.3rem);
-  width: min(100%, 62rem);
+  width: min(100%, 66rem);
   margin: 0 auto;
   padding: var(--sg-sheet-y) var(--sg-sheet-x);
   background: var(--sg-card);
@@ -1573,18 +857,6 @@ html.dark .sg-season {
 .sg-hseason-meta { flex: 0 0 auto; font-family: var(--sg-num); font-size: .75rem; letter-spacing: .04em; color: var(--sg-muted); }
 .sg-hseason:hover .sg-hseason-text b { color: var(--sg-link-hot); }
 
-/* ---------- 夜间 ---------- */
-html.dark .sg-seal {
-  background:
-    radial-gradient(130% 90% at 30% 18%, rgba(255, 255, 255, .12), transparent 55%),
-    radial-gradient(130% 120% at 76% 88%, rgba(0, 0, 0, .18), transparent 62%),
-    var(--sg-warm-bright);
-  color: var(--sg-text);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--sg-warm) 30%, transparent),
-    0 2px 8px -3px color-mix(in srgb, var(--sg-warm-bright) 55%, transparent);
-}
-html.dark .sg-seal::before { border-color: color-mix(in srgb, var(--sg-warm) 30%, transparent); }
 /* 夜间：右上换成淡朱的月光晕，左上换成雾青；不再借用 --sg-glow-a（夜间是墨色，看不出光） */
 html.dark .sg-season-sheet {
   background:
@@ -1601,149 +873,10 @@ html.dark .sg-season-chronicle::after {
     color-mix(in srgb, var(--sg-text) 15%, transparent) 84%,
     transparent);
 }
-html.dark .sg-wheel-term-arc { fill: color-mix(in srgb, var(--sg-text) 5%, transparent); }
-/* 夜间：当令 / 求签命中块用暖一档的淡朱（warm-bright），字压焦墨 */
-html.dark .sg-wheel-term.is-current .sg-wheel-term-arc,
-html.dark .sg-wheel-term.is-sel .sg-wheel-term-arc { fill: var(--sg-warm-bright); stroke: var(--sg-warm-bright); }
-html.dark .sg-wheel-term.is-sel .sg-wheel-term-label { fill: var(--sg-text); }
-
-/* 第六十七轮 求签时段：盘一转起来（is-drawing）与落章停驻（is-stamped）期间，
-   当令块退回普通节气色，命中块是盘面上唯一的朱印；跳转后由服务端重新排座次。
-   昼夜各写一档：夜里当令基态是 5% 墨底，比昼档多一档才看得见。 */
-.sg-wheel-plot.is-drawing .sg-wheel-term.is-current .sg-wheel-term-arc,
-.sg-wheel.is-stamped .sg-wheel-term.is-current .sg-wheel-term-arc {
-  fill: color-mix(in srgb, var(--sg-text) 3%, transparent);
-  stroke: color-mix(in srgb, var(--sg-text) 22%, transparent);
-  stroke-width: 1;
-  transform: none;
-}
-.sg-wheel-plot.is-drawing .sg-wheel-term.is-current .sg-wheel-term-label,
-.sg-wheel.is-stamped .sg-wheel-term.is-current .sg-wheel-term-label { fill: var(--sg-text); }
-html.dark .sg-wheel-plot.is-drawing .sg-wheel-term.is-current .sg-wheel-term-arc,
-html.dark .sg-wheel.is-stamped .sg-wheel-term.is-current .sg-wheel-term-arc { fill: color-mix(in srgb, var(--sg-text) 5%, transparent); }
-html.dark .sg-wheel-plot.is-drawing .sg-wheel-term.is-current .sg-wheel-term-label,
-html.dark .sg-wheel.is-stamped .sg-wheel-term.is-current .sg-wheel-term-label { fill: var(--sg-text); }
-html.dark .sg-range-card-body { background: linear-gradient(to top, rgba(8, 7, 10, .88), rgba(8, 7, 10, 0)); }
-
-/* ---------- 动效节奏（四层，全部可关） ---------- */
-@keyframes sg-rise {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* 进场用纯 CSS animation（both 填充），不依赖 JS：
-     JS 挂了或 PJAX 未接管时内容照样可见，只是没有那 0.6s 的上浮。 */
-  [data-sg-stage] { animation: sg-rise .62s var(--sg-ease) both; }
-  [data-sg-reveal] { animation: sg-rise .62s var(--sg-ease) both; }
-  .sg-season-chronicle { animation-delay: .09s; }
-  .sg-season-colophon { animation-delay: .16s; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sg-range-card-img { transition: none; }
-  .sg-wheel-pulse { animation: none; opacity: 0; }
-  /* 求签不转：直接落到结果（JS 也走 reduced-motion 分支，这里兜底） */
-  .sg-wheel-plot.is-drawing .sg-wheel-rotor,
-  .sg-wheel-plot.is-drawing::after,
-  .sg-wheel-plot.is-snapping .sg-wheel-rotor,
-  .sg-wheel-plot.is-snapping::after,
-  .sg-wheel-plot.is-drawing .sg-wheel-term-label,
-  .sg-wheel-plot.is-drawing .sg-wheel-gong-label,
-  .sg-wheel-plot.is-drawing .sg-wheel-year-label,
-  .sg-wheel-plot.is-snapping .sg-wheel-term-label,
-  .sg-wheel-plot.is-snapping .sg-wheel-gong-label,
-  .sg-wheel-plot.is-snapping .sg-wheel-year-label { transition: none; }
-  [data-sg-stage],
-  [data-sg-reveal] { animation: none; }
-}
-
-/* ---------- 断点 ---------- */
-/* P1-10：1080 以下 8+4 栅格退为「盘 → 读数」纵向堆叠，读数栏改盘下 2×2，仍读得成「仪表」 */
-@media (max-width: 1080px) {
-  .sg-season-stage {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
-    grid-template-areas:
-      "copy"
-      "instrument";
-  }
-  .sg-stage-copy { grid-area: copy; text-align: center; }
-  .sg-stage-instrument {
-    grid-area: instrument;
-    /* minmax(0,…) 而非 1fr：滑条 24 格的 min-content 会把 auto 下限撑到整条轨宽 */
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    gap: clamp(1rem, 3vw, 1.6rem);
-    padding-top: 1rem;
-    border-top: 1px dashed color-mix(in srgb, var(--sg-line) 60%, transparent);
-  }
-  .sg-wheel { width: min(28rem, 100%); }
-  .sg-stage-readings {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .8rem 1.4rem;
-    width: min(34rem, 100%);
-    margin: 0 auto;
-    padding-left: 0;
-    border-left: none;
-    padding-top: 1rem;
-    border-top: 1px dashed color-mix(in srgb, var(--sg-line) 60%, transparent);
-  }
-  .sg-reading { grid-template-columns: auto; gap: .2rem; }
-}
-
 @media (max-width: 900px) {
-  /* 手机上：纸本来就窄，环境光根本看不出来，直接去掉，留纯纸色最干净（P0-5 手机实纸） */
-  .sg-season-sheet,
-  html.dark .sg-season-sheet {
-    /* 用 background-color + background-image:none 而不是简写：简写在某些层叠顺序下
-       会被上面的渐变吃掉，留下一条「上暖下白」的分界线。 */
-    background-color: var(--sg-card);
-    background-image: none;
-  }
-  .sg-season-stage { min-height: 0; }
   .sg-range-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-/* 手机上不再换一套界面：轮盘裁到内环（24 节气交给滑条），仍是同一台仪器 */
 @media (max-width: 640px) {
-  .sg-season-stage { padding-top: 1.2rem; }
-  .sg-season-title { font-size: 1.9rem; }
-  .sg-stage-romance { font-size: .88rem; gap: .7rem; }
-  /* 手机上不裁环：裁到内环只剩一圈细带，像残件。改为整轮可见 + 把字号目标压到 12px，
-     由 JS 按 520 视角换算（不再手写 22/19/16px 三行魔法数字，那三行只在某一档盘宽下对）。
-     盘宽同时从 17.5rem 抬到 19rem / 88vw：12px 的两个汉字要 24px，扇区弧长（r210、15°）
-     在 280px 盘上只有 29.6px，会贴字；304px 盘上 32px 才松得开。 */
-  .sg-wheel { width: min(19rem, 88vw); --sg-wheel-target: 13; }
-  /* 2026-11-28 手机端宫名隐藏：r164 的宫环在 300px 盘上弧长只有 ~24px，两个字必然贴边；
-     色块与 12 道宫界刻度仍在，宫名由底部 12 格宫条的 title/aria-label 承担。
-     腾出的字号预算给节气名：12 → 13。 */
-  .sg-wheel-gong-label { display: none; }
-  .sg-wheel-year-label { display: none; }
-  .sg-wheel-years { flex-wrap: nowrap; }
-  .sg-wheel-years .sg-year { padding: .18rem .42rem; font-size: .75rem; }
-  .sg-wheel-year-step { width: 1.7rem; height: 1.7rem; font-size: .9rem; }
-  .sg-wheel-center-name { font-size: 1.02rem; letter-spacing: .04em; }
-  .sg-wheel-center-sub { font-size: .75rem; letter-spacing: .06em; }
-  .sg-wheel-plot::after { display: none; }
-  .sg-wheel-draw-en { display: none; }
-  .sg-stage-gauges { gap: .7rem 1rem; }
-  .sg-gauge-k { font-size: .75rem; letter-spacing: .16em; } /* 2026-11-28 P1-3：表键是中文，.64rem → .72rem */
-  .sg-gauge-v { font-size: .95rem; }
-  .sg-wheel-center-sub { font-size: .75rem; letter-spacing: .06em; } /* P1-3：含「N 篇」，.6rem → .72rem */
-
-  /* 2026-11-28 P1-12 遗留：窄屏上盘面裁切后日轨弧与晷影只剩残段，观感像 bug；
-     日点也一起收（三候进度已由滑条与候注承担）。 */
-  .sg-wheel-sun,
-  .sg-wheel-needle-shadow { display: none; }
-
-  /* 整页已经是一张纸，小条不该再套一张白卡（会在纸里再切出第三块）。
-     改成纸面直排，只用一条淡分隔说明「这里是可横滑的 24 节气」。 */
-  .sg-season-strip {
-    display: block;
-    margin-bottom: 1.4rem;
-    padding: .1rem 0 1.1rem;
-  }
   .sg-range-grid { grid-template-columns: minmax(0, 1fr); }
   .sg-range-photos { grid-template-columns: minmax(0, 1fr); }
   .sg-season-chronicle::before { left: .55rem; }
@@ -1762,61 +895,52 @@ html.dark .sg-range-card-body { background: linear-gradient(to top, rgba(8, 7, 1
   .sg-table td.is-link { width: 2rem; }
   .sg-table-more summary { font-size: .75rem; padding: .35rem .7rem; }
 }
-
-
-/* ============================================================
-   天空 · 黄道弧与热力弧（升级，season-sky.ts 绘制）
-   滚动长纸 = 太阳走一年：黄道弧拱在舞台背后，24 道刻度对应节气，
-   当前太阳是呼吸的朱点；每节气的篇数化作沿弧伸展的短刺（热力弧）。
-   星层按深度随滚动缓移，reduced-motion 下静止。
-   ============================================================ */
-.sg-season-stage { position: relative; }
-.sg-season-sky {
-  position: absolute;
-  inset: -6% -4% auto;
-  height: min(46vh, 320px);
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  /* P2-7：左文右器布局下，弧与星只留在仪表一侧；文案列底下渐隐为空，
-     标题与定调句不再压在刻度线上 */
-  -webkit-mask: linear-gradient(90deg, transparent 0, transparent 16%, #000 42%);
-  mask: linear-gradient(90deg, transparent 0, transparent 16%, #000 42%);
+@container almanac (max-width: 565px) {
+  .sg-season-mast { right: 2%; }
+  .sg-season-mast h1 { font-size: 19px; }
+  .sg-season-heading { left: 6%; }
+  .sg-season-heading p { font-size: 16px; }
+  .sg-orbit { grid-template-columns: 0 1fr 0; }
+  .sg-orbit [data-step]:not([hidden]) { display: none; }
+  .sg-orbit-term:not([hidden]) { font-size: 15px; }
+  .sg-orbit-term small { font-size: 11px; }
+  .sg-season-journal { grid-template-columns: auto minmax(0, 1fr); padding: 19px 5%; gap: 15px; min-height: 140px; }
+  .sg-season-journal time { padding-right: 15px; }
+  .sg-season-journal b { font-size: 31px; }
+  .sg-season-writing h2 { padding-right: 50px; font-size: 19px; }
+  .sg-season-writing p { font-size: 14px; }
+  .sg-season-sprig { width: 68px; height: 53px; position: absolute; right: 4%; top: 7px; opacity: .68; }
+  .sg-season-tools { gap: 11px; margin: 0 5%; }
+  .sg-season-tools :is(summary, .sg-season-today, .sg-wheel-draw) { gap: 4px; }
+  .sg-range-hou-rail { grid-template-columns: 1fr; }
+  .sg-range-hou-btn { grid-template: auto / 37px 1fr auto; text-align: left; align-items: baseline; }
+  .sg-range-hou-btn + .sg-range-hou-btn { border-left: none; }
+  .sg-range-hou-date { font-family: Georgia, serif; opacity: 1; }
 }
-/* P2-7：纵向堆叠后文案在舞台顶部，天空改为自上而下渐显，避开文案。
-   必须写在上面基规则之后：同特异性下后写者胜，放进前面的断点块会被基规则盖掉。 */
-@media (max-width: 1080px) {
-  .sg-season-sky {
-    -webkit-mask: linear-gradient(180deg, transparent 0, #000 62%);
-    mask: linear-gradient(180deg, transparent 0, #000 62%);
+@container almanac (max-width: 370px) {
+  .sg-season-sprig { display: none; }
+  .sg-season-mast a:not([hidden]) { width: 39px; }
+  .sg-season-mast h1 span { margin-left: 6px; padding-left: 8px; }
+  .sg-season-heading { top: 23%; }
+  .sg-season-writing h2 { padding-right: 0; font-size: 18px; }
+  .sg-season-tools { gap: 7px; }
+  .sg-wheel-draw:not([hidden]) { padding: 0 6px; }
+  .sg-orbit-term:not([hidden]) { font-size: 14px; }
+}
+@media (max-width: 1023.98px) and (max-height: 850px) {
+  body:has([data-sg-rightside]) .sg-season-tools {
+    margin-right: max(5%, calc(4.25rem - (100vw - 100cqw) / 2 + env(safe-area-inset-right, 0px)));
+  }
+  body:has([data-sg-rightside]) .sg-wheel-years { margin-inline: max(5.5%, calc(4.25rem - (100vw - 100cqw) / 2)); }
+  @container almanac (max-width: 330px) {
+    .sg-season-today svg { display: none; }
   }
 }
-.sg-season-sky svg { display: block; width: 100%; height: 100%; }
-.sg-season-sky .sky-arc {
-  fill: none;
-  stroke: color-mix(in srgb, var(--sg-text) 16%, transparent);
-  stroke-width: 1.2;
+@media (max-width: 1023.98px) and (max-height: 600px) {
+  body:has([data-sg-rightside]) .sg-orbit {
+    inset-inline: max(0px, calc(3.875rem - (100vw - 100cqw) / 2 + env(safe-area-inset-right, 0px)));
+  }
 }
-.sg-season-sky .sky-tick {
-  stroke: color-mix(in srgb, var(--sg-text) 18%, transparent);
-  stroke-width: 1;
-}
-.sg-season-sky .sky-tick.is-now { stroke: var(--sg-warm); }
-.sg-season-sky .sky-sun { fill: var(--sg-warm); }
-.sg-season-sky .sky-bar {
-  stroke: color-mix(in srgb, var(--sg-text) 36%, transparent);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.sg-season-sky .sky-bar.is-hot { stroke: var(--sg-warm); opacity: .9; }
-.sg-season-sky .sky-star { fill: color-mix(in srgb, var(--sg-text) 26%, transparent); }
-.sg-season-stage > .sg-stage-copy,
-.sg-season-stage > .sg-stage-instrument { position: relative; z-index: 1; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .sg-season-sky .sky-sun { animation: sg-sky-sun 3.6s ease-in-out infinite; }
-}
-@keyframes sg-sky-sun {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .5; }
+@media (prefers-reduced-motion: reduce) {
+  .sg-season-clouds img { transition: none; }
 }

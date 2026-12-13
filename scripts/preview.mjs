@@ -102,7 +102,8 @@ const NAV = [
   { name: '关于', icon: icons.user, items: [['自述', 'about'], ['友链', 'friends']] },
 ];
 
-const head = (title) => `<!DOCTYPE html>
+const navLink = (kind, slug, current) => `class="sg-${kind}-link${slug === current ? ' is-active' : ''}"${slug === current ? ' aria-current="page"' : ''} href="/preview-${slug}.html"`;
+const head = (title, current = 'index') => `<!DOCTYPE html>
 <html lang="zh-CN" class="dark sg-ready">
 <head>
 <meta charset="UTF-8">
@@ -136,12 +137,12 @@ ${js ? `<script type="module" src="${js}"></script>` : ''}
     <a class="sg-brand" href="/preview-index.html" aria-label="Xinghuisamaの空璃"><span class="sg-brand-full">Xinghuisama<span class="sg-brand-accent">の</span></span><span class="sg-brand-short">空璃</span></a>
     <a class="sg-nav-page" data-sg-nav-page href="#" data-tip="回到顶部" hidden></a>
     <nav class="sg-nav-links" aria-label="主导航">
-      <a class="sg-nav-link is-active" aria-current="page" href="/preview-index.html">首页</a>
+      <a ${navLink('nav', 'index', current)}>首页</a>
       ${NAV.map(group => `<div class="sg-nav-group" data-sg-nav-group>
         <button class="sg-nav-link sg-nav-group-btn" type="button" aria-expanded="false"><span class="sg-nav-ico">${group.icon}</span>${group.name}${icons.chevronDown}</button>
         <div class="sg-nav-group-menu">${group.items.map(([name, slug]) => `<a class="sg-nav-group-item" href="/preview-${slug}.html">${name}</a>`).join('')}</div>
       </div>`).join('')}
-      <a class="sg-nav-link" href="/preview-season.html">${icons.calendar}岁候</a>
+      <a ${navLink('nav', 'season', current)}>${icons.calendar}岁候</a>
     </nav>
     <div class="sg-nav-actions">
       <button class="sg-nav-search" type="button" data-sg-search-open aria-label="搜索" aria-haspopup="dialog" aria-controls="sg-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><kbd aria-hidden="true">Ctrl K</kbd></button>
@@ -155,9 +156,9 @@ ${js ? `<script type="module" src="${js}"></script>` : ''}
       <h2 id="sg-sheet-title">站点导航</h2>
       <button class="sg-sheet-close" type="button" data-sg-sheet-close aria-label="关闭导航" autofocus>关闭</button>
     </div>
-    <a class="sg-sheet-link is-active" aria-current="page" href="/preview-index.html">首页</a>
+    <a ${navLink('sheet', 'index', current)}>首页</a>
     ${NAV.map(group => `<p class="sg-sheet-group-name">${group.name}</p>${group.items.map(([name, slug]) => `<a class="sg-sheet-link sg-sheet-sub" href="/preview-${slug}.html">${name}</a>`).join('')}`).join('')}
-    <a class="sg-sheet-link" href="/preview-season.html">岁候</a>
+    <a ${navLink('sheet', 'season', current)}>岁候</a>
     <hr class="sg-divider">
     <button class="sg-sheet-link" type="button" data-sg-search-open aria-haspopup="dialog" aria-controls="sg-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> 搜索</button>
     <button class="sg-sheet-link" type="button" data-sg-theme-toggle>${icons.sun.replace('<svg', '<svg class="sg-i-sun"')}${icons.moon.replace('<svg', '<svg class="sg-i-moon"')} 切换昼夜</button>
@@ -1050,14 +1051,17 @@ ${foot()}`;
 
 /* ============================================================
    岁轮预览（镜像 page-season.php + partials/season-wheel.php / season-range.php / season-table.php）
-   几何、类名、data 挂点与模板逐一对应；日期取 data/season-terms.php 的 2026 行，
-   元数据镜像 lib/season.php（静态文化数据，不随构建变化）。
-   生成 1 个当令页 + 24 节气页 + 12 宫页，互相链接，供 PJAX / 拖动 / 求签验证。
+   2026 全年与相邻冬春样本共用 data/season-terms.php 的实日，元数据镜像 lib/season.php。
    ============================================================ */
 const SG_YEAR = 2026;
-const sgRow = fs.readFileSync(path.join(root, 'data/season-terms.php'), 'utf8').match(new RegExp(`${SG_YEAR} => '(\\d{96})'`))?.[1];
-if (!sgRow) { console.error('岁轮预览：data/season-terms.php 缺 2026 行'); process.exit(1); }
-const SG_DATES = Array.from({ length: 24 }, (_, i) => sgRow.slice(i * 4, i * 4 + 4));
+const SG_DAY = 86400000;
+const SG_YEARS = [SG_YEAR - 1, SG_YEAR, SG_YEAR + 1];
+const sgSource = fs.readFileSync(path.join(root, 'data/season-terms.php'), 'utf8');
+const SG_DATES = Object.fromEntries(SG_YEARS.map(year => {
+  const row = sgSource.match(new RegExp(`${year} => '(\\d{96})'`))?.[1];
+  if (!row) throw new Error(`岁轮预览：data/season-terms.php 缺 ${year} 行`);
+  return [year, row.match(/\d{4}/g).map(date => Date.UTC(year, Number(date.slice(0, 2)) - 1, Number(date.slice(2))))];
+}));
 const SG_META = [
   ['chunfen', '春分'], ['qingming', '清明'], ['guyu', '谷雨'], ['lixia', '立夏'],
   ['xiaoman', '小满'], ['mangzhong', '芒种'], ['xiazhi', '夏至'], ['xiaoshu', '小暑'],
@@ -1087,216 +1091,100 @@ const SG_GLOSS = [
   '土松了，风转暖，一切重新起头。', '雪化成雨，泥里冒出新芽。', '一声雷，虫子都醒了。',
 ];
 const SG_GONGS = [
-  ['aries', '白羊'], ['taurus', '金牛'], ['gemini', '双子'], ['cancer', '巨蟹'],
-  ['leo', '狮子'], ['virgo', '处女'], ['libra', '天秤'], ['scorpio', '天蝎'],
-  ['sagittarius', '射手'], ['capricorn', '摩羯'], ['aquarius', '水瓶'], ['pisces', '双鱼'],
+  ['aries', '白羊', '昼夜均而寒暑平，草木抽芽。'], ['taurus', '金牛', '雨水渐密，麦粒初满。'],
+  ['gemini', '双子', '昼长夜短，鸟兽换毛，藤蔓爬满了架。'], ['cancer', '巨蟹', '日到最长，暑气初盛，蝉第一次叫。'],
+  ['leo', '狮子', '一年最热，蝉声压过一切，午后常有雷。'], ['virgo', '处女', '暑退凉生，谷穗低头，开始收拾。'],
+  ['libra', '天秤', '昼夜再均，天高气清，雁开始南飞。'], ['scorpio', '天蝎', '霜落之后，昼短，万物收敛，叶落尽。'],
+  ['sagittarius', '射手', '夜一天长过一天，火与酒，走得远一点。'], ['capricorn', '摩羯', '一年最短的白天，做长久的打算。'],
+  ['aquarius', '水瓶', '寒到极处开始松动，冰下有水声。'], ['pisces', '双鱼', '雪化泥松，风里已有湿气。'],
 ];
 const SG_COUNTS = [2, 1, 0, 3, 1, 2, 4, 1, 0, 2, 1, 3, 2, 0, 1, 2, 3, 1, 2, 0, 1, 1, 2, 1];
 const SG_NOW = 16; /* 2026-11-25 → 小雪；dayInTerm = 4 → 一候 */
-const SG_NOW_HOU = 0;
 const SG_HOU_ORD = ['一候', '二候', '三候'];
-const sgMD = (mmdd) => `${mmdd.slice(0, 2)}.${mmdd.slice(2)}`;
-const sgEndMD = (i) => {
-  const cur = +SG_DATES[i], next = +SG_DATES[(i + 1) % 24];
-  const nm = SG_DATES[(i + 1) % 24];
-  const d = new Date(next < cur ? SG_YEAR + 1 : SG_YEAR, +nm.slice(0, 2) - 1, +nm.slice(2));
-  d.setDate(d.getDate() - 1);
-  return `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-};
-const sgTermURL = (i) => `/preview-season-t${i}.html`;
-const sgGongURL = (g) => `/preview-season-g${g}.html`;
-const sgGongCount = (g) => SG_COUNTS[g * 2] + SG_COUNTS[g * 2 + 1];
-const sgSeasonOf = (i) => (i >= 3 && i < 9 ? 'summer' : i >= 9 && i < 15 ? 'autumn' : i >= 15 && i < 21 ? 'winter' : 'spring');
+const SG_POST_TITLES = ['物候记', '夜航书', '玻璃与雪', '给远人的信', '炉边札记', '晴窗抄', '风土小识', '迟来的雨'];
+const sgISO = time => new Date(time).toISOString().slice(0, 10);
+const sgMD = time => sgISO(time).slice(5).replace('-', '.');
+const sgRange = (from, to) => `${sgMD(from)} – ${sgMD(to - SG_DAY)}`;
+const sgTermURL = (year, index) => `/preview-season-${year === SG_YEAR ? '' : `${year}-`}t${index}.html`;
+const sgGongURL = (year, index) => `/preview-season-${year === SG_YEAR ? '' : `${year}-`}g${index}.html`;
+const sgGongCount = index => SG_COUNTS[index * 2] + SG_COUNTS[index * 2 + 1];
 
-/* 盘面几何（与 partials/season-wheel.php 同一套公式，viewBox 520 / 圆心 260） */
-const sgPt = (r, deg) => { const a = (deg * Math.PI) / 180; return [260 + r * Math.sin(a), 260 - r * Math.cos(a)]; };
-const sgF = (n, p = 2) => Number(n.toFixed(p));
-const sgArc = (rIn, rOut, a0, a1) => {
-  const [x0, y0] = sgPt(rOut, a0), [x1, y1] = sgPt(rOut, a1), [x2, y2] = sgPt(rIn, a1), [x3, y3] = sgPt(rIn, a0);
-  return `M${sgF(x0)} ${sgF(y0)} A${rOut} ${rOut} 0 0 1 ${sgF(x1)} ${sgF(y1)} L${sgF(x2)} ${sgF(y2)} A${rIn} ${rIn} 0 0 0 ${sgF(x3)} ${sgF(y3)} Z`;
-};
-/* 日轨：与 PHP 同式，dayLon 取「今天」（244°），所有 2026 页共用 */
-const sgDayLon = SG_NOW * 15 + 15 * (4 / 15);
-const sgSinDec = Math.sin((23.44 * Math.PI) / 180) * Math.sin((sgDayLon * Math.PI) / 180);
-const sgSunH = sgF(88 + 28 * sgSinDec, 1);
-const sgShadowLen = sgF(96 - 26 * sgSinDec, 1);
-const sgSunR = 47;
-const sgSunArcR = (sgSunR * sgSunR + sgSunH * sgSunH) / (2 * sgSunH);
-const sgSunArcCy = 260 + sgSunArcR - sgSunH;
-const sgSunHalf = (Math.asin(sgSunR / sgSunArcR) * 180) / Math.PI;
-const sgSunDeg0 = 90 - sgSunHalf, sgSunDeg1 = 90 + sgSunHalf;
-const sgSunDotDeg = sgSunDeg0 + (sgSunDeg1 - sgSunDeg0) * ((SG_NOW_HOU + 0.5) / 3);
-const sgSunDotAt = (deg) => [260 + sgSunArcR * Math.sin((deg * Math.PI) / 180), sgSunArcCy - sgSunArcR * Math.cos((deg * Math.PI) / 180)];
-const [sgSDx, sgSDy] = sgSunDotAt(sgSunDotDeg);
-const [sgSunX0, sgSunY0] = sgSunDotAt(sgSunDeg0);
-const [sgSunX1, sgSunY1] = sgSunDotAt(sgSunDeg1);
-const sgMNow = Math.floor(SG_NOW / 2) * 2;
-const [sgYx, sgYy] = sgPt(248, 315);
-
-function sgWheelHTML(selTerm, selGong) {
-  const focus = selGong >= 0 ? selGong * 30 + 15 : selTerm * 15 + 7.5;
-  const rot = sgF(-focus);
-  const centerName = selGong >= 0
-    ? `${SG_GONGS[selGong][1]}宫`
-    : `${SG_META[selTerm][1]} · ${SG_GONGS[Math.floor(selTerm / 2)][1]}宫`;
-  const centerSub = selGong >= 0
-    ? `${SG_META[selGong * 2][1]} – ${SG_META[selGong * 2 + 1][1]} · ${sgGongCount(selGong)} 篇`
-    : `${sgMD(SG_DATES[selTerm])} – ${sgEndMD(selTerm)}`;
-
-  const gongs = SG_GONGS.map((g, i) => {
-    const mid = i * 30 + 15;
-    const [lx, ly] = sgPt(164, mid);
-    const span = `${SG_META[i * 2][1]} – ${SG_META[i * 2 + 1][1]}`;
-    const count = sgGongCount(i);
-    const cls = `sg-wheel-gong is-${i % 2 === 0 ? 'yang' : 'yin'}${i === selGong ? ' is-sel' : ''}${count > 0 ? '' : ' is-empty'}`;
-    return `<a class="${cls}" href="${sgGongURL(i)}" data-sg-gong-i="${i}" data-sg-label="${g[1]}宫 · ${span}" tabindex="-1"${i === selGong ? ' aria-current="true"' : ''}>
-      <title>${g[1]}宫 · ${span} · ${count === 0 ? '未落笔' : count + ' 篇'}</title>
-      <path class="sg-wheel-gong-arc" d="${sgArc(148, 180, i * 30 + 0.8, i * 30 + 29.2)}" aria-hidden="true"></path>
-      <text class="sg-wheel-gong-label" x="${sgF(lx, 1)}" y="${sgF(ly, 1)}" text-anchor="middle" dominant-baseline="middle" style="transform-origin: ${sgF(lx, 1)}px ${sgF(ly, 1)}px" aria-hidden="true">${g[1]}</text>
-    </a>`;
-  }).join('\n');
-
-  /* 宫界分隔刻：与 partials/season-wheel.php 同步（第八十一轮 宫环去棋盘） */
-  const gongTicks = Array.from({ length: 12 }, (_, k) => {
-    const [x0, y0] = sgPt(150, k * 30), [x1, y1] = sgPt(178, k * 30);
-    return `<line x1="${sgF(x0)}" y1="${sgF(y0)}" x2="${sgF(x1)}" y2="${sgF(y1)}"></line>`;
-  }).join('\n');
-
-  const terms = SG_META.map((t, i) => {
-    const mid = i * 15 + 7.5;
-    const [lx, ly] = sgPt(210, mid);
-    const [ldx0, ldy0] = sgPt(206, mid);
-    const gong = Math.floor(i / 2);
-    const count = SG_COUNTS[i];
-    const isCurrent = i === SG_NOW;
-    /* 第六十八轮 朱印独占：与 partials/season-wheel.php 同步——选中的不是当令时，当令不压墨块 */
-    const curLit = selTerm < 0 || selTerm === SG_NOW;
-    const sub = isCurrent ? '12 天后是大雪' : `${sgMD(SG_DATES[i])} – ${sgEndMD(i)}`;
-    let cls = `sg-wheel-term is-${sgSeasonOf(i)}`;
-    if (isCurrent && curLit) cls += ' is-current';
-    if (i === selTerm) cls += ' is-sel';
-    if (count === 0) cls += ' is-empty';
-    return `<a class="${cls}" href="${sgTermURL(i)}" data-sg-term-i="${i}" data-sg-gong="${gong}" data-sg-label="${t[1]} · ${SG_GONGS[gong][1]}宫" data-sg-sub="${i * 15}° · ${sub}" tabindex="${i === selTerm ? '0' : '-1'}"${i === selTerm ? ' aria-current="true"' : ''}>
-      <title>${t[1]} · ${sgMD(SG_DATES[i])} · ${count === 0 ? '未落笔' : count + ' 篇'}</title>
-      <path class="sg-wheel-term-arc" d="${sgArc(182, 238, i * 15 + 0.9, i * 15 + 14.1)}" aria-hidden="true"></path>
-      <text class="sg-wheel-term-label" x="${sgF(lx, 1)}" y="${sgF(ly, 1)}" text-anchor="middle" dominant-baseline="middle" style="transform-origin: ${sgF(lx, 1)}px ${sgF(ly, 1)}px" aria-hidden="true">${t[1]}</text>
-      <line class="sg-wheel-term-leader" x1="${sgF(ldx0, 1)}" y1="${sgF(ldy0, 1)}" x2="260" y2="260" aria-hidden="true"></line>
-    </a>`;
-  }).join('\n');
-
-  const houTicks = Array.from({ length: 24 }, (_, i) => [5, 10].map((h) => {
-    const [x0, y0] = sgPt(240, i * 15 + h), [x1, y1] = sgPt(246, i * 15 + h);
-    return `<line x1="${sgF(x0)}" y1="${sgF(y0)}" x2="${sgF(x1)}" y2="${sgF(y1)}"></line>`;
-  }).join('')).join('\n');
-
-  const marks = Array.from({ length: 12 }, (_, k) => {
-    const m = k * 2;
-    const [mx, my] = sgPt(248, m * 15);
-    return `<circle class="sg-wheel-mark${m === sgMNow ? ' is-now' : ''}" cx="${sgF(mx)}" cy="${sgF(my)}" r="${m === 0 ? 3.4 : 2.1}"></circle>`;
-  }).join('\n');
-  const [px, py] = sgPt(248, sgMNow * 15);
-
-  return `<div class="sg-wheel" data-sg-wheel>
-  <nav class="sg-wheel-disc" aria-label="二十四节气与黄道十二宫">
-    <div class="sg-wheel-plot" data-sg-wheel-plot style="--sg-rot: ${rot}deg">
-      <svg class="sg-wheel-svg" viewBox="0 0 520 520" role="group" aria-label="双刻度轮盘">
-        <g class="sg-wheel-rotor">
-          ${gongs}
-          <g class="sg-wheel-gong-ticks" aria-hidden="true">${gongTicks}</g>
-          ${terms}
-          <g class="sg-wheel-hou" aria-hidden="true">${houTicks}</g>
-          <g class="sg-wheel-etch" aria-hidden="true"><circle cx="260" cy="260" r="141"></circle><circle cx="260" cy="260" r="136" stroke-dasharray="1 5"></circle><circle cx="260" cy="260" r="182"></circle><circle cx="260" cy="260" r="238"></circle></g>
-          <g class="sg-wheel-marks" aria-hidden="true">
-            ${marks}
-            <circle class="sg-wheel-pulse" cx="${sgF(px)}" cy="${sgF(py)}" r="3"></circle>
-            <path class="sg-wheel-year" d="M${sgF(sgYx, 1)} ${sgF(sgYy, 1)} L${sgF(sgYx + 5, 1)} ${sgF(sgYy - 9, 1)}" aria-hidden="true"></path>
-            <text class="sg-wheel-year-label" x="${sgF(sgYx + 12, 1)}" y="${sgF(sgYy - 12, 1)}" text-anchor="middle" style="transform-origin: ${sgF(sgYx + 12, 1)}px ${sgF(sgYy - 12, 1)}px">岁首</text>
-          </g>
-        </g>
-        <g class="sg-wheel-needle" aria-hidden="true">
-          <line class="sg-wheel-needle-tail" x1="260" y1="36" x2="260" y2="47"></line>
-          <path class="sg-wheel-needle-body" d="M260 34 L265.5 12 L260 2 L254.5 12 Z"></path>
-          <circle class="sg-wheel-needle-tip" cx="260" cy="32" r="2.2"></circle>
-        </g>
-        <g class="sg-wheel-sun" aria-hidden="true">
-          <path class="sg-wheel-sun-track" d="M${sgF(sgSunX0)} ${sgF(sgSunY0)} A${sgF(sgSunArcR)} ${sgF(sgSunArcR)} 0 0 1 ${sgF(sgSunX1)} ${sgF(sgSunY1)}" style="--sg-sun-h: ${sgSunH};"></path>
-          <circle class="sg-wheel-sun-dot" r="2.5" cx="${sgF(sgSDx)}" cy="${sgF(sgSDy)}" data-sg-arc-cx="260" data-sg-arc-cy="${sgF(sgSunArcCy)}" data-sg-arc-r="${sgF(sgSunArcR, 3)}" data-sg-arc-deg0="${sgF(sgSunDeg0, 4)}" data-sg-arc-deg1="${sgF(sgSunDeg1, 4)}"></circle>
-        </g>
-        <g class="sg-wheel-sweep" aria-hidden="true">
-          <defs><linearGradient id="sg-sweep-grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="var(--sg-warm)" stop-opacity="0"></stop><stop offset="100%" stop-color="var(--sg-warm)" stop-opacity=".08"></stop></linearGradient></defs>
-          <path class="sg-wheel-sweep-wedge" d="M260 260 L260 40 L300 48 Z"></path>
-          <path d="M260 260 L260 40 L300 48 Z" fill="url(#sg-sweep-grad)"></path>
-        </g>
-        <g class="sg-wheel-needle-shadow" aria-hidden="true"><path class="sg-wheel-needle-shadow-path" d="M260 32 L260 ${sgF(32 + sgShadowLen, 1)}"></path></g>
-      </svg>
-      <div class="sg-wheel-center" data-sg-wheel-center>
-        <span class="sg-wheel-center-name" data-sg-wheel-name>${centerName}</span>
-        <span class="sg-wheel-center-sub" data-sg-wheel-sub>${centerSub}</span>
-        <span class="sg-wheel-hou-dots" aria-hidden="true">
-          <span class="sg-wheel-hou-dots-row">${[0, 1, 2].map((h) => `<i class="${h === SG_NOW_HOU ? 'is-now' : ''}"></i>`).join('')}</span>
-          <span class="sg-wheel-hou-caption">${SG_HOU_ORD[SG_NOW_HOU]} · ${SG_HOU[SG_NOW][SG_NOW_HOU]}</span>
-        </span>
-      </div>
-      <span class="sg-seal sg-seal--draw" aria-hidden="true">求签</span>
-    </div>
-    <ul class="sg-sr-only">${SG_META.map((t, i) => `<li><a href="${sgTermURL(i)}">${t[1]}，${sgMD(SG_DATES[i])}，${SG_COUNTS[i]} 篇</a></li>`).join('')}</ul>
-  </nav>
-  <div class="sg-wheel-foot">
-    <button type="button" class="sg-wheel-draw" data-sg-draw aria-disabled="false"><span class="sg-wheel-draw-cn">求签</span><span class="sg-wheel-draw-en">draw a lot</span></button>
-  </div>
-</div>
-<div class="sg-season-strip" data-sg-strip>
-  <ol class="sg-strip-terms" aria-label="节气滑条">${SG_META.map((t, i) => `<li><a class="sg-strip-term${i === SG_NOW ? ' is-current' : ''}${i === selTerm ? ' is-sel' : ''}${SG_COUNTS[i] === 0 ? ' is-empty' : ''}" href="${sgTermURL(i)}"${i === selTerm ? ' aria-current="true"' : ''}><span>${t[1]}</span><em>${SG_COUNTS[i] === 0 ? '–' : SG_COUNTS[i]}</em></a></li>`).join('')}</ol>
-  <ol class="sg-strip-gongs" aria-label="十二宫">${SG_GONGS.map((g, i) => `<li><a class="sg-strip-gong${i === selGong ? ' is-sel' : ''}${sgGongCount(i) > 0 ? ' has-content' : ''}" href="${sgGongURL(i)}" title="${g[1]}宫 · ${sgGongCount(i)} 篇" aria-label="${g[1]}宫，${sgGongCount(i)} 篇">${i === 0 || i === 11 ? `<span>${g[1]}</span>` : '<i></i>'}</a></li>`).join('')}</ol>
-</div>`;
+function sgTerm(year, index) {
+  const from = SG_DATES[year][index];
+  const to = SG_DATES[index === 18 ? year + 1 : year][(index + 1) % 24];
+  const hou = SG_HOU[index].map((name, part) => {
+    const start = from + part * 5 * SG_DAY;
+    const end = part === 2 ? to : start + 5 * SG_DAY;
+    return { part, name, from: start, to: end, date: sgRange(start, end), url: `/preview-season-d${sgISO(start)}.html` };
+  });
+  return { year, index, name: SG_META[index][1], from, to, hou, url: sgTermURL(year, index) };
 }
 
-const SG_POST_TITLES = ['物候记', '夜航书', '玻璃与雪', '给远人的信', '炉边札记', '晴窗抄', '风土小识', '迟来的雨'];
-function sgChronicleHTML(selTerm, selGong) {
-  const baseTerm = selGong >= 0 ? selGong * 2 : selTerm;
-  const title = selGong >= 0 ? `${SG_GONGS[selGong][1]}宫` : SG_META[selTerm][1];
-  const eyebrow = selGong >= 0 ? '这一宫' : '这一段';
-  const total = selGong >= 0 ? sgGongCount(selGong) : SG_COUNTS[selTerm];
-  const sub = selGong >= 0
-    ? `${SG_META[baseTerm][1]} – ${SG_META[baseTerm + 1][1]}`
-    : `${sgMD(SG_DATES[selTerm])} – ${sgEndMD(selTerm)} · ${SG_GLOSS[selTerm]}`;
-  const rail = [0, 1, 2].map((h) => {
-    const d0 = new Date(SG_YEAR, +SG_DATES[baseTerm].slice(0, 2) - 1, +SG_DATES[baseTerm].slice(2));
-    const fmt = (d) => `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-    const from = new Date(d0); from.setDate(from.getDate() + h * 5);
-    const to = new Date(d0); to.setDate(to.getDate() + h * 5 + 4);
-    return `<button type="button" class="sg-range-hou-btn${h === 0 ? ' is-now' : ''}" data-sg-hou-index="${h}"${h === 0 ? ' aria-current="true"' : ''}>
-      <span class="sg-range-hou-ord">${SG_HOU_ORD[h]}</span>
-      <span class="sg-range-hou-name">${SG_HOU[baseTerm][h]}</span>
-      <span class="sg-range-hou-date">${fmt(from)} – ${fmt(to)}</span>
-    </button>`;
-  }).join('');
-  /* 文章按候轮转分组；0 篇走空态（与模板一致） */
-  const groups = [[], [], []];
-  for (let k = 0; k < total; k++) groups[k % 3].push(k);
+const sgSamples = [
+  ...[16, 17, 18].map(index => sgTerm(SG_YEAR - 1, index)),
+  ...SG_META.map((_, index) => sgTerm(SG_YEAR, index)),
+  ...[19, 20, 21, 22].map(index => sgTerm(SG_YEAR + 1, index)),
+].sort((left, right) => left.from - right.from);
+const sgPages = new Map();
+for (const term of sgSamples) {
+  sgPages.set(term.url, { term, mode: 'term' });
+  for (const hou of term.hou) sgPages.set(hou.url, { term, mode: 'day', hou });
+  if (term.index % 2 === 0) sgPages.set(sgGongURL(term.year, term.index / 2), { term, mode: 'gong' });
+}
+sgPages.set('/preview-season.html', sgPages.get(sgTermURL(SG_YEAR, SG_NOW)));
+const sgPageLink = url => sgPages.has(url) ? `href="${url}"` : 'aria-disabled="true" tabindex="-1"';
+
+function sgSeasonView({ term, mode, hou = term.hou[0] }) {
+  const { year, index, name } = term;
+  const gong = SG_GONGS[Math.floor(index / 2)];
+  const terms = mode === 'gong' ? [term, sgTerm(index === 18 ? year + 1 : year, index + 1)] : [term];
+  const { from, to } = mode === 'day' ? hou : { from: term.from, to: terms.at(-1).to };
+  const dates = sgRange(from, to);
+  const title = mode === 'gong' ? `${gong[1]}宫` : mode === 'day' ? `${name} · ${SG_HOU_ORD[hou.part]}` : name;
+  const gloss = mode === 'gong' ? gong[2] : mode === 'day' ? `${SG_HOU_ORD[hou.part]} · ${hou.name}` : SG_GLOSS[index];
+  const sub = mode === 'gong' ? `${name} – ${terms[1].name} · ${gloss}` : `${dates} · ${mode === 'day' ? hou.name : gloss}`;
+  const docTitle = mode === 'gong' ? `${title} · ${name} · ${terms[1].name}` : mode === 'day' ? title : `${name} · ${gong[1]}宫`;
+  const groups = terms.flatMap(item => item.hou.map(slot => {
+    const posts = [];
+    for (let post = slot.part; post < SG_COUNTS[item.index]; post += 3) {
+      const time = slot.from + Math.floor(post / 3) * SG_DAY;
+      const heading = SG_POST_TITLES[(item.index + slot.part + post) % SG_POST_TITLES.length];
+      posts.unshift({ time, title: `${heading} · ${item.name}手记` });
+    }
+    const label = `${item.name} · ${SG_HOU_ORD[slot.part]} · ${slot.name}`;
+    return { item, slot, label, posts };
+  })).filter(group => group.posts.length && (mode !== 'day' || group.slot === hou));
+  return { term, mode, hou, gong, dates, days: (to - from) / SG_DAY, title, gloss, sub, docTitle, groups };
+}
+
+function sgChronicleHTML(view) {
+  const { term, mode, title, sub, groups } = view;
+  const { year, index } = term;
+  const selTerm = mode === 'term' ? index : -1;
+  const selGong = mode === 'gong' ? index / 2 : -1;
+  const eyebrow = mode === 'gong' ? '这一宫' : mode === 'day' ? '这一候' : '这一段';
+  const total = groups.reduce((count, group) => count + group.posts.length, 0);
   const groupsHTML = total === 0
     ? `<div class="sg-range-empty"><p>这一段还没有落笔。</p><p class="sg-range-near"><a href="/preview-season.html">回到当前这一段 →</a></p></div>`
-    : groups.map((posts, h) => posts.length === 0 ? '' : `<section class="sg-range-hou" id="hou-${baseTerm}-${h}">
-      <h3 class="sg-range-hou-title">${SG_META[baseTerm][1]} · ${SG_HOU_ORD[h]} · ${SG_HOU[baseTerm][h]}</h3>
-      <div class="sg-range-grid">${posts.map((k) => `<a class="sg-range-card is-plain" href="/preview-post.html"><span class="sg-range-card-body"><span class="sg-range-card-title">${SG_POST_TITLES[(baseTerm + h + k) % SG_POST_TITLES.length]} · ${SG_META[baseTerm][1]}手记</span><span class="sg-range-card-date">${sgMD(SG_DATES[baseTerm])} 第 ${h * 5 + k + 1} 天</span></span></a>`).join('')}</div>
+    : groups.map(({ item, slot, label, posts }) => `<section class="sg-range-hou" id="hou-${item.index}-${slot.part}">
+      <h3 class="sg-range-hou-title">${label}</h3>
+      <div class="sg-range-grid">${posts.map(post => `<a class="sg-range-card is-plain" href="/preview-post.html"><span class="sg-range-card-body"><span class="sg-range-card-title">${post.title}</span><span class="sg-range-card-date">${sgMD(post.time)}</span></span></a>`).join('')}</div>
     </section>`).join('');
-  /* 2026-11-28 A 黄道条带：与 partials/season-table.php 同构（含 sr-only 列头、墨点、黄经轴） */
   const bandHead = SG_GONGS.map((g, i) => `<th scope="col">${g[1]}宫：${SG_META[i * 2][1]} → ${SG_META[i * 2 + 1][1]}，${sgGongCount(i)} 篇</th>`).join('');
   const bandCells = SG_GONGS.map((g, i) => {
     const count = sgGongCount(i);
-    const cls = `${i === selGong ? ' is-sel' : ''}${i === Math.floor(SG_NOW / 2) ? ' is-now' : ''}`.trim();
+    const cls = `${i === selGong ? ' is-sel' : ''}${year === SG_YEAR && i === Math.floor(SG_NOW / 2) ? ' is-now' : ''}`.trim();
     const dots = count > 0 ? '<i></i>'.repeat(Math.min(count, 6)) : '<i class="is-zero"></i>';
     const spanFull = `${SG_META[i * 2][1]} → ${SG_META[i * 2 + 1][1]}`;
     const span = spanFull.replace(' → ', '→');
     const say = count === 0 ? '未落笔' : `${count} 篇`;
-    return `<td${cls ? ` class="${cls}"` : ''}><a class="sg-band-cell" href="${sgGongURL(i)}" title="${g[1]}宫 · ${spanFull} · ${say}" aria-label="${g[1]}宫，${spanFull}，${say}"><b>${g[1]}</b><span class="sg-band-span">${span}</span><span class="sg-band-dots" aria-hidden="true">${dots}</span></a></td>`;
+    return `<td${cls ? ` class="${cls}"` : ''}><a class="sg-band-cell" ${sgPageLink(sgGongURL(year, i))} title="${g[1]}宫 · ${spanFull} · ${say}" aria-label="${g[1]}宫，${spanFull}，${say}"><b>${g[1]}</b><span class="sg-band-span">${span}</span><span class="sg-band-dots" aria-hidden="true">${dots}</span></a></td>`;
   }).join('');
   const termRows = SG_META.map((t, i) => `<tr${i === selTerm ? ' class="is-sel"' : ''}>
-    <th scope="row">${t[1]}</th><td>${sgMD(SG_DATES[i])}</td><td class="is-num">${i * 15}°</td><td>${SG_GONGS[Math.floor(i / 2)][1]}宫</td><td class="is-num">${SG_COUNTS[i] > 0 ? SG_COUNTS[i] : ''}</td><td class="is-link"><a href="${sgTermURL(i)}" aria-label="查看${t[1]}的 15 天">→</a></td>
+    <th scope="row">${t[1]}</th><td>${sgMD(SG_DATES[year][i])}</td><td class="is-num">${i * 15}°</td><td>${SG_GONGS[Math.floor(i / 2)][1]}宫</td><td class="is-num">${SG_COUNTS[i] > 0 ? SG_COUNTS[i] : ''}</td><td class="is-link"><a ${sgPageLink(sgTermURL(year, i))} aria-label="查看${t[1]}的 15 天">→</a></td>
   </tr>`).join('');
   return `<section class="sg-season-chronicle" data-sg-reveal>
   <section class="sg-season-range" aria-label="这一段时间的内容" data-sg-range>
-    <div class="sg-range-hou-rail" aria-label="三候尺">${rail}</div>
     <header class="sg-range-head">
       <span class="sg-range-eyebrow">${eyebrow}</span>
       <h2 class="sg-range-title" id="sg-range-title">${title}</h2>
@@ -1304,7 +1192,7 @@ function sgChronicleHTML(selTerm, selGong) {
       <span class="sg-range-count">${total} 篇</span>
     </header>
     ${groupsHTML}
-    <div class="sg-range-notes" aria-label="这一段写下的碎语"><p class="sg-range-note">风把日子吹薄了，字还留在纸上。</p></div>
+    ${total ? '<div class="sg-range-notes" aria-label="这一段写下的碎语"><p class="sg-range-note">风把日子吹薄了，字还留在纸上。</p></div>' : ''}
   </section>
   <section class="sg-season-table" aria-label="二十四节气与黄道十二宫对照表">
     <header class="sg-table-head"><h2 class="sg-table-title">对照表</h2><p class="sg-table-note">宫界落在中气实日上，随年份浮动；篇数按发表日期统计。</p></header>
@@ -1327,63 +1215,121 @@ function sgChronicleHTML(selTerm, selGong) {
 </section>`;
 }
 
-function sgSeasonPage(selTerm, selGong) {
-  const isGong = selGong >= 0;
-  const term = isGong ? selGong * 2 : selTerm;
-  const t = SG_META[term];
-  const docTitle = isGong ? `${SG_GONGS[selGong][1]}宫 · ${t[1]} · 岁候` : `${t[1]} · ${SG_GONGS[Math.floor(term / 2)][1]}宫 · 岁候`;
-  const readings = isGong
-    ? [['黄经', `${term * 15}°`, '春分起算 · λ'], ['起于', sgMD(SG_DATES[term]), t[1]], ['跨度', '30 天', '两节气 · 一宫'], ['止于', sgEndMD(term + 1), '这一段最后一天']]
-    : term === SG_NOW
-      ? [['黄经', `${term * 15}°`, '春分起算 · λ'], ['候', '一候 · 虹藏不见', '小雪 第 1 候'], ['跨度', '15 天', '一节气的长度'], ['距大雪', '12 天', '太阳走完这一段']]
-      : [['黄经', `${term * 15}°`, '春分起算 · λ'], ['起于', sgMD(SG_DATES[term]), t[1]], ['跨度', '15 天', '一节气的长度'], ['止于', sgEndMD(term), '这一段最后一天']];
-  const prev = (term + 23) % 24, next = (term + 1) % 24;
-  return `${head(docTitle)}
+function sgWheelHTML(view) {
+  const { term, mode, hou, gong, dates, days, title, gloss, groups } = view;
+  const { year, index, name } = term;
+  const phase = (index + 3) % 24;
+  const quarter = Math.floor(phase / 6);
+  const cycle = index === 19 || index === 20 ? year - 1 : year;
+  const timeline = new Map();
+  for (const item of sgSamples) {
+    const key = (item.year - cycle) * 24 + (item.index + 5) % 24 - 2;
+    timeline.set(key, item);
+  }
+  const current = (SG_YEAR - cycle) * 24 + (SG_NOW + 5) % 24 - 2;
+  const quarters = [...'春夏秋冬'].map((label, part) => {
+    const target = part * 6 + phase % 6;
+    if (!timeline.has(target)) return '';
+    return `<a href="${timeline.get(target).url}" data-quarter-link="${part}" data-go="${target}" aria-label="${label}季"${part === quarter ? ' aria-current="true"' : ''}>${label}</a>`;
+  }).join('');
+  const points = [...timeline].map(([key, item]) => `<a class="sg-orbit-term" draggable="false" data-sg-term-i="${key}"
+        href="${item.url}" data-year="${item.year}" data-end="${sgMD(item.to - SG_DAY)}" data-gloss="${SG_GLOSS[item.index]}"
+        aria-label="${item.name}，${item.year} 年 ${sgMD(item.from)}"${key === phase ? ' aria-current="true"' : ''}${Math.abs(key - phase) > 2 ? ' hidden' : ''}>
+        <span>${item.name}</span><small>${sgMD(item.from)}</small>
+      </a>`).join('');
+  const latest = groups.at(-1);
+  const entry = latest?.posts[0];
+  const time = entry?.time ?? hou.from;
+  const rail = term.hou.map(slot => `<a class="sg-range-hou-btn${slot === hou ? ' is-now' : ''}" href="${slot.url}"${slot === hou ? ' aria-current="true"' : ''}>
+        <span class="sg-range-hou-ord">${SG_HOU_ORD[slot.part]}</span>
+        <span class="sg-range-hou-name">${slot.name}</span>
+        <span class="sg-range-hou-date">${slot.date}</span>
+      </a>`).join('');
+  return `<section class="sg-season-stage" data-sg-stage data-phase="${phase}" data-quarter="${quarter}" data-mode="${mode}">
+  <div class="sg-season-clouds" aria-hidden="true" style="--sg-cloud-position: ${[32, 73, 59, 46][quarter] + (phase % 6 - 3) * 5}%">
+    <img src="/img/season-clouds.webp" alt="" draggable="false" fetchpriority="high">
+  </div>
+  <canvas class="sg-season-fall" aria-hidden="true"></canvas>
+  <header class="sg-season-mast">
+    <h1>岁轮<span data-sg-orbit-year>${year}</span></h1>
+    <nav aria-label="选择季节">${quarters}</nav>
+  </header>
+  <div class="sg-season-heading" aria-live="polite" aria-atomic="true">
+    <h2><span data-sg-orbit-title>${mode === 'gong' ? title : name}</span><small>${'孟仲季'[Math.floor(phase % 6 / 2)]}${'春夏秋冬'[quarter]}</small></h2>
+    <div class="sg-season-dates">${dates}</div>
+    <p>${gloss}</p>
+  </div>
+  <nav class="sg-orbit" aria-label="相邻节气">
+    ${timeline.has(phase - 1) ? `<a data-step="-1" href="${timeline.get(phase - 1).url}" aria-label="上一个节气">${icons.chevronLeft}</a>` : ''}
+    <div class="sg-wheel-plot" data-sg-wheel-plot>
+      <svg aria-hidden="true" fill="none" stroke="currentColor"><path class="sg-orbit-arc"/><path class="sg-orbit-ticks"/></svg>
+      <span class="sg-orbit-pin" aria-hidden="true"></span>
+      ${points}
+    </div>
+    ${timeline.has(phase + 1) ? `<a data-step="1" href="${timeline.get(phase + 1).url}" aria-label="下一个节气">${icons.chevronRight}</a>` : ''}
+  </nav>
+</section>
+<div class="sg-season-journal">
+  <time datetime="${sgISO(time)}"><b>${sgISO(time).slice(8)}</b>${new Date(time).getUTCMonth() + 1} 月</time>
+  <div class="sg-season-writing">
+    <span>${entry ? `${latest.item.name}手记` : `${name}物候`}</span>
+    <h2>${entry ? `<a href="/preview-post.html">${entry.title}</a>` : hou.name}</h2>
+    <p>${latest?.label ?? hou.date}</p>
+  </div>
+  <canvas class="sg-season-sprig" width="260" height="210" aria-hidden="true"></canvas>
+</div>
+<div class="sg-season-tools">
+  <details class="sg-season-almanac"${mode === 'day' ? ' open' : ''}>
+    <summary>${name}三候 ${icons.chevronDown}</summary>
+    <div class="sg-season-meta">
+      <a href="${sgGongURL(index === 19 ? year - 1 : year, Math.floor(index / 2))}">${gong[1]}宫</a> ·
+      黄经 ${index * 15}° · 共 ${days} 天${current === phase ? ` · 距大雪 ${(term.to - Date.UTC(SG_YEAR, 10, 25)) / SG_DAY} 天` : ''}
+    </div>
+    <div class="sg-range-hou-rail">${rail}</div>
+  </details>
+  <a class="sg-season-today" href="/preview-season.html"${timeline.has(current) ? ` data-go="${current}"` : ''}>${icons.calendar}回到当令</a>
+  <button class="sg-wheel-draw" data-sg-draw type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>求签</button>
+</div>`;
+}
+
+function sgSeasonPage(view) {
+  const { year, index } = view.term;
+  const yearURL = target => view.mode === 'gong' ? sgGongURL(target, index / 2) : sgTermURL(target, index);
+  const years = SG_YEARS.filter(target => sgPages.has(yearURL(target)));
+  const yearStep = (step, rel, label) => {
+    const target = years[years.indexOf(year) + step];
+    return `<a class="sg-wheel-year-step${target ? '' : ' is-disabled'}" href="${target ? yearURL(target) : '#'}"${target ? '' : ' aria-disabled="true" tabindex="-1"'} rel="${rel}">${label}</a>`;
+  };
+  return `${head(`${view.docTitle} · 岁候`, 'season')}
 <main id="sg-main" tabindex="-1" class="sg-main sg-main--pad sg-season" data-sg-page="season">
   <div class="sg-season-sheet">
-  <section class="sg-season-stage" data-sg-stage data-sg-term-counts="${SG_COUNTS.join(',')}">
-    <header class="sg-stage-copy">
-      <p class="sg-stage-kicker">SEASONAL ALMANAC · 岁时记</p>
-      <h1 class="sg-season-title">岁轮</h1>
-      <p class="sg-season-sub">日子的两种读法</p>
-      <p class="sg-stage-romance">${SG_GLOSS[term]}</p>
-      <p class="sg-stage-manual">一条黄道，两种读法：节气把黄道分成二十四段，宫分成十二段。宫不是天上的星座，是同一条黄道的十二等分。</p>
-    </header>
-    <div class="sg-stage-instrument">
-      ${sgWheelHTML(selTerm, selGong)}
-      <aside class="sg-stage-readings" aria-label="这一段读数">${readings.map(([k, v, u]) => `<div class="sg-reading"><span class="sg-reading-k">${k}</span><b class="sg-reading-v">${v}</b><span class="sg-reading-u">${u}</span></div>`).join('')}</aside>
-    </div>
-    <span class="sg-seal sg-seal--stage" aria-label="当前节气 ${t[1]}">${t[1]}</span>
-  </section>
+  ${sgWheelHTML(view)}
   <nav class="sg-wheel-years" aria-label="年份">
-    <a class="sg-wheel-year-step" href="/preview-season.html" rel="prev">‹</a>
-    <div class="sg-years-row">${[2024, 2025, 2026, 2027, 2028].map((y) => `<a class="sg-year${y === SG_YEAR ? ' is-current' : ''}" href="/preview-season.html"${y === SG_YEAR ? ' aria-current="true"' : ''}>${y}</a>`).join('')}</div>
-    <a class="sg-wheel-year-step" href="/preview-season.html" rel="next">›</a>
+    ${yearStep(-1, 'prev', '‹')}
+    <div class="sg-years-row">${years.map(target => `<a class="sg-year${target === year ? ' is-current' : ''}" href="${yearURL(target)}"${target === year ? ' aria-current="true"' : ''}>${target}</a>`).join('')}</div>
+    ${yearStep(1, 'next', '›')}
   </nav>
-  ${sgChronicleHTML(selTerm, selGong)}
+  ${sgChronicleHTML(view)}
   </div>
   <footer class="sg-season-colophon" data-sg-reveal>
-    <nav class="sg-season-years" aria-label="相邻节气">
-      <div class="sg-season-nav">
-        <a href="${sgTermURL(prev)}">← 上一节气</a>
-        <a href="/preview-season.html">回到当令</a>
-        <a href="${sgTermURL(next)}">下一节气 →</a>
-      </div>
-    </nav>
     <div class="sg-season-note">
       <p>采用回归黄道，春分点为白羊宫 0°，与节气同源；不使用恒星黄道。</p>
       <p>宫界按中气实日逐年计算，不采用固定月日的通行星座表。</p>
       <p>此处为黄道十二宫（signs），非天文星座；黄道带上实际有 13 个星座，含蛇夫座。宫名取通行译名，古译作室女 / 人马 / 磨羯 / 宝瓶。</p>
-      <p>刻度原点为春分，故 1 月的节气在表盘左上（太阳黄经 285°–345° 在春分之前），这是黄道顺序，不是排版错误；纪年仍用公历年，立春只作「岁首」刻度。</p>
+      <p>长卷按日期排列，四季从立春、立夏、立秋、立冬起算。对照表按黄经排列，春分为 0°。</p>
     </div>
   </footer>
 </main>
 ${foot()}`;
 }
 
-fs.writeFileSync(path.join(dist, 'preview-season.html'), sgSeasonPage(SG_NOW, -1), 'utf8');
-for (let i = 0; i < 24; i++) fs.writeFileSync(path.join(dist, `preview-season-t${i}.html`), sgSeasonPage(i, -1), 'utf8');
-for (let g = 0; g < 12; g++) fs.writeFileSync(path.join(dist, `preview-season-g${g}.html`), sgSeasonPage(-1, g), 'utf8');
+for (const [url, sample] of sgPages) {
+  const html = sgSeasonPage(sgSeasonView(sample));
+  for (const [, target] of html.matchAll(/href="(\/preview-season[^"]*\.html)"/g)) {
+    if (!sgPages.has(target)) throw new Error(`岁轮预览：${url} 指向未生成的 ${target}`);
+  }
+  fs.writeFileSync(path.join(dist, url.slice(1)), html, 'utf8');
+}
 
 fs.writeFileSync(path.join(dist, 'preview-index.html'), indexPage, 'utf8');
 fs.writeFileSync(path.join(dist, 'preview-post.html'), postPage, 'utf8');
@@ -1560,7 +1506,24 @@ const sgExpect = {
     'sg-band-cell',
     'sg-band-axis',
     'sg-wheel-years',
-    'sg-wheel-sun',
+    'sg-season-clouds',
+    'sg-season-fall',
+    'data-sg-orbit-title',
+    'data-quarter-link',
+    'data-sg-wheel-plot',
+    'sg-orbit-arc',
+    'sg-orbit-ticks',
+    'sg-orbit-pin',
+    'sg-orbit-term',
+    'data-sg-term-i',
+    'data-step="-1"',
+    'data-step="1"',
+    'sg-season-journal',
+    'sg-season-sprig',
+    'sg-season-almanac',
+    'sg-range-hou-btn',
+    'sg-season-today',
+    'data-sg-draw',
     'sg-table-term',
   ],
   'preview-notes.html': [

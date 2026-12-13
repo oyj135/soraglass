@@ -172,6 +172,38 @@ test('selecting the displayed page cancels a pending destination', async () => {
   assert.equal(h.assigned.length, 0);
 });
 
+test('a season turn waits for both the new page and the orbit before changing history', async () => {
+  const session = setup();
+  let finish;
+  const ready = new Promise(resolve => { finish = resolve; });
+  const navigation = session.navigate('/season/?t=dongzhi', true, 32, ready);
+  await session.respond();
+  assert.equal(session.entries.length, 1);
+  assert.equal(session.mounted, 0);
+  finish();
+  await navigation;
+  assert.equal(session.location.search, '?t=dongzhi');
+  assert.equal(session.entries.at(-1).state.y, 32);
+  assert.equal(session.mounted, 1);
+});
+
+test('retargeting a season turn discards a fetched page waiting for its animation', async () => {
+  const session = setup();
+  let finish;
+  const ready = new Promise(resolve => { finish = resolve; });
+  const first = session.navigate('/season/?t=dongzhi', true, 0, ready);
+  await session.respond();
+  const last = session.navigate('/season/?t=xiaohan', true, 0, Promise.resolve());
+  finish();
+  await first;
+  assert.equal(session.mounted, 0);
+  await session.respond();
+  await last;
+  assert.equal(session.location.search, '?t=xiaohan');
+  assert.equal(session.entries.length, 2);
+  assert.equal(session.mounted, 1);
+});
+
 test('failed requests fall back to full navigation and release busy state', async () => {
   const h = setup(); h.click('/b.html'); await h.respond(undefined, { status: 500 });
   assert.deepEqual(h.assigned, ['https://theme.test/b.html']);

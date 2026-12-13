@@ -23,15 +23,14 @@ function position(url: URL, y = 0): void {
   const target = hash ? document.getElementById(hash) : null;
   if (target) target.scrollIntoView(); else window.scrollTo(0, y);
 }
-function cancelNavigation(): void {
+export function cancelNavigation(): void {
   active?.abort(); active = null; pendingHref = null; version++;
   loadingHide();
   paceFinish();
   document.documentElement.classList.remove('sg-navigating');
   document.querySelector('#sg-main')?.removeAttribute('aria-busy');
 }
-export async function navigate(href: string, push = true, y = 0, silent = false): Promise<void> {
-  /* silent：求签落地用 —— HTML 已 prefetch、朱印正在飞，全屏遮罩会把它拍进快照里 */
+export async function navigate(href: string, push = true, y = 0, ready?: Promise<void>): Promise<void> {
   const url = new URL(href, location.href);
   if (!render || !eligible(url)) { location.assign(url.href); return; }
   closeNavigationUI();
@@ -44,14 +43,14 @@ export async function navigate(href: string, push = true, y = 0, silent = false)
     }
     position(url, y); return;
   }
-  if (active && pendingHref === url.href) return;
+  if (active && pendingHref === url.href && !ready) return;
   active?.abort(); const controller = new AbortController(); active = controller; pendingHref = url.href; const id = ++version;
   const timeout = window.setTimeout(() => controller.abort(), 8000);
   document.documentElement.classList.add('sg-navigating');
   document.querySelector('#sg-main')?.setAttribute('aria-busy', 'true');
   /* 源站 pjax:send 同款：请求一发出就盖上全屏加载遮罩（heo 圆头像 + 绿点），
      顶部胶囊同时跑进度（源站 pace.js 在 pjax 期间的表现） */
-  if (!silent) loadingShow();
+  if (!ready) loadingShow();
   paceStart();
   try {
     const response = await fetch(url, { signal: controller.signal, credentials: 'same-origin', headers: { 'X-Soraglass-Navigation': '1' } });
@@ -67,66 +66,42 @@ export async function navigate(href: string, push = true, y = 0, silent = false)
        PJAX 必然有 JS，noscript 兜底在这里没有任何意义，直接剔掉。 */
     main.querySelectorAll('noscript').forEach((node) => node.remove());
     const cfg = JSON.parse(runtime.textContent || '{}') as Partial<SGConfig>;
+    if (ready) {
+      await ready;
+      if (id !== version) return;
+      main.classList.add('sg-orbit-arrival');
+    }
     const destination = new URL(response.url || url.href);
     if (!destination.hash) destination.hash = url.hash;
     if (push && destination.href !== location.href) {
       replaceState({ ...history.state, [key]: true, y: scrollY }, location.href);
-      pushState({ [key]: true, y: 0 }, destination.href);
+      pushState({ [key]: true, y }, destination.href);
     }
     paceFinish();
-    /* 岁候回归（2026-11-24）：仅「岁候 → 岁候」的站内换页启用 View Transitions ——
-       盘转针定保证了轮盘角度换页不跳，转场时盘几乎不动、只有纸面内容换。
-       不支持的浏览器 / reduced-motion / 跨页型导航一律走原路径。 */
-    const seasonToSeason = !!current.querySelector('.sg-season') && !!main.querySelector('.sg-season');
-    const vtApi = document as unknown as { startViewTransition?: (update: () => void) => { finished: Promise<void> } };
-    const useVT = typeof vtApi.startViewTransition === 'function'
-      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      && seasonToSeason;
-    const swap = (): void => {
-      disposePage();
-      document.querySelectorAll('.sg-lightbox').forEach(n => n.remove());
-      closeNavigationUI();
-      current.replaceWith(main); window.SG = cfg; document.querySelector('[data-sg-config]')?.replaceWith(runtime); document.title = next.title; currentRoute = routeKey(new URL(location.href));
-      for (const name of ['description', 'keywords', 'robots']) {
-        document.querySelector(`meta[name="${name}"]`)?.remove(); const meta = next.querySelector(`meta[name="${name}"]`); if (meta) document.head.append(meta);
-      }
-      for (const rel of ['canonical', 'prev', 'next']) {
-        document.querySelector(`link[rel="${rel}"]`)?.remove(); const link = next.querySelector(`link[rel="${rel}"]`); if (link) document.head.append(link);
-      }
-      for (const attr of ['data-sg-blur']) { const value = next.documentElement.getAttribute(attr); if (value) document.documentElement.setAttribute(attr, value); }
-      const bg = document.querySelector('[data-sg-bg]'), newBg = next.querySelector('[data-sg-bg]'); if (bg && newBg) bg.replaceWith(newBg);
-      for (const selector of ['[data-sg-nav]', '[data-sg-sheet]', '[data-sg-rightside]']) {
-        const previous = document.querySelector(selector), replacement = next.querySelector(selector);
-        if (previous && replacement) previous.replaceWith(replacement);
-      }
-      render?.(); main.setAttribute('tabindex', '-1'); (main as HTMLElement).focus({ preventScroll: true }); position(new URL(location.href), y);
-    };
-    if (useVT) {
-      /* 旧帧快照前先揭加载遮罩，转场才不会把遮罩拍进去 */
-      loadingHide();
-      document.documentElement.classList.add('sg-vt');
-      /* 求签落地（2026-11-28）：season.ts 落章时留了标记，这里给 html 加修饰类，
-         CSS 据此换成「朱印飞行 + 纸面软交叉淡入」而不是整页上浮 */
-      let sealFlight = false;
-      try { sealFlight = sessionStorage.getItem('sg-season-seal-vt') === '1'; } catch { /* 隐私模式 */ }
-      if (sealFlight) document.documentElement.classList.add('sg-vt--seal');
-      const startVT = vtApi.startViewTransition;
-      const vt = startVT?.call(document, () => { swap(); });
-      if (vt) {
-        void vt.finished.finally(() => { document.documentElement.classList.remove('sg-vt', 'sg-vt--seal'); });
-      } else {
-        document.documentElement.classList.remove('sg-vt', 'sg-vt--seal');
-      }
-    } else {
-      swap();
-      /* 新页已挂载，揭遮罩（源站 pjax:complete → endLoading） */
-      loadingHide();
+    disposePage();
+    document.querySelectorAll('.sg-lightbox').forEach(n => n.remove());
+    closeNavigationUI();
+    current.replaceWith(main); window.SG = cfg; document.querySelector('[data-sg-config]')?.replaceWith(runtime); document.title = next.title; currentRoute = routeKey(new URL(location.href));
+    for (const name of ['description', 'keywords', 'robots']) {
+      document.querySelector(`meta[name="${name}"]`)?.remove(); const meta = next.querySelector(`meta[name="${name}"]`); if (meta) document.head.append(meta);
     }
+    for (const rel of ['canonical', 'prev', 'next']) {
+      document.querySelector(`link[rel="${rel}"]`)?.remove(); const link = next.querySelector(`link[rel="${rel}"]`); if (link) document.head.append(link);
+    }
+    for (const attr of ['data-sg-blur']) { const value = next.documentElement.getAttribute(attr); if (value) document.documentElement.setAttribute(attr, value); }
+    const bg = document.querySelector('[data-sg-bg]'), newBg = next.querySelector('[data-sg-bg]'); if (bg && newBg) bg.replaceWith(newBg);
+    for (const selector of ['[data-sg-nav]', '[data-sg-sheet]', '[data-sg-rightside]']) {
+      const previous = document.querySelector(selector), replacement = next.querySelector(selector);
+      if (previous && replacement) previous.replaceWith(replacement);
+    }
+    render?.(); main.setAttribute('tabindex', '-1'); (main as HTMLElement).focus({ preventScroll: true }); position(new URL(location.href), y);
+    loadingHide();
     document.dispatchEvent(new CustomEvent('sg:navigated'));
   } catch {
+    if (id !== version) return;
     loadingHide();
     paceFinish();
-    if (id === version) location.assign(url.href);
+    location.assign(url.href);
   } finally {
     clearTimeout(timeout); if (id === version) { active = null; pendingHref = null; document.documentElement.classList.remove('sg-navigating'); document.querySelector('#sg-main')?.removeAttribute('aria-busy'); }
   }

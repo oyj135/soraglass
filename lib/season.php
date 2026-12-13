@@ -180,13 +180,9 @@ function sg_season_day_ts(int $year, int $month, int $day): int
     return gmmktime(0, 0, 0, $month, $day, $year) - sg_season_tz();
 }
 
-/**
- * 某时刻在站点的本地日期（Y-m-d）。
- * 必须走 sg_date_ts()：服务器本身已在站点时区时，直接加偏移会再多出 8 小时。
- */
-function sg_season_local_date(int $ts): string
+function sg_season_local_date(int $ts, string $format = 'Y-m-d'): string
 {
-    return date('Y-m-d', sg_date_ts($ts));
+    return gmdate($format, $ts + sg_season_tz());
 }
 
 /** 本地日序号（1970-01-01 起），用于算天数差，避免 DST 与偏移叠加。 */
@@ -302,14 +298,12 @@ function sg_season_now(?int $now = null): array
 {
     $now = $now ?? time();
     $localYear = (int) substr(sg_season_local_date($now), 0, 4);
-    $terms = sg_season_terms($localYear);
-    if (!$terms) {
-        return [];
-    }
     $pos = sg_season_at($now, $localYear);
     if (!$pos) {
         return [];
     }
+    $localYear = $pos['year'];
+    $terms = sg_season_terms($localYear);
     $term = $terms[$pos['term']];
     $today = sg_season_local_day($now);
     $endDay = sg_season_local_day($term['end']);
@@ -518,18 +512,21 @@ function sg_season_years(): array
  */
 function sg_season_range(int $from, int $to, int $year): array
 {
-    $buckets = sg_season_buckets($year);
+    $years = [sg_season_buckets($year)];
+    if ($to > (sg_season_terms($year)[18]['end'] ?? $to)) {
+        $years[] = sg_season_buckets($year + 1);
+    }
     $posts = [];
     $notes = [];
-    if ($buckets['terms']) {
-        foreach ($buckets['terms'] as $i => $items) {
+    foreach ($years as $buckets) {
+        foreach ($buckets['terms'] as $items) {
             foreach ($items as $item) {
                 if ($item['created'] >= $from && $item['created'] < $to) {
                     $posts[$item['cid']] = $item;
                 }
             }
         }
-        foreach ($buckets['notes'] as $i => $items) {
+        foreach ($buckets['notes'] as $items) {
             foreach ($items as $item) {
                 if ($item['created'] >= $from && $item['created'] < $to) {
                     $notes[$item['cid']] = $item;
@@ -716,7 +713,7 @@ function sg_season_year_of(string $date): int
  */
 function sg_season_hou_range(int $year, string $date): array
 {
-    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)) {
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
         return [];
     }
     $terms = sg_season_terms($year);
@@ -725,13 +722,16 @@ function sg_season_hou_range(int $year, string $date): array
     }
     /* 取当地正午再定位，避免 00:00 卡在日界 */
     $ts = sg_season_day_ts((int) $m[1], (int) $m[2], (int) $m[3]) + 43200;
+    if ($ts < $terms[19]['ts'] || $ts >= $terms[18]['end']) {
+        return [];
+    }
     $pos = sg_season_at($ts, $year);
     if (!$pos) {
         return [];
     }
     $term = $terms[$pos['term']];
     $from = $term['ts'] + $pos['houIndex'] * 5 * 86400;
-    $to = min($term['end'], $from + 5 * 86400);
+    $to = $pos['houIndex'] === 2 ? $term['end'] : $from + 5 * 86400;
     return [
         'from' => $from,
         'to' => $to,

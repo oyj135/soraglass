@@ -618,36 +618,6 @@ html.sg-ready .sg-post-hero img { animation: sg-imgblur .8s ease-in-out both; }
 }
 
 
-/* 岁候页间 PJAX 转场（View Transitions，navigation.ts 挂 html.sg-vt，岁候回归时恢复）：
-   旧纸面淡出微浮、新纸面落定。盘转针定的设计红利 —— 盘几乎不动，只有内容换。 */
-html.sg-vt::view-transition-old(root) { animation: sg-vt-out .32s var(--sg-ease) both; }
-html.sg-vt::view-transition-new(root) { animation: sg-vt-in .4s var(--sg-ease) both; }
-@keyframes sg-vt-out { to { opacity: 0; transform: translateY(-10px); } }
-@keyframes sg-vt-in { from { opacity: 0; transform: translateY(12px); } }
-@media (prefers-reduced-motion: reduce) {
-  html.sg-vt::view-transition-old(root),
-  html.sg-vt::view-transition-new(root) { animation: none; }
-}
-
-/* 求签落地（2026-11-28）：navigation.ts 在 sessionStorage 里有 seal 标记时给 html 加 .sg-vt--seal。
-   View Transitions 把旧页盘心朱印（.sg-seal--draw）与目标页右上角当令印（.sg-seal--stage）
-   识别为同一元素，印就从盘心「飞」到角上落定；纸面其余部分只做轻微交叉淡入，不再整页上浮，
-   否则朱印的飞行会被整页位移淹没。 */
-html.sg-vt.sg-vt--seal::view-transition-old(root) { animation: sg-vt-out-soft .26s var(--sg-ease) both; }
-html.sg-vt.sg-vt--seal::view-transition-new(root) { animation: sg-vt-in-soft .32s var(--sg-ease) both; }
-html.sg-vt.sg-vt--seal::view-transition-old(sg-seal-draw) { animation: none; }
-html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) {
-  animation: sg-seal-fly .55s cubic-bezier(.2, .8, .2, 1) both;
-}
-@keyframes sg-vt-out-soft { to { opacity: 0; } }
-@keyframes sg-vt-in-soft { from { opacity: 0; } }
-@keyframes sg-seal-fly { from { opacity: .9; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  html.sg-vt.sg-vt--seal::view-transition-old(root),
-  html.sg-vt.sg-vt--seal::view-transition-new(root),
-  html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) { animation: none; }
-}
-
 @property --sg-sky-reach { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
 @property --sg-wake { syntax: '<number>'; inherits: false; initial-value: 100; }
 

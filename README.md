@@ -46,7 +46,7 @@
       <br><sub>知识档案</sub>
     </td>
     <td width="33%" align="center" valign="top">
-      <a href=".github/readme/season.webp"><img src=".github/readme/season.webp" width="100%" alt="岁候页面预览：节气与星座主题内容"></a>
+      <a href=".github/readme/season.webp"><img src=".github/readme/season.webp" width="100%" alt="岁候页面的云海、节气弧线与手记"></a>
       <br><sub>岁候</sub>
     </td>
   </tr>
@@ -80,7 +80,7 @@
 - **个人页面**：关于、友链、项目、书签、碎语、知识档案、时光机和岁候等页面模板。
 - **画廊与附件**：配合独立的 SoraglassGallery 插件管理相册，并接入腾讯云 COS 或阿里云 OSS。
 - **AI 能力**：可配置 OpenAI 兼容服务，用于 AI 日报和 AI 助手；联网搜索为可选功能。
-- **岁候与氛围**：二十四节气与黄道十二宫轮盘，搭配季节粒子、点击涟漪和首页弹幕等效果。
+- **岁候与氛围**　沿云海天际线转动二十四节气，阅读当季手记、三候与黄道十二宫对照表。支持季节粒子、点击涟漪和首页弹幕。
 - **小站资讯**：可展示站点内容统计、天气、位置欢迎卡、农历日历与春节倒计时。
 - **音乐盒**：Meting 歌单，首页与音乐页共享播放状态，站内切页可继续播放。
 - **访问总览**：可选匿名访问统计与 ECharts 数据看板；详细统计范围和数据口径见[设置文档](https://blog.ouyangjian.com/index.php/archives/80/)。
