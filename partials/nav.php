@@ -10,8 +10,8 @@
  *
  * 分组导航（2026-11-22，参考 miraii.cn 的分组顶栏）：
  *   主路径 = Typecho 原生父子页面 —— 后台独立页选择父级后，父页自动变成
- *   顶栏「组按钮」（组名 = 父页标题），子页收进横排下拉面板，父页自身作为面板首项；
- *   未配置父子关系 → 回落现行单层导航（+「更多」兜底）。
+ *   顶栏「组按钮」（组名 = 父页标题），子页收进横排下拉面板。
+ *   未配置父子关系时，标准栏目按模板或缩略名分组，其余页面显示为直链。
  *   「首页」恒为独立直链；顶栏超限时尾部直链自动收进「更多」组。
  */
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
@@ -104,7 +104,6 @@ $sgNavGroups = [
     'archives' => '文章', 'timeline' => '文章', 'time' => '文章', 'notes' => '文章',
     'chatter' => '文章', 'moments' => '文章', 'categories' => '文章', 'label' => '文章',
     'photowall' => '画廊', 'gallery' => '画廊',
-    'nav' => '百宝箱', 'projects' => '百宝箱', 'music' => '百宝箱', 'overview' => '百宝箱', 'ai-daily' => '百宝箱', 'free-ai' => '百宝箱',
     'about' => '关于', 'friends' => '关于',
 ];
 $sgNavGroupFor = static function (array $page) use ($sgNavKey, $sgNavGroups): string {
@@ -123,7 +122,7 @@ $sgNavIcon = static function (array $page) use ($sgNavKey, $sgNavIconMap): strin
     return '<span class="sg-nav-ico">' . sg_icon($icon) . '</span>';
 };
 
-/* 先保全原生自定义组（包括有效父页自己的 URL），标准入口再归入四组。
+/* 先收集原生自定义组，再处理标准栏目和独立链接。
    用已去重的可见页面建树，隐藏父页不会把可见子页一并吞掉。 */
 $sgByCid = [];
 foreach ($sgNavItems as $sgPage) {

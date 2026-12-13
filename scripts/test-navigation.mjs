@@ -478,7 +478,9 @@ test('real navigation PHP preserves standard, custom, nested and orphaned page U
   const { html, sequence, more } = await renderNav(pages, 'daily');
   const omitted = new Set([7, 10, 13, 14, 15]);
   assertMenus(html, ['https://theme.test/', ...pages.filter(page => !omitted.has(page.cid)).map(page => page.url)]);
-  assert.deepEqual(sequence.filter(item => item.type === 'group').map(item => item.name).sort(), ['custom-parent', '文章', '画廊', '百宝箱', '关于'].sort());
+  assert.deepEqual(sequence.filter(item => item.type === 'group').map(item => item.name).sort(), ['custom-parent', '文章', '画廊', '关于'].sort());
+  assert.ok(sequence.some(item => item.type === 'link' && item.item.slug === 'projects'));
+  assert.ok(!html.includes('百宝箱'));
   assert.deepEqual(sequence.find(item => item.name === 'custom-parent').items.map(item => item.cid), [8, 9, 12], 'The custom group root is the trigger, and descendants stay available');
   assert.ok(more.length > 0, 'Exercise the overflow menu without dropping URLs');
   assert.ok(sequence.some(item => item.type === 'link' && item.item.slug === 'season'), 'Season stays a direct entry');
@@ -494,10 +496,51 @@ test('real navigation PHP keeps exactly one legacy notes fallback', async () => 
   assert.equal((html.match(/aria-current="page"/g) || []).length, 2);
 });
 
-test('free AI template uses the toolbox group with a custom slug', async () => {
-  const page = navRow(1, 'ai-guide', 0, 'page-free-ai.php');
+test('free AI uses its published title and permalink as a direct link with a custom slug', async () => {
+  const page = { ...navRow(1, 'ai-guide', 0, 'page-free-ai.php'), title: '我的 AI 清单' };
   const notes = navRow(2, 'notes');
   const { html, sequence } = await renderNav([page, notes], page.slug);
   assertMenus(html, ['https://theme.test/', page.url, notes.url]);
-  assert.equal(sequence.find(item => item.name === '百宝箱')?.items[0].slug, page.slug);
+  assert.deepEqual(sequence[0], { type: 'link', item: page });
+  assert.ok(!html.includes('百宝箱'));
+  assert.equal(html.split(page.title).length - 1, 2);
+  assert.equal((html.match(/aria-current="page" href="https:\/\/theme\.test\/ai-guide\.html"/g) || []).length, 2);
+});
+
+test('tool pages stay in page order without inventing a toolbox or a missing free AI entry', async () => {
+  const tools = ['nav', 'projects', 'music', 'overview', 'ai-daily'].map((slug, index) => navRow(index + 1, slug));
+  const notes = navRow(6, 'notes');
+  const { html, sequence } = await renderNav([...tools, notes]);
+  assertMenus(html, ['https://theme.test/', ...tools.map(page => page.url), notes.url]);
+  assert.deepEqual(sequence.filter(entry => entry.type === 'link').map(entry => entry.item.slug), tools.map(page => page.slug));
+  assert.ok(!html.includes('百宝箱'));
+});
+
+test('only the chosen parent groups free AI, including when the parent is called 百宝箱', async () => {
+  const page = navRow(1, 'free-ai', 2, 'page-free-ai.php');
+  const notes = navRow(3, 'notes');
+  const sibling = navRow(4, 'projects');
+  for (const title of ['百宝箱', '我的工具']) {
+    const parent = { ...navRow(2, 'tools'), title };
+    const { html, sequence } = await renderNav([page, parent, notes, sibling], page.slug);
+    assertMenus(html, ['https://theme.test/', page.url, notes.url, sibling.url]);
+    assert.deepEqual(sequence.find(entry => entry.name === title)?.items, [page]);
+    assert.ok(sequence.some(entry => entry.type === 'link' && entry.item.slug === sibling.slug));
+    assert.equal(html.split(title).length - 1, 2);
+    assert.equal((html.match(/aria-current="page"/g) || []).length, 2);
+  }
+  const { html, sequence } = await renderNav([page, notes]);
+  assertMenus(html, ['https://theme.test/', page.url, notes.url]);
+  assert.deepEqual(sequence[0], { type: 'link', item: page });
+  assert.ok(!html.includes('百宝箱'));
+});
+
+test('top-level free AI follows other direct links into More when the navigation is full', async () => {
+  const pages = [navRow(1, 'notes'), ...Array.from({ length: 6 }, (_, index) => navRow(2 + index, `custom-${index}`))];
+  const page = navRow(8, 'free-ai');
+  const { html, more } = await renderNav([...pages, page], page.slug);
+  assertMenus(html, ['https://theme.test/', ...pages.map(entry => entry.url), page.url]);
+  assert.deepEqual(more, [page]);
+  assert.ok(!html.includes('百宝箱'));
+  assert.equal((html.match(/aria-current="page"/g) || []).length, 2);
 });

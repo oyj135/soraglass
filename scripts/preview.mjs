@@ -94,11 +94,10 @@ const icons = {
   rss: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.3" cy="18.7" r="2.4" fill="#F7841D"/><path d="M3.4 12.4a8.2 8.2 0 0 1 8.2 8.2" fill="none" stroke="#F7841D" stroke-width="3" stroke-linecap="round"/><path d="M3.4 4.6A16.2 16.2 0 0 1 19.6 20.8" fill="none" stroke="#FBB03B" stroke-width="3" stroke-linecap="round"/></svg>',
 };
 
-/* 标准四组；桌面和移动共用同一序列，对应 nav.php 的标准模板映射。 */
+/* 桌面和移动共用同一序列，对应 nav.php 的标准模板映射。 */
 const NAV = [
   { name: '文章', icon: icons.bookOpen, items: [['归档', 'archives'], ['知识档案', 'timeline'], ['时光机', 'time'], ['碎语', 'notes']] },
   { name: '画廊', icon: icons.image, items: [['光影画廊', 'photowall']] },
-  { name: '百宝箱', icon: icons.code, items: [['书签盒', 'nav'], ['项目', 'projects'], ['音乐馆', 'music'], ['看板', 'overview']] },
   { name: '关于', icon: icons.user, items: [['自述', 'about'], ['友链', 'friends']] },
 ];
 
@@ -142,6 +141,7 @@ ${js ? `<script type="module" src="${js}"></script>` : ''}
         <button class="sg-nav-link sg-nav-group-btn" type="button" aria-expanded="false"><span class="sg-nav-ico">${group.icon}</span>${group.name}${icons.chevronDown}</button>
         <div class="sg-nav-group-menu">${group.items.map(([name, slug]) => `<a class="sg-nav-group-item" href="/preview-${slug}.html">${name}</a>`).join('')}</div>
       </div>`).join('')}
+      <a ${navLink('nav', 'nav', current)}><span class="sg-nav-ico">${icons.link}</span>书签盒</a>
       <a ${navLink('nav', 'season', current)}>${icons.calendar}岁候</a>
     </nav>
     <div class="sg-nav-actions">
@@ -158,6 +158,7 @@ ${js ? `<script type="module" src="${js}"></script>` : ''}
     </div>
     <a ${navLink('sheet', 'index', current)}>首页</a>
     ${NAV.map(group => `<p class="sg-sheet-group-name">${group.name}</p>${group.items.map(([name, slug]) => `<a class="sg-sheet-link sg-sheet-sub" href="/preview-${slug}.html">${name}</a>`).join('')}`).join('')}
+    <a ${navLink('sheet', 'nav', current)}>书签盒</a>
     <a ${navLink('sheet', 'season', current)}>岁候</a>
     <hr class="sg-divider">
     <button class="sg-sheet-link" type="button" data-sg-search-open aria-haspopup="dialog" aria-controls="sg-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> 搜索</button>
@@ -1463,7 +1464,7 @@ const navCardHtml = (s) => `<a class="sg-navbox-card" data-keywords="${s.name} $
       <span class="sg-navbox-icowrap"><span class="sg-navbox-fallback" aria-hidden="true">${s.name.slice(0, 1)}</span><img class="sg-navbox-ico" src="https://favicon.im/${new URL(s.url).host}?larger=true" alt="" loading="lazy" onerror="this.classList.add('is-broken')"></span>
       <span class="sg-navbox-text"><b>${s.name}</b><span>${s.desc}</span></span>
     </a>`;
-const navPage = `${head('网址导航 - Soraglass')}
+const navPage = `${head('网址导航 - Soraglass', 'nav')}
 <main id="sg-main" class="sg-main sg-main--pad" data-sg-page="nav">
   ${pageHead('网址导航', '收藏的网站与工具，一页打尽。', { center: true })}
   <div class="sg-navbox-wrap">
