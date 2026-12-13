@@ -316,6 +316,7 @@ async function main() {
         .filter(el => getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).opacity === '1')
         .map(el => el.dataset.bgMode),
       clean: !root.classList.contains('sg-theme-transition') && !document.querySelector('.sg-theme-flight')
+        && !root.style.getPropertyValue('--sg-flight-limit')
         && ![...root.classList].some(c => c.startsWith('sg-theme-transition--')),
     };
   })()`);
@@ -323,10 +324,16 @@ async function main() {
     const state = await themeState();
     check(name, state.mode === mode && state.saved === mode && state.wallpapers.join() === mode && state.clean, JSON.stringify(state));
   };
+  const meteorLayout = `(() => {
+    const bounds = document.querySelector('.sg-front-title').getBoundingClientRect();
+    return [bounds.x, bounds.y, bounds.width, bounds.height, scrollX, scrollY];
+  })()`;
   const checkMeteor = async (to, selector) => {
+    const before = await evalJs(meteorLayout);
     const direction = await evalJs(`(async () => {
       const root = document.documentElement;
       const button = document.querySelector(${JSON.stringify(selector)});
+      const caption = document.querySelector('.sg-front-type-text').textContent;
       const start = document.startViewTransition;
       let transition, calls = 0;
       document.startViewTransition = function (update) {
@@ -337,20 +344,40 @@ async function main() {
         button.click();
         button.click();
         await transition.ready;
-        const names = ['sg-meteor-flight', 'sg-meteor-trail', 'sg-meteor-reveal'];
+        const names = ['sg-meteor-flight', 'sg-meteor-trail', 'sg-meteor-reveal', 'sg-meteor-exposure', 'sg-meteor-companion'];
         const animations = document.getAnimations().filter(a => names.includes(a.animationName));
+        const mainAnimations = animations.filter(a => a.animationName !== 'sg-meteor-companion');
+        const companionAnimations = animations.filter(a => a.animationName === 'sg-meteor-companion');
+        const companionNames = ['sg-theme-meteor-companion-one', 'sg-theme-meteor-companion-two'];
+        const companions = [...document.querySelectorAll('.sg-theme-meteor--companion')];
         // View Transition 快照就绪后，动画仍可能在等待合成提交。
         await Promise.all(animations.map(a => a.ready));
-        const durations = animations.map(a => a.effect.getTiming().duration);
-        const delays = animations.map(a => a.effect.getTiming().delay);
-        const startTimes = animations.map(a => a.startTime);
+        const durations = mainAnimations.map(a => a.effect.getTiming().duration);
+        const delays = mainAnimations.map(a => a.effect.getTiming().delay);
+        const startTimes = mainAnimations.map(a => a.startTime);
+        const companionTimings = companionAnimations.map(a => ({
+          duration: a.effect.getTiming().duration,
+          delay: a.effect.getTiming().delay,
+        })).sort((a, b) => a.delay - b.delay);
         window.sgMeteorTest = { transition, animations };
         const source = document.querySelector('.sg-theme-meteor');
         const core = source?.querySelector('.sg-theme-meteor-core');
-        if (!core || animations.length !== 3) return { available: false, calls, count: animations.length };
+        if (!core || companions.length !== 2 || companionAnimations.length !== 2) {
+          return { available: false, calls, count: animations.length, companionCount: companions.length };
+        }
         for (const a of animations) a.pause();
+        await Promise.all(animations.map(animation => animation.ready));
         const sourceRect = source.getBoundingClientRect();
         const coreRect = core.getBoundingClientRect();
+        const trail = getComputedStyle(root, '::view-transition-new(sg-theme-trail)');
+        const trailWidth = parseFloat(trail.width);
+        const path = document.querySelector('#sg-meteor-path');
+        const pathStart = path.getPointAtLength(0).matrixTransform(path.getScreenCTM());
+        const pathEnd = path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM());
+        const titleText = document.createRange();
+        titleText.selectNodeContents(document.querySelector('.sg-front-title'));
+        const title = titleText.getBoundingClientRect();
+        const titleClearance = title.top - (pathEnd.y + (pathStart.y - pathEnd.y) * (title.left - pathEnd.x) / (pathStart.x - pathEnd.x));
         const sample = progress => {
           for (const a of animations) a.currentTime = 1000 * progress;
           const meteor = getComputedStyle(root, '::view-transition-new(sg-theme-meteor)');
@@ -360,84 +387,68 @@ async function main() {
           // 长条快照的前端是星核，以源星核的真实中心换算捕获后的锚点。
           const anchorX = (coreRect.left - sourceRect.left + coreRect.width / 2) * parseFloat(meteor.width) / sourceRect.width;
           const anchorY = (coreRect.top - sourceRect.top + coreRect.height / 2) * parseFloat(meteor.height) / sourceRect.height;
+          const fraction = parseFloat(trail.maskImage.match(/^linear-gradient[(][^%]*?([0-9.]+)%/)?.[1]) / 100;
           return {
             centerX: layoutX + originX + transform.m11 * (anchorX - originX) + transform.m21 * (anchorY - originY) + transform.m41,
             centerY: layoutY + originY + transform.m12 * (anchorX - originX) + transform.m22 * (anchorY - originY) + transform.m42,
             angle: Math.atan2(transform.m12, transform.m11),
             opacity: Number(meteor.opacity),
-            trailClip: getComputedStyle(root, '::view-transition-new(sg-theme-trail)').clipPath };
+            wakeX: pathEnd.x + (pathStart.x - pathEnd.x) * fraction,
+            wakeY: pathEnd.y + (pathStart.y - pathEnd.y) * fraction,
+            scale: Math.hypot(transform.m11, transform.m12) };
         };
-        const from = sample(.15), middle = sample(.45);
-        const clip = getComputedStyle(root, '::view-transition-new(root)').clipPath;
-        const trail = getComputedStyle(root, '::view-transition-new(sg-theme-trail)').opacity;
+        const companionOpacityAt = progress => {
+          for (const a of animations) a.currentTime = 1000 * progress;
+          return companionNames.map(name => Number(
+            getComputedStyle(root, '::view-transition-new(' + name + ')').opacity));
+        };
+        const from = sample(.15), early = sample(.30), approach = sample(.40), middle = sample(.55);
         const meteor = getComputedStyle(root, '::view-transition-new(sg-theme-meteor)');
         const captureRatio = parseFloat(meteor.width) / parseFloat(meteor.height);
         const sourceRatio = sourceRect.width / sourceRect.height;
         const tail = source.querySelector('.sg-theme-meteor-tail path');
-        const tailLength = tail.getBBox().width * sourceRect.width / source.querySelector('svg').viewBox.baseVal.width;
-        const seam = document.querySelector('#sg-meteor-path');
-        const seamMatrix = seam.getScreenCTM();
-        const seamLength = seam.getTotalLength();
-        const seamPoints = Array.from({ length: 101 }, (_, index) =>
-          seam.getPointAtLength(seamLength * index / 100).matrixTransform(seamMatrix));
-        const trailWidth = parseFloat(getComputedStyle(root, '::view-transition-new(sg-theme-trail)').width);
-        const trailLeft = document.querySelector('.sg-theme-trail').getBoundingClientRect().left;
-        const glowRadius = parseFloat(getComputedStyle(document.querySelector('.sg-theme-trail use')).strokeWidth) / 2;
-        const route = position => {
-          const x = position.centerX, y = position.centerY;
-          const distance = Math.min(...seamPoints.slice(1).map((end, index) => {
-            const start = seamPoints[index], dx = end.x - start.x, dy = end.y - start.y;
-            const t = Math.max(0, Math.min(1, ((x - start.x) * dx + (y - start.y) * dy) / (dx * dx + dy * dy)));
-            return Math.hypot(x - start.x - t * dx, y - start.y - t * dy);
-          }));
-          const insets = [...position.trailClip.matchAll(/(-?[0-9.]+)(%|px)/g)].slice(0, 4)
-            .map(match => Number(match[1]) * (match[2] === '%' ? 1 : 100 / trailWidth));
-          // computedStyle 会将四边相同的 inset 收成单值，左右需按 CSS 简写展开。
-          const left = insets[3] ?? insets[1] ?? insets[0];
-          const endpointX = trailLeft + trailWidth * left / 100;
-          const endpointSegment = seamPoints.slice(1).map((end, index) => ({ start: seamPoints[index], end }))
-            .find(({ start, end }) => endpointX >= Math.min(start.x, end.x) - .001 && endpointX <= Math.max(start.x, end.x) + .001);
-          if (!endpointSegment) return { distance, trailDistance: null, trailClip: position.trailClip };
-          const endpointRatio = (endpointX - endpointSegment.start.x) / (endpointSegment.end.x - endpointSegment.start.x);
-          const endpointY = endpointSegment.start.y + (endpointSegment.end.y - endpointSegment.start.y) * endpointRatio;
-          return { distance, trailDistance: Math.hypot(x - endpointX, y - endpointY), trailClip: position.trailClip };
-        };
-        const routes = [.10, .15, .25, .35, .45, .54, .65, .75, .80, .84].map(progress => route(sample(progress)));
+        const tailLength = tail.getBoundingClientRect().width;
+        const routes = [.15, .25, .35, .45, .50, .55, .65, .72, .78].map(progress => {
+          const point = sample(progress);
+          return Math.hypot(point.centerX - point.wakeX, point.centerY - point.wakeY);
+        });
+        const oldPage = getComputedStyle(root, '::view-transition-old(root)');
         const reveal = progress => {
           sample(progress);
           const snapshot = getComputedStyle(root, '::view-transition-new(root)');
-          const clip = snapshot.clipPath;
-          const width = parseFloat(snapshot.width), height = parseFloat(snapshot.height);
-          // Chromium serializes zero coordinates as 0px, even in a percentage polygon.
-          const points = [...clip.matchAll(/(-?[\\d.]+)(%|px)\\s+(-?[\\d.]+)(%|px)/g)].map(m => [
-            Number(m[1]) * (m[2] === '%' ? 1 : 100 / width),
-            Number(m[3]) * (m[4] === '%' ? 1 : 100 / height),
-          ]);
-          const area = Math.abs(points.reduce((sum, [x, y], i) => {
-            const next = points[(i + 1) % points.length];
-            return sum + x * next[1] - next[0] * y;
-          }, 0)) / 20000;
-          const covers = [[.01, .01], [99.99, .01], [99.99, 99.99], [.01, 99.99]].every(([x, y]) => {
-            let inside = false;
-            for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-              const [xi, yi] = points[i], [xj, yj] = points[j];
-              if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
-            }
-            return inside;
-          });
-          return { area, covers, trail: Number(getComputedStyle(root, '::view-transition-new(sg-theme-trail)').opacity),
+          const mask = snapshot.maskImage;
+          const [radiusX, radiusY, centerX = 50, centerY = 50] = mask.split(',')[0].match(/[0-9.]+%/g)?.map(parseFloat) ?? [];
+          const covers = Math.hypot(Math.max(centerX, 100 - centerX) / radiusX,
+            Math.max(centerY, 100 - centerY) / radiusY) <= .4;
+          return { radiusX, radiusY, centerX, centerY, covers, opacity: Number(snapshot.opacity),
+            stationary: snapshot.transform === 'none' && oldPage.transform === 'none',
+            exposure: oldPage.filter,
+            soft: mask.startsWith('radial-gradient(') && mask.includes(' 40%') && mask.includes(' 68%')
+              && mask.includes(' 0) 100%') && snapshot.clipPath === 'none',
+            trail: Number(getComputedStyle(root, '::view-transition-new(sg-theme-trail)').opacity),
             meteor: Number(getComputedStyle(root, '::view-transition-new(sg-theme-meteor)').opacity) };
         };
-        const cut = reveal(.55), opening = reveal(.70), opened = reveal(.85), ended = reveal(1);
-        sample(.3);
+        const crossingCompanions = companionOpacityAt(.5);
+        const initial = reveal(0), startSky = reveal(.35), crossing = reveal(.50), opening = reveal(.70);
+        const opened = reveal(.85), ended = reveal(1);
+        const endingCompanions = companionOpacityAt(1);
+        sample(.5);
         button.click();
         const overlay = document.querySelector('.sg-theme-flight');
-        return { available: true, calls, count: animations.length,
-          dx: middle.centerX - from.centerX, dy: middle.centerY - from.centerY, clip, trail,
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return { available: true, calls, count: animations.length, companionCount: companions.length, caption,
+          titleClearance,
+          dx: middle.centerX - from.centerX, dy: middle.centerY - from.centerY,
+          earlyDistance: Math.hypot(early.centerX - from.centerX, early.centerY - from.centerY),
+          lateDistance: Math.hypot(middle.centerX - approach.centerX, middle.centerY - approach.centerY),
+          scaleGain: middle.scale / from.scale, routes,
           opacity: middle.opacity, angle: middle.angle, sourceRatio, captureRatio, coreSize: coreRect.width,
+          companionSizes: companions.map(el => ({ width: el.getBoundingClientRect().width,
+            core: el.querySelector('.sg-theme-meteor-core').getBoundingClientRect().width })),
           tailSize: tailLength,
           glow: getComputedStyle(root).getPropertyValue('--sg-flight-glow').trim(),
-          routes, glowRadius, durations, delays, startTimes, cut, opening, opened, ended,
+          durations, delays, startTimes, companionTimings,
+          crossingCompanions, endingCompanions, initial, startSky, crossing, opening, opened, ended,
           ariaHidden: overlay.getAttribute('aria-hidden'), pointerEvents: getComputedStyle(overlay).pointerEvents,
           transitionPointerEvents: getComputedStyle(root, '::view-transition').pointerEvents,
           viewport: { width: innerWidth, height: innerHeight, clientWidth: root.clientWidth,
@@ -445,18 +456,30 @@ async function main() {
             overlayWidth: overlay.getBoundingClientRect().width, trailWidth } };
       } finally { delete document.startViewTransition; }
     })()`);
-    check('流星向左下掠过，光迹揭幕且忽略连点', direction.available && direction.calls === 1 && direction.count === 3
-      && direction.dx < 0 && direction.dy > 0 && direction.clip.startsWith('polygon(')
-      && Number(direction.trail) > .5 && direction.opacity === 1, JSON.stringify(direction));
-    check('星核与短尾使用完整快照，桌面与手机尺寸合适', direction.available
+    const during = await evalJs(meteorLayout);
+    check('主流星加速向左下贴近镜头，忽略连点', direction.available && direction.calls === 1 && direction.count === 6
+      && direction.companionCount === 2
+      && direction.dx < 0 && direction.dy > 0 && direction.lateDistance > direction.earlyDistance * 1.25
+      && direction.scaleGain > 1.5 && direction.crossing.trail > .5 && direction.opacity === 1, JSON.stringify(direction));
+    check('主星整条航线与首页站名保留间距', direction.available && direction.titleClearance >= 8,
+      JSON.stringify({ clearance: direction.titleClearance }));
+    check('两颗伴星错峰掠过、尺寸较小并在一秒内消散', direction.available
+      && direction.companionTimings.map(timing => timing.delay).join() === '140,320'
+      && direction.companionTimings.map(timing => timing.duration).join() === '720,600'
+      && direction.companionTimings.every(timing => timing.delay + timing.duration < 1000)
+      && direction.crossingCompanions.every(opacity => opacity > .25)
+      && direction.endingCompanions.every(opacity => opacity === 0)
+      && direction.companionSizes.every(size => size.width < direction.tailSize && size.core >= 4 && size.core <= 5),
+      JSON.stringify(direction));
+    check('星核与渐细长尾使用完整快照，桌面与手机尺寸合适', direction.available
       && Math.abs(direction.captureRatio - direction.sourceRatio) < .02 && direction.coreSize >= 6 && direction.coreSize <= 10
-      && direction.tailSize >= 100 && direction.tailSize <= 240, JSON.stringify(direction));
+      && (direction.viewport.width <= 640 ? direction.tailSize >= 128 && direction.tailSize <= 180
+        : direction.tailSize >= 260 && direction.tailSize <= 410), JSON.stringify(direction));
     check('流星尾迹朝右上，入夜冰青、天明浅金', direction.available
       && Math.cos(direction.angle) > 0 && Math.sin(direction.angle) < 0
       && direction.glow === (to === 'dark' ? '#b8e4f5' : '#f2d394'), JSON.stringify(direction));
-    check('星核全程贴合光迹端点与航线', direction.available && direction.routes
-      .every(route => Number.isFinite(route.distance) && route.distance <= 1
-        && Number.isFinite(route.trailDistance) && route.trailDistance <= 1), JSON.stringify(direction));
+    check('星核与渐隐余光沿同一航线同步加速', direction.available
+      && direction.routes.every(distance => Number.isFinite(distance) && distance <= 1), JSON.stringify(direction.routes));
     check('自然滚动页面的光迹与流星使用同一视口坐标', direction.available
       && Math.abs(direction.viewport.overlayWidth - direction.viewport.trailWidth) < 1
       && Math.abs(direction.viewport.overlayWidth - direction.viewport.width) < 1
@@ -465,21 +488,39 @@ async function main() {
       && direction.durations.every(duration => duration === 1000) && direction.delays.every(delay => delay === 0)
       && direction.startTimes.every(Number.isFinite) && Math.max(...direction.startTimes) - Math.min(...direction.startTimes) < 1,
       JSON.stringify(direction));
-    check('光迹由窄缝展开至全屏，余辉在结束时消散', direction.available && direction.cut.area > 0 && direction.cut.area < .06
-      && direction.opening.area > direction.cut.area * 4 && !direction.opening.covers
-      && direction.opened.covers && direction.opened.trail > .2
-      && direction.ended.trail === 0 && direction.ended.meteor === 0, JSON.stringify(direction));
+    check('新天色从右上渐变展开，换景前后无硬边', direction.available && direction.initial.opacity === 0
+      && direction.startSky.centerX > 80 && direction.startSky.centerY < 20
+      && [direction.startSky, direction.crossing, direction.opening, direction.opened].every((sky, index, skies) =>
+        sky.soft && (!index || (sky.radiusX > skies[index - 1].radiusX && sky.radiusY > skies[index - 1].radiusY
+          && sky.centerX < skies[index - 1].centerX && sky.centerY > skies[index - 1].centerY)))
+      && !direction.opening.covers && direction.opened.covers && direction.opened.opacity === 1,
+      JSON.stringify(direction));
+    check('旧景曝光随昼夜变化，换景后余辉消散', direction.available
+      && direction.initial.exposure === 'brightness(1)' && direction.startSky.exposure === (to === 'dark' ? 'brightness(0.82)' : 'brightness(1.12)')
+      && direction.opened.exposure === direction.initial.exposure
+      && direction.opened.meteor === 0 && direction.opened.trail > .2 && direction.ended.covers
+      && direction.ended.trail === 0 && direction.ended.meteor === 0
+      && direction.endingCompanions.every(opacity => opacity === 0), JSON.stringify(direction));
     check('流星为可穿透点击的装饰层', direction.available && direction.ariaHidden === 'true'
       && direction.pointerEvents === 'none' && direction.transitionPointerEvents === 'none', JSON.stringify(direction));
     const viewport = await evalJs('window.innerWidth');
     await shot(`theme-meteor-${viewport}-to-${to}`);
-    await evalJs(`(async () => {
+    const endCaption = await evalJs(`(async () => {
       const { transition, animations } = window.sgMeteorTest;
       animations.forEach(a => a.play());
       await transition.finished;
       delete window.sgMeteorTest;
+      return document.querySelector('.sg-front-type-text').textContent;
     })()`);
+    check('昼夜切换期间打字机保持同一段文字', direction.available && direction.caption === endCaption,
+      JSON.stringify({ start: direction.caption, end: endCaption }));
     await checkTheme(`流星转场结束后，${to}主题、存储和壁纸一致且无残留`, to);
+    const after = await evalJs(meteorLayout);
+    check('昼夜切换保持标题位置、页面比例和滚动位置', direction.available
+      && [direction.startSky, direction.crossing, direction.opening, direction.opened].every(sky => sky.stationary)
+      && [during, after].every(layout => layout.every((value, index) => Math.abs(before[index] - value) < 1)),
+      JSON.stringify({ before, during, after }));
+    return endCaption;
   };
   const checkCenteredControl = async mode => {
     const control = await evalJs(`(() => {
@@ -501,7 +542,18 @@ async function main() {
   await evalJs(`document.querySelector('[data-sg-rightside-config]').click()`);
   await sleep(550);
   await checkCenteredControl('light');
-  await checkMeteor('dark', sideToggle);
+  const typing = await evalJs(`(async () => {
+    const caption = document.querySelector('.sg-front-type-text');
+    const deadline = performance.now() + 6000;
+    while (performance.now() < deadline) {
+      if (caption.textContent.length >= 2 && caption.textContent.length <= 6) return caption.textContent;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+  })()`);
+  const paused = await checkMeteor('dark', sideToggle);
+  await sleep(300);
+  const resumed = await evalJs(`document.querySelector('.sg-front-type-text').textContent`);
+  check('首页打字机在转场结束后继续', typing && paused !== resumed, JSON.stringify({ typing, paused, resumed }));
   await checkCenteredControl('dark');
   await checkMeteor('light', sideToggle);
   await setTheme(true);
@@ -514,6 +566,8 @@ async function main() {
     ['取消', 'update => { calls++; transition = native.call(document, update); transition.skipTransition(); return transition; }', 'dark', 1],
     ['减少动态效果', '() => { calls++; throw new Error("should not start"); }', 'light', 0],
     ['已有 PJAX 转场', '() => { calls++; throw new Error("should not start"); }', 'dark', 0, 'sg-vt'],
+    ['无渐变遮罩', '() => { calls++; throw new Error("should not start"); }', 'light', 0],
+    ['无属性插值', '() => { calls++; throw new Error("should not start"); }', 'dark', 0],
   ]) {
     const motionPreference = mode === '减少动态效果' ? 'reduce' : 'no-preference';
     await send('Emulation.setEmulatedMedia', {
@@ -522,13 +576,20 @@ async function main() {
     if (transitionClass) await evalJs(`document.documentElement.classList.add(${JSON.stringify(transitionClass)})`);
     const result = await evalJs(`(async () => {
       const native = document.startViewTransition;
+      const supports = CSS.supports, register = CSS.registerProperty;
+      if (${mode === '无渐变遮罩'}) CSS.supports = (property, value) => property !== 'mask-image' && supports.call(CSS, property, value);
+      if (${mode === '无属性插值'}) CSS.registerProperty = undefined;
       let calls = 0, transition;
       document.startViewTransition = ${setup};
       try {
         document.querySelector(${JSON.stringify(sideToggle)}).click();
         await transition?.finished;
         return calls;
-      } finally { delete document.startViewTransition; }
+      } finally {
+        delete document.startViewTransition;
+        CSS.supports = supports;
+        CSS.registerProperty = register;
+      }
     })()`);
     if (transitionClass) await evalJs(`document.documentElement.classList.remove(${JSON.stringify(transitionClass)})`);
     check(`转场${mode}：View Transition 调用次数`, result === calls, String(result));

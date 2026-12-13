@@ -139,6 +139,7 @@ function initTypewriter(): void {
   const step = (): void => {
     if (!el.isConnected) return;
     if (document.hidden) { pageTimeout(step, 600); return; }   // 后台标签页不烧 CPU
+    if (document.documentElement.classList.contains('sg-theme-transition')) { pageTimeout(step, 100); return; }
     if (phase === 'typing') {
       typed = Math.min(chars.length, typed + 1);
       paint();

@@ -646,12 +646,24 @@ html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) {
   html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) { animation: none; }
 }
 
-/* 流星沿右上至左下划过，冰青／浅金光迹揭开目标主题。 */
+@property --sg-sky-reach { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+@property --sg-wake { syntax: '<number>'; inherits: false; initial-value: 100; }
+
 html.sg-theme-transition {
   --sg-flight-time: 1s;
-  --sg-flight-angle: atan2(-100dvh, 100dvw);
-  --sg-meteor-size: clamp(6.875rem, 18vw, 13.75rem);
-  --sg-meteor-anchor: clamp(5px, .81818vw, 10px);
+  --sg-flight-drop: clamp(32dvh, var(--sg-flight-limit, 60dvh), 60dvh);
+  --sg-flight-angle: atan2(calc(-1 * var(--sg-flight-drop)), 100dvw);
+  --sg-flight-acceleration: cubic-bezier(.333, .1667, .667, .5);
+  --sg-meteor-size: clamp(8.25rem, 27vw, 24rem);
+  --sg-meteor-anchor: clamp(4.5rem, 13vw, 12rem);
+  --sg-meteor-transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle));
+  --sg-companion-meteor-size: clamp(4rem, 10vw, 7rem);
+  --sg-companion-meteor-height: clamp(7px, .9vw, 11px);
+  --sg-companion-meteor-anchor: clamp(4px, .45vw, 6px);
+  --sg-companion-one-start: -2dvh auto auto 62dvw;
+  --sg-companion-one-end: calc(-2dvh + .42 * var(--sg-flight-drop)) auto auto 20dvw;
+  --sg-companion-two-start: 12dvh auto auto 102dvw;
+  --sg-companion-two-end: calc(12dvh + .42 * var(--sg-flight-drop)) auto auto 60dvw;
 }
 html.sg-theme-transition,
 html.sg-theme-transition *,
@@ -660,49 +672,49 @@ html.sg-theme-transition *::after { transition: none !important; }
 
 html.sg-theme-transition--to-dark {
   --sg-flight-glow: #b8e4f5;
-  --sg-flight-start: 100% 0;
-  --sg-flight-crack-early: polygon(100% -2%, 90% 8%, 90% 12%, 100% 2%);
-  --sg-flight-crack-mid: polygon(100% -2%, 45% 53%, 45% 57%, 100% 2%);
-  --sg-trail-early: inset(0 0 0 90%);
-  --sg-trail-mid: inset(0 0 0 45%);
-  --sg-flight-cut: polygon(100% -2%, 24% 60%, 24% 80%, 100% 2%);
-  --sg-flight-open: polygon(100% 110%, 0 210%, 0 -10%, 100% -110%);
-  --sg-trail-hidden: inset(0 0 0 100%);
-  --sg-meteor-start: 0px auto auto 100dvw;
-  --sg-meteor-early: 10dvh auto auto 90dvw;
-  --sg-meteor-midpoint: 55dvh auto auto 45dvw;
-  --sg-meteor-near: 70dvh auto auto 30dvw;
-  --sg-meteor-end: 100dvh auto auto 0px;
+  --sg-flight-halo: #50abff;
+  --sg-flight-exposure: .82;
 }
 html.sg-theme-transition--to-light {
   --sg-flight-glow: #f2d394;
-  --sg-flight-start: 100% 0;
-  --sg-flight-crack-early: polygon(100% -2%, 90% 8%, 90% 12%, 100% 2%);
-  --sg-flight-crack-mid: polygon(100% -2%, 45% 53%, 45% 57%, 100% 2%);
-  --sg-trail-early: inset(0 0 0 90%);
-  --sg-trail-mid: inset(0 0 0 45%);
-  --sg-flight-cut: polygon(100% -2%, 24% 60%, 24% 80%, 100% 2%);
-  --sg-flight-open: polygon(100% 110%, 0 210%, 0 -10%, 100% -110%);
-  --sg-trail-hidden: inset(0 0 0 100%);
-  --sg-meteor-start: 0px auto auto 100dvw;
-  --sg-meteor-early: 10dvh auto auto 90dvw;
-  --sg-meteor-midpoint: 55dvh auto auto 45dvw;
-  --sg-meteor-near: 70dvh auto auto 30dvw;
-  --sg-meteor-end: 100dvh auto auto 0px;
+  --sg-flight-halo: #ff9947;
+  --sg-flight-exposure: 1.12;
 }
 
 .sg-theme-flight { position: fixed; inset: 0 auto auto 0; width: 100dvw; height: 100dvh; pointer-events: none; }
-.sg-theme-trail { position: absolute; inset: 0; width: 100%; height: 100%; view-transition-name: sg-theme-trail; }
+.sg-theme-trail { position: absolute; inset: 0; width: 100%; height: var(--sg-flight-drop); view-transition-name: sg-theme-trail; }
 .sg-theme-meteor {
   position: absolute;
   inset: 0 auto auto 0;
-  width: var(--sg-meteor-size);
-  height: clamp(10px, 1.63636vw, 20px);
+  width: calc(var(--sg-meteor-anchor) + var(--sg-meteor-size));
+  height: calc(2 * var(--sg-meteor-anchor));
   overflow: visible;
   transform-origin: var(--sg-meteor-anchor) 50%;
   view-transition-name: sg-theme-meteor;
 }
-.sg-theme-meteor-tail { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sg-theme-meteor-tail {
+  position: absolute;
+  top: 50%;
+  left: var(--sg-meteor-anchor);
+  width: var(--sg-meteor-size);
+  height: clamp(1.625rem, 3.7vw, 3rem);
+  transform: translateY(-50%);
+  background: radial-gradient(ellipse 75% 50% at left, color-mix(in srgb, var(--sg-flight-halo) 44%, transparent), transparent);
+}
+.sg-theme-meteor:not(.sg-theme-meteor--companion)::before {
+  content: '';
+  position: absolute;
+  height: 100%;
+  aspect-ratio: 1;
+  transform: rotate(calc(0deg - var(--sg-flight-angle)));
+  background:
+    radial-gradient(ellipse 50% 1px, #fff, var(--sg-flight-glow) 14%, transparent),
+    radial-gradient(ellipse 1px 14%, #fff, transparent),
+    radial-gradient(ellipse 32% 2%, color-mix(in srgb, var(--sg-flight-glow) 70%, transparent), transparent),
+    radial-gradient(circle closest-side, #fff, var(--sg-flight-glow) 2%,
+      color-mix(in srgb, var(--sg-flight-halo) 54%, transparent) 10%,
+      color-mix(in srgb, var(--sg-flight-halo) 14%, transparent) 33%, transparent 80%);
+}
 .sg-theme-meteor-core {
   position: absolute;
   top: 50%;
@@ -714,50 +726,123 @@ html.sg-theme-transition--to-light {
   box-shadow: 0 0 5px 1px color-mix(in srgb, var(--sg-flight-glow) 82%, transparent);
   transform: translate(-50%, -50%);
 }
+.sg-theme-meteor--companion {
+  width: var(--sg-companion-meteor-size);
+  height: var(--sg-companion-meteor-height);
+  transform-origin: var(--sg-companion-meteor-anchor) 50%;
+}
+.sg-theme-meteor--companion::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #fff 0%, var(--sg-flight-glow) 32%, transparent 100%);
+  clip-path: polygon(0 50%, 18% 20%, 100% 43%, 100% 57%, 18% 80%);
+  opacity: .58;
+}
+.sg-theme-meteor--companion .sg-theme-meteor-core {
+  left: var(--sg-companion-meteor-anchor);
+  width: 5px;
+  height: 5px;
+  box-shadow: 0 0 3px 1px color-mix(in srgb, var(--sg-flight-glow) 62%, transparent);
+}
+.sg-theme-meteor--companion-one { view-transition-name: sg-theme-meteor-companion-one; }
+.sg-theme-meteor--companion-two { view-transition-name: sg-theme-meteor-companion-two; }
 
 html.sg-theme-transition::view-transition { pointer-events: none; }
 html.sg-theme-transition::view-transition-old(root),
 html.sg-theme-transition::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-html.sg-theme-transition::view-transition-new(root) { animation: sg-meteor-reveal var(--sg-flight-time) linear both; }
+html.sg-theme-transition::view-transition-old(root) { animation: sg-meteor-exposure var(--sg-flight-time) ease-in-out both; }
+html.sg-theme-transition::view-transition-new(root) {
+  mask-image: radial-gradient(
+    ellipse calc(2.05 * var(--sg-sky-reach)) calc(1.9 * var(--sg-sky-reach))
+    at calc(91% - .41 * var(--sg-sky-reach)) calc(2% + .48 * var(--sg-sky-reach)),
+    #000 40%, rgb(0 0 0 / .55) 68%, transparent 100%);
+  animation: sg-meteor-reveal var(--sg-flight-time) linear both;
+}
 html.sg-theme-transition::view-transition-group(sg-theme-trail) { animation: none; z-index: 1; }
-html.sg-theme-transition::view-transition-new(sg-theme-trail) { animation: sg-meteor-trail var(--sg-flight-time) linear both; }
+html.sg-theme-transition::view-transition-new(sg-theme-trail) {
+  --sg-wake-start: calc(var(--sg-wake) * 1%);
+  mask-image: linear-gradient(to right, transparent var(--sg-wake-start), #000 calc(var(--sg-wake-start) + 3%), transparent calc(var(--sg-wake-start) + 47%));
+  animation: sg-meteor-trail var(--sg-flight-time) var(--sg-flight-acceleration) both;
+}
 html.sg-theme-transition::view-transition-group(sg-theme-meteor) { animation: none; z-index: 2; }
 html.sg-theme-transition::view-transition-new(sg-theme-meteor) {
+  left: calc(var(--sg-wake) * 1dvw);
+  top: calc((.9 - var(--sg-wake) * .01) * var(--sg-flight-drop));
   transform-origin: var(--sg-meteor-anchor) 50%;
-  animation: sg-meteor-flight var(--sg-flight-time) linear both;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sg-flight-glow) 78%, transparent));
+  animation: sg-meteor-flight var(--sg-flight-time) var(--sg-flight-acceleration) both;
+}
+html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-one),
+html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-two) { animation: none; z-index: 1; }
+html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-one) {
+  --sg-companion-start: var(--sg-companion-one-start);
+  --sg-companion-end: var(--sg-companion-one-end);
+  --sg-companion-peak-opacity: .64;
+  transform-origin: var(--sg-companion-meteor-anchor) 50%;
+  animation: sg-meteor-companion 720ms linear 140ms both;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sg-flight-glow) 58%, transparent));
+}
+html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-two) {
+  --sg-companion-start: var(--sg-companion-two-start);
+  --sg-companion-end: var(--sg-companion-two-end);
+  --sg-companion-peak-opacity: .56;
+  transform-origin: var(--sg-companion-meteor-anchor) 50%;
+  animation: sg-meteor-companion 600ms linear 320ms both;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sg-flight-glow) 52%, transparent));
 }
 
+@keyframes sg-meteor-exposure {
+  0%, 85%, 100% { filter: brightness(1); }
+  24%, 38% { filter: brightness(var(--sg-flight-exposure)); }
+}
 @keyframes sg-meteor-reveal {
-  0% { clip-path: polygon(var(--sg-flight-start), var(--sg-flight-start), var(--sg-flight-start), var(--sg-flight-start)); }
-  8% { clip-path: var(--sg-flight-crack-early); }
-  55% { clip-path: var(--sg-flight-crack-mid); }
-  70% { clip-path: var(--sg-flight-cut); }
-  85%, 100% { clip-path: var(--sg-flight-open); animation-timing-function: cubic-bezier(.18, .75, .22, 1); }
+  0%, 12% { --sg-sky-reach: 1%; opacity: 0; }
+  35% { --sg-sky-reach: 11%; opacity: 1; }
+  50% { --sg-sky-reach: 26%; }
+  70% { --sg-sky-reach: 63%; }
+  85%, 100% { --sg-sky-reach: 100%; opacity: 1; }
 }
 @keyframes sg-meteor-trail {
-  0% { clip-path: var(--sg-trail-hidden); opacity: 0; }
-  8% { clip-path: var(--sg-trail-early); opacity: .78; }
-  55% { clip-path: var(--sg-trail-mid); opacity: .95; }
-  70% { clip-path: inset(0 0 0 30%); opacity: .9; }
-  80% { clip-path: inset(0); opacity: .78; }
-  85% { clip-path: inset(0); opacity: .72; }
-  100% { clip-path: inset(0); opacity: 0; }
+  0%, 6% { --sg-wake: 100; opacity: 0; }
+  50% { opacity: .76; }
+  78% { --sg-wake: 0; opacity: .64; }
+  100% { --sg-wake: 0; opacity: 0; }
 }
 @keyframes sg-meteor-flight {
-  0% { inset: var(--sg-meteor-start); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)) scale(.72); opacity: 0; }
-  8% { inset: var(--sg-meteor-early); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)) scale(.9); opacity: 1; }
-  55% { inset: var(--sg-meteor-midpoint); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)); opacity: 1; }
-  70% { inset: var(--sg-meteor-near); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)); opacity: .9; }
-  80% { inset: var(--sg-meteor-end); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)); opacity: .48; }
-  85%, 100% { inset: var(--sg-meteor-end); transform: translate(calc(0px - var(--sg-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)) scale(.86); opacity: 0; }
+  0%, 6% { --sg-wake: 100; transform: var(--sg-meteor-transform) scale(.38); opacity: 0; }
+  24% { transform: var(--sg-meteor-transform) scale(.52); opacity: .74; }
+  42% { transform: var(--sg-meteor-transform) scale(.82); opacity: .9; }
+  51% { transform: var(--sg-meteor-transform) scale(1.18); opacity: 1; }
+  60% { transform: var(--sg-meteor-transform) scale(1.06); opacity: 1; }
+  78%, 100% { --sg-wake: 0; transform: var(--sg-meteor-transform) scale(.82); opacity: 0; }
+}
+@keyframes sg-meteor-companion {
+  0% { inset: var(--sg-companion-start); transform: translate(calc(0px - var(--sg-companion-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)) scale(.72); opacity: 0; }
+  12% { opacity: var(--sg-companion-peak-opacity); }
+  78% { opacity: var(--sg-companion-peak-opacity); }
+  100% { inset: var(--sg-companion-end); transform: translate(calc(0px - var(--sg-companion-meteor-anchor)), -50%) rotate(var(--sg-flight-angle)) scale(.82); opacity: 0; }
+}
+
+@media (max-width: 640px) {
+  html.sg-theme-transition {
+    --sg-companion-meteor-size: clamp(3.5rem, 18vw, 4.5rem);
+    --sg-companion-meteor-height: 7px;
+    --sg-companion-meteor-anchor: 4px;
+  }
+  html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-one) { --sg-companion-peak-opacity: .52; }
+  html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-two) { --sg-companion-peak-opacity: .46; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sg-theme-flight { display: none; }
+  html.sg-theme-transition::view-transition-old(root),
   html.sg-theme-transition::view-transition-new(root),
   html.sg-theme-transition::view-transition-new(sg-theme-trail),
-  html.sg-theme-transition::view-transition-new(sg-theme-meteor) { animation: none; }
+  html.sg-theme-transition::view-transition-new(sg-theme-meteor),
+  html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-one),
+  html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-two) { animation: none; }
   html.sg-theme-transition::view-transition-group(sg-theme-trail),
-  html.sg-theme-transition::view-transition-group(sg-theme-meteor) { opacity: 0; }
+  html.sg-theme-transition::view-transition-group(sg-theme-meteor),
+  html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-one),
+  html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-two) { opacity: 0; }
 }
