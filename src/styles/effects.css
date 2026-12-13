@@ -650,7 +650,7 @@ html.sg-vt.sg-vt--seal::view-transition-new(sg-seal-draw) {
 @property --sg-wake { syntax: '<number>'; inherits: false; initial-value: 100; }
 
 html.sg-theme-transition {
-  --sg-flight-time: 1s;
+  --sg-flight-time: 2s;
   --sg-flight-drop: clamp(32dvh, var(--sg-flight-limit, 60dvh), 60dvh);
   --sg-flight-angle: atan2(calc(-1 * var(--sg-flight-drop)), 100dvw);
   --sg-flight-acceleration: cubic-bezier(.333, .1667, .667, .5);
@@ -660,10 +660,6 @@ html.sg-theme-transition {
   --sg-companion-meteor-size: clamp(4rem, 10vw, 7rem);
   --sg-companion-meteor-height: clamp(7px, .9vw, 11px);
   --sg-companion-meteor-anchor: clamp(4px, .45vw, 6px);
-  --sg-companion-one-start: -2dvh auto auto 62dvw;
-  --sg-companion-one-end: calc(-2dvh + .42 * var(--sg-flight-drop)) auto auto 20dvw;
-  --sg-companion-two-start: 12dvh auto auto 102dvw;
-  --sg-companion-two-end: calc(12dvh + .42 * var(--sg-flight-drop)) auto auto 60dvw;
 }
 html.sg-theme-transition,
 html.sg-theme-transition *,
@@ -747,6 +743,12 @@ html.sg-theme-transition--to-light {
 }
 .sg-theme-meteor--companion-one { view-transition-name: sg-theme-meteor-companion-one; }
 .sg-theme-meteor--companion-two { view-transition-name: sg-theme-meteor-companion-two; }
+.sg-theme-meteor--companion-three { view-transition-name: sg-theme-meteor-companion-three; }
+.sg-theme-meteor--companion-four { view-transition-name: sg-theme-meteor-companion-four; }
+.sg-theme-meteor--companion-three,
+.sg-theme-meteor--companion-four { width: calc(.78 * var(--sg-companion-meteor-size)); }
+.sg-theme-meteor--companion-three .sg-theme-meteor-core,
+.sg-theme-meteor--companion-four .sg-theme-meteor-core { width: 4px; height: 4px; }
 
 html.sg-theme-transition::view-transition { pointer-events: none; }
 html.sg-theme-transition::view-transition-old(root),
@@ -773,22 +775,39 @@ html.sg-theme-transition::view-transition-new(sg-theme-meteor) {
   animation: sg-meteor-flight var(--sg-flight-time) var(--sg-flight-acceleration) both;
 }
 html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-one),
-html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-two) { animation: none; z-index: 1; }
-html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-one) {
-  --sg-companion-start: var(--sg-companion-one-start);
-  --sg-companion-end: var(--sg-companion-one-end);
-  --sg-companion-peak-opacity: .64;
+html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-two),
+html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-three),
+html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-four) { animation: none; z-index: 1; }
+html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-one),
+html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-two),
+html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-three),
+html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-four) {
   transform-origin: var(--sg-companion-meteor-anchor) 50%;
-  animation: sg-meteor-companion 720ms linear 140ms both;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sg-flight-glow) 58%, transparent));
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sg-flight-glow) 56%, transparent));
+}
+html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-one) {
+  --sg-companion-start: -2dvh auto auto 62dvw;
+  --sg-companion-end: calc(-2dvh + .42 * var(--sg-flight-drop)) auto auto 20dvw;
+  --sg-companion-peak-opacity: .64;
+  animation: sg-meteor-companion 1120ms linear 60ms both;
 }
 html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-two) {
-  --sg-companion-start: var(--sg-companion-two-start);
-  --sg-companion-end: var(--sg-companion-two-end);
+  --sg-companion-start: 9dvh auto auto 102dvw;
+  --sg-companion-end: calc(9dvh + .42 * var(--sg-flight-drop)) auto auto 60dvw;
   --sg-companion-peak-opacity: .56;
-  transform-origin: var(--sg-companion-meteor-anchor) 50%;
-  animation: sg-meteor-companion 600ms linear 320ms both;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sg-flight-glow) 52%, transparent));
+  animation: sg-meteor-companion 1020ms linear 360ms both;
+}
+html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-three) {
+  --sg-companion-start: 7dvh auto auto 28dvw;
+  --sg-companion-end: calc(7dvh + .26 * var(--sg-flight-drop)) auto auto 2dvw;
+  --sg-companion-peak-opacity: .46;
+  animation: sg-meteor-companion 1000ms linear 620ms both;
+}
+html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-four) {
+  --sg-companion-start: calc(.15 * var(--sg-flight-drop)) auto auto 61dvw;
+  --sg-companion-end: calc(.53 * var(--sg-flight-drop)) auto auto 23dvw;
+  --sg-companion-peak-opacity: .54;
+  animation: sg-meteor-companion 1060ms linear 840ms both;
 }
 
 @keyframes sg-meteor-exposure {
@@ -831,6 +850,8 @@ html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-two) {
   }
   html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-one) { --sg-companion-peak-opacity: .52; }
   html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-two) { --sg-companion-peak-opacity: .46; }
+  html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-three) { --sg-companion-peak-opacity: .4; }
+  html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-four) { --sg-companion-peak-opacity: .46; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -840,9 +861,13 @@ html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-two) {
   html.sg-theme-transition::view-transition-new(sg-theme-trail),
   html.sg-theme-transition::view-transition-new(sg-theme-meteor),
   html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-one),
-  html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-two) { animation: none; }
+  html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-two),
+  html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-three),
+  html.sg-theme-transition::view-transition-new(sg-theme-meteor-companion-four) { animation: none; }
   html.sg-theme-transition::view-transition-group(sg-theme-trail),
   html.sg-theme-transition::view-transition-group(sg-theme-meteor),
   html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-one),
-  html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-two) { opacity: 0; }
+  html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-two),
+  html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-three),
+  html.sg-theme-transition::view-transition-group(sg-theme-meteor-companion-four) { opacity: 0; }
 }

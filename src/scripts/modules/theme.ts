@@ -59,12 +59,10 @@ function createThemeMeteor(): HTMLDivElement {
       </svg>
       <span class="sg-theme-meteor-core" aria-hidden="true"></span>
     </div>
-    <div class="sg-theme-meteor sg-theme-meteor--companion sg-theme-meteor--companion-one">
-      <span class="sg-theme-meteor-core" aria-hidden="true"></span>
-    </div>
-    <div class="sg-theme-meteor sg-theme-meteor--companion sg-theme-meteor--companion-two">
-      <span class="sg-theme-meteor-core" aria-hidden="true"></span>
-    </div>`;
+    ${['one', 'two', 'three', 'four'].map(name => `
+      <div class="sg-theme-meteor sg-theme-meteor--companion sg-theme-meteor--companion-${name}">
+        <span class="sg-theme-meteor-core" aria-hidden="true"></span>
+      </div>`).join('')}`;
   return flight;
 }
 
