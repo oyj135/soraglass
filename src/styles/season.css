@@ -24,180 +24,10 @@
   box-shadow: var(--sg-shadow);
   overflow: hidden;
 }
-.sg-season-stage {
-  position: relative;
-  height: 371px;
-  height: clamp(371px, 54cqw, 421px);
-  isolation: isolate;
-  overflow: hidden;
-  color: #fff9e9;
-  background: #284f76;
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
-  line-height: 1.5;
-}
-.sg-season-stage[data-quarter="0"] { --sg-sky-tint: saturate(1.12) hue-rotate(13deg); --sg-sky-glow: #ffb9c52b; }
-.sg-season-stage[data-quarter="1"] { --sg-sky-tint: saturate(1.25) hue-rotate(-10deg) brightness(.91); --sg-sky-glow: #95d8fb20; }
-.sg-season-stage[data-quarter="2"] { --sg-sky-tint: sepia(.36) saturate(1.2); --sg-sky-glow: #ffd79f16; }
-.sg-season-stage[data-quarter="3"] { --sg-sky-tint: saturate(.75) hue-rotate(-5deg); --sg-sky-glow: #e2f9ff2d; }
-.sg-season-clouds, .sg-season-fall, .sg-season-clouds::after, .sg-wheel-plot > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.sg-season-clouds img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: var(--sg-cloud-position) center;
-  filter: var(--sg-sky-tint);
-  transition: object-position .54s cubic-bezier(.2,.65,.3,1), filter .54s ease;
-}
-.sg-season-clouds::after {
-  content: '';
-  background:
-    linear-gradient(180deg, #0b192e91, transparent 33%, transparent 51%, #0b1a31e3),
-    linear-gradient(90deg, rgb(10 28 52 / 75%), transparent 85%),
-    radial-gradient(ellipse at 78% 47%, var(--sg-sky-glow), transparent 47%);
-}
-html.dark .sg-season-clouds::after { background-color: #16233e48; }
-.sg-season-stage a { color: inherit; border-radius: 7px; }
-.sg-season-stage a:focus-visible { outline: 2px solid #fff9e9; outline-offset: -2px; }
-.sg-season-mast {
-  position: absolute;
-  inset: 12px 4% auto 5%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.sg-season-mast h1 { display: flex; align-items: center; font: 500 22px/1 var(--font-serif); letter-spacing: .16em; }
-.sg-season-mast h1 span {
-  font: 400 14px/1.1 Georgia, serif;
-  letter-spacing: .12em;
-  margin-left: 10px;
-  padding-left: 13px;
-  border-left: 1px solid #fdfbf485;
-}
-.sg-season-mast nav { display: flex; }
-.sg-season-mast a:not([hidden]), .sg-orbit [data-step]:not([hidden]) {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  font-size: 17px;
-}
-.sg-season-mast a { isolation: isolate; }
-.sg-season-mast a::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  width: 31px;
-  height: 31px;
-  border-radius: 50%;
-}
-.sg-season-mast a:hover::before { background: #fff3; }
-.sg-season-mast a[aria-current] { color: #872f26; }
-.sg-season-mast a[aria-current]::before { background: #fff9e9; }
-.sg-season-heading { position: absolute; inset: 26% 5% auto 8%; }
-.sg-season-heading h2 {
-  display: flex;
-  gap: 13px;
-  align-items: center;
-  font: 400 50px/1.2 var(--font-serif);
-  font: 400 clamp(50px, 8.7cqw, 68px)/1.2 var(--font-serif);
-  letter-spacing: .12em;
-}
-.sg-season-heading small {
-  writing-mode: vertical-rl;
-  padding: 6px 4px 4px;
-  font: 400 13px/1 var(--font-serif);
-  letter-spacing: .15em;
-  border-radius: 3px 4px 3px 2px;
-  outline: 1px solid #ffebca96;
-  outline-offset: -3px;
-  color: #fff8de;
-  background: #a63e2f;
-  transform: rotate(3deg);
-}
-.sg-season-dates { font: 400 15px/1.5 Georgia, serif; letter-spacing: .13em; margin: 12px 0 3px; }
-.sg-season-heading p { font-size: 18px; letter-spacing: .045em; }
-.sg-orbit {
-  position: absolute;
-  inset: auto 0 13px;
-  height: 110px;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-}
-.sg-orbit [data-step] { grid-row: 1; top: 20px; }
-.sg-orbit [data-step="1"] { grid-column: 3; }
-.sg-orbit [data-step]:hover { background: #fff2; }
-.sg-orbit [data-step] svg { width: 19px; height: 19px; }
-.sg-wheel-plot {
-  grid-row: 1;
-  grid-column: 2;
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  clip-path: inset(-21px 0 -10px);
-}
-.sg-wheel-plot > svg { overflow: visible; }
-.sg-wheel-plot, .sg-wheel-plot * { transition-property: none; }
-.sg-orbit-arc { stroke-opacity: .74; }
-.sg-orbit-ticks { stroke-opacity: .64; stroke-linecap: round; }
-.sg-wheel-plot.is-ready, .sg-wheel-plot.is-ready a { cursor: grab; }
-.sg-wheel-plot.is-drag, .sg-wheel-plot.is-drag a { cursor: grabbing; }
-.sg-orbit-term:not([hidden]) {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: var(--sg-target, 20%);
-  height: 76px;
-  padding-top: 21px;
-  gap: 3px;
-  white-space: nowrap;
-  font: 400 17px/1.32 var(--font-serif);
-  letter-spacing: .07em;
-}
-.sg-wheel-plot.is-ready .sg-orbit-term { position: absolute; left: 0; top: -11px; translate: -50% 0; }
-.sg-orbit-term::before {
-  content: '';
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  top: 11px;
-  left: 50%;
-  translate: -50% -50%;
-  background: #fff9e9;
-  border-radius: 50%;
-  box-shadow: 0 0 10px #ffeabbbb;
-}
-.sg-orbit-term:hover::before { box-shadow: 0 0 0 6px #fffae433; }
-.sg-orbit-term span { transform: scale(var(--sg-emphasis, 1)); letter-spacing: .08em; padding-left: .08em; }
-.sg-orbit-term[aria-current] span { color: #ffedc8; text-shadow: 0 0 12px #ffcb796e; }
-.sg-orbit-term small { font: 400 12px/1.45 Georgia, serif; letter-spacing: .05em; }
-.sg-wheel-plot.is-ready .sg-orbit-pin {
-  position: absolute;
-  pointer-events: none;
-  z-index: 2;
-  top: 0;
-  left: 50%;
-  width: 15px;
-  height: 15px;
-  translate: -50% -50%;
-  border: 2px solid #fff5d7;
-  background: #b74735;
-  border-radius: 50%;
-  box-shadow: 0 0 0 5px #fff9df4d, 0 0 18px #ffe5b4;
-}
 .sg-season-journal {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) min(17%, 116px);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 24px;
   align-items: center;
   padding: 21px 5.5%;
@@ -217,7 +47,6 @@ html.dark .sg-season-clouds::after { background-color: #16233e48; }
 .sg-season-writing > span { font-size: 13px; color: var(--sg-warm); letter-spacing: .12em; }
 .sg-season-writing h2 { font: 500 22px/1.4 var(--font-serif); letter-spacing: .04em; }
 .sg-season-writing p { font-size: 15px; line-height: 1.65; margin-top: 5px; color: var(--sg-muted); }
-.sg-season-sprig { display: block; width: 100%; height: auto; pointer-events: none; }
 .sg-season-tools {
   display: grid;
   grid-template-columns: 1fr auto auto;
@@ -896,20 +725,11 @@ html.dark .sg-season-chronicle::after {
   .sg-table-more summary { font-size: .75rem; padding: .35rem .7rem; }
 }
 @container almanac (max-width: 565px) {
-  .sg-season-mast { right: 2%; }
-  .sg-season-mast h1 { font-size: 19px; }
-  .sg-season-heading { left: 6%; }
-  .sg-season-heading p { font-size: 16px; }
-  .sg-orbit { grid-template-columns: 0 1fr 0; }
-  .sg-orbit [data-step]:not([hidden]) { display: none; }
-  .sg-orbit-term:not([hidden]) { font-size: 15px; }
-  .sg-orbit-term small { font-size: 11px; }
   .sg-season-journal { grid-template-columns: auto minmax(0, 1fr); padding: 19px 5%; gap: 15px; min-height: 140px; }
   .sg-season-journal time { padding-right: 15px; }
   .sg-season-journal b { font-size: 31px; }
-  .sg-season-writing h2 { padding-right: 50px; font-size: 19px; }
+  .sg-season-writing h2 { font-size: 19px; }
   .sg-season-writing p { font-size: 14px; }
-  .sg-season-sprig { width: 68px; height: 53px; position: absolute; right: 4%; top: 7px; opacity: .68; }
   .sg-season-tools { gap: 11px; margin: 0 5%; }
   .sg-season-tools :is(summary, .sg-season-today, .sg-wheel-draw) { gap: 4px; }
   .sg-range-hou-rail { grid-template-columns: 1fr; }
@@ -918,14 +738,9 @@ html.dark .sg-season-chronicle::after {
   .sg-range-hou-date { font-family: Georgia, serif; opacity: 1; }
 }
 @container almanac (max-width: 370px) {
-  .sg-season-sprig { display: none; }
-  .sg-season-mast a:not([hidden]) { width: 39px; }
-  .sg-season-mast h1 span { margin-left: 6px; padding-left: 8px; }
-  .sg-season-heading { top: 23%; }
   .sg-season-writing h2 { padding-right: 0; font-size: 18px; }
   .sg-season-tools { gap: 7px; }
   .sg-wheel-draw:not([hidden]) { padding: 0 6px; }
-  .sg-orbit-term:not([hidden]) { font-size: 14px; }
 }
 @media (max-width: 1023.98px) and (max-height: 850px) {
   body:has([data-sg-rightside]) .sg-season-tools {
@@ -936,11 +751,240 @@ html.dark .sg-season-chronicle::after {
     .sg-season-today svg { display: none; }
   }
 }
-@media (max-width: 1023.98px) and (max-height: 600px) {
-  body:has([data-sg-rightside]) .sg-orbit {
-    inset-inline: max(0px, calc(3.875rem - (100vw - 100cqw) / 2 + env(safe-area-inset-right, 0px)));
-  }
+.sg-season-stage {
+  --sg-river-ink: #243a35;
+  --sg-river-haze: #fff6d8;
+  position: relative;
+  height: clamp(420px, 57cqw, 540px);
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff9e9;
+  background:
+    radial-gradient(ellipse at 60% 24%, #fff0c27a, transparent 27%),
+    linear-gradient(180deg, #89abb2 0%, #e5c9a5 41%, #698986 59%, #213f49 100%);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  line-height: 1.5;
+}
+.sg-season-stage a { color: inherit; border-radius: 7px; }
+html.dark .sg-season-stage {
+  --sg-river-ink: #f8edcf;
+  --sg-river-haze: #102739;
+  background: linear-gradient(180deg, #163448, #566d71 45%, #203e49 65%, #0c2434);
+}
+.sg-season-painting { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sg-river-mast {
+  position: absolute;
+  z-index: 2;
+  inset: 13px 4% auto 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--sg-river-ink);
+  text-shadow: 0 1px 5px var(--sg-river-haze), 0 0 12px var(--sg-river-haze);
+}
+.sg-river-brand { display: flex; align-items: center; gap: 12px; }
+.sg-river-brand h1 { font: 500 22px/1 var(--font-serif); letter-spacing: .16em; }
+.sg-river-brand span { padding-left: 12px; border-left: 1px solid currentColor; font: 400 14px/1.1 Georgia, serif; letter-spacing: .12em; }
+.sg-river-mast nav { display: flex; align-items: center; }
+.sg-river-mast a:not([hidden]) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 17px;
+}
+.sg-river-mast a { isolation: isolate; }
+.sg-river-mast a::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+}
+.sg-river-mast a:hover::before { background: #fff3; }
+.sg-river-mast a[aria-current] { color: #872f26; }
+.sg-river-mast a[aria-current]::before { background: #fff9e9; }
+.sg-river-inscription {
+  position: absolute;
+  z-index: 1;
+  inset: 17% auto auto 8%;
+  max-width: 56%;
+  color: var(--sg-river-ink);
+  text-shadow: 0 1px 5px var(--sg-river-haze), 0 0 12px var(--sg-river-haze);
+}
+.sg-river-inscription h2 { display: flex; gap: 13px; align-items: center; font: 400 clamp(48px, 7.2cqw, 70px)/1.2 var(--font-serif); letter-spacing: .12em; }
+.sg-river-inscription small {
+  writing-mode: vertical-rl;
+  padding: 6px 4px 4px;
+  font: 400 13px/1 var(--font-serif);
+  letter-spacing: .15em;
+  border-radius: 3px 4px 3px 2px;
+  outline: 1px solid #ffebca96;
+  outline-offset: -3px;
+  color: #fff8de;
+  background: #a63e2f;
+  transform: rotate(3deg);
+}
+.sg-river-inscription .sg-season-dates { margin: 12px 0 3px; font: 400 15px/1.5 Georgia, serif; letter-spacing: .13em; }
+.sg-river-inscription p { max-width: 31rem; margin-top: 7px; font-size: 17px; letter-spacing: .045em; }
+.sg-river-photo {
+  position: absolute;
+  z-index: 2;
+  top: 27%;
+  right: 10%;
+  display: block;
+  width: clamp(82px, 12cqw, 136px);
+  aspect-ratio: 1.08;
+  padding: 5px 5px 18px;
+  transform: rotate(3deg);
+  background: #fff6e4;
+  box-shadow: 0 7px 18px #162d3a5c;
+}
+.sg-river-photo::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 1px;
+  height: 48px;
+  background: #f5e4c5c9;
+}
+.sg-river-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sg-river-photo span {
+  position: absolute;
+  inset: auto 4px 0;
+  overflow: hidden;
+  color: #594d40;
+  font: 400 10px/16px var(--font-serif);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sg-river-boat, .sg-river-phenology {
+  position: absolute;
+  z-index: 2;
+  left: 43%;
+  bottom: 19%;
+  display: grid;
+  justify-items: center;
+  width: clamp(118px, 19cqw, 210px);
+  text-align: center;
+  text-decoration: none;
+  color: #fff9e9;
+  text-shadow: 0 1px 3px #122c31, 0 0 8px #122c31;
+}
+.sg-river-boat canvas { display: block; width: 100%; height: auto; }
+.sg-river-boat span { overflow: hidden; max-width: 100%; font: 400 13px/1.4 var(--font-serif); white-space: nowrap; text-overflow: ellipsis; }
+.sg-river-boat small { font: 400 11px/1.4 var(--font-serif); opacity: .82; }
+.sg-river-phenology { left: 49%; bottom: 24%; }
+.sg-river-phenology span { font-size: 12px; letter-spacing: .15em; }
+.sg-river-phenology p { margin-top: 3px; font: 400 15px/1.5 var(--font-serif); }
+.sg-river-tide {
+  position: absolute;
+  z-index: 2;
+  right: 6%;
+  bottom: 30%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 112px;
+  min-height: 82px;
+  border-radius: 50%;
+  text-align: center;
+  text-decoration: none;
+  text-shadow: 0 1px 3px #122c31, 0 0 8px #122c31;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.sg-river-tide::before, .sg-river-tide::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 6px 0;
+  border: 1px solid #fff3d770;
+  border-radius: 50%;
+}
+.sg-river-tide::before { background: #193d4245; }
+.sg-river-tide::after { inset: -3px 8px; border-color: #fff3d73b; }
+.sg-river-tide span, .sg-river-tide small { font: 400 11px/1.4 var(--font-serif); }
+.sg-river-tide b { font: 400 16px/1.4 Georgia, serif; letter-spacing: .04em; }
+.sg-river-strip {
+  position: absolute;
+  z-index: 3;
+  inset: auto 3% 8px;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 3px;
+  background: linear-gradient(180deg, transparent, #102e3d66 20%, #102e3d7a);
+}
+.sg-river-terms { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: stretch; gap: 3px; }
+.sg-river-term:not([hidden]) {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  min-height: 53px;
+  border-radius: 3px;
+  text-align: center;
+  text-decoration: none;
+  text-shadow: 0 1px 7px #132a3687;
+}
+.sg-river-term span { font: 400 14px/1.4 var(--font-serif); letter-spacing: .04em; }
+.sg-river-term small { font: 400 11px/1.3 Georgia, serif; opacity: .86; }
+.sg-river-term[aria-current] { background: #fff4d51f; box-shadow: inset 0 -2px #f4dbad; }
+.sg-river-step:not([hidden]) { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fff2; }
+.sg-river-step { grid-row: 1; }
+.sg-river-step[data-step="-1"] { grid-column: 1; }
+.sg-river-step[data-step="1"] { grid-column: 3; }
+.sg-river-step svg { width: 18px; height: 18px; }
+.sg-river-tide[hidden], .sg-river-term[hidden], .sg-river-step[hidden] { display: none; }
+.sg-river-mast a:focus-visible, .sg-river-tide:focus-visible, .sg-river-term:focus-visible, .sg-river-step:focus-visible, .sg-river-photo:focus-visible, .sg-river-boat:focus-visible {
+  outline: 2px solid #fff9e9;
+  outline-offset: 2px;
+}
+@keyframes sg-water-ring {
+  0%, 100% { transform: scale(.94); opacity: .52; }
+  50% { transform: scale(1.06); opacity: .92; }
+}
+.sg-river-tide::before { animation: sg-water-ring 3.8s ease-in-out infinite; }
+.sg-river-tide::after { animation: sg-water-ring 3.8s 1.2s ease-in-out infinite; }
+.sg-season-stage a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sg-river-mast a:hover { color: var(--sg-river-ink); }
+@container almanac (max-width: 565px) {
+  .sg-river-mast { right: 2%; }
+  .sg-river-brand h1 { font-size: 19px; }
+  .sg-river-mast a:not([hidden]) { width: 39px; }
+  .sg-river-inscription { inset-block-start: 25%; left: 6%; max-width: 64%; }
+  .sg-river-inscription h2 { font-size: clamp(42px, 14cqw, 54px); }
+  .sg-river-inscription p { max-width: 22rem; font-size: 15px; }
+  .sg-river-photo { top: 31%; right: 7%; width: clamp(78px, 22cqw, 112px); }
+  .sg-river-boat, .sg-river-phenology { left: 35%; bottom: 20%; width: clamp(116px, 35cqw, 170px); }
+  .sg-river-phenology { left: 38%; bottom: 23%; }
+  .sg-river-tide { right: 2%; bottom: 31%; width: 72px; min-height: 64px; }
+  .sg-river-tide span, .sg-river-tide small { font-size: 10px; }
+  .sg-river-tide b { font-size: 14px; }
+  .sg-river-strip { inset-inline: 1%; grid-template-columns: 32px minmax(0, 1fr) 32px; }
+  .sg-river-terms { gap: 0; }
+  .sg-river-term:not([hidden]) { min-height: 49px; }
+  .sg-river-term span { font-size: 12px; }
+  .sg-river-term small { font-size: 10px; }
+  .sg-river-step:not([hidden]) { width: 30px; height: 34px; }
+}
+@container almanac (max-width: 370px) {
+  .sg-river-brand { gap: 7px; }
+  .sg-river-brand span { padding-left: 8px; }
+  .sg-river-mast a:not([hidden]) { width: 34px; }
+  .sg-river-inscription { inset-block-start: 25%; max-width: 69%; }
+  .sg-river-inscription h2 { font-size: 40px; }
+  .sg-river-inscription p { max-width: 17rem; font-size: 14px; }
+  .sg-river-photo { top: 36%; right: 5%; width: 72px; }
+  .sg-river-tide { right: 1%; width: 66px; min-height: 59px; }
+  .sg-river-term span { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sg-season-clouds img { transition: none; }
+  .sg-river-tide::before, .sg-river-tide::after { animation: none; }
 }

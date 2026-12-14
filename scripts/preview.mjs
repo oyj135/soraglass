@@ -1233,41 +1233,51 @@ function sgWheelHTML(view) {
     if (!timeline.has(target)) return '';
     return `<a href="${timeline.get(target).url}" data-quarter-link="${part}" data-go="${target}" aria-label="${label}季"${part === quarter ? ' aria-current="true"' : ''}>${label}</a>`;
   }).join('');
-  const points = [...timeline].map(([key, item]) => `<a class="sg-orbit-term" draggable="false" data-sg-term-i="${key}"
-        href="${item.url}" data-year="${item.year}" data-end="${sgMD(item.to - SG_DAY)}" data-gloss="${SG_GLOSS[item.index]}"
-        aria-label="${item.name}，${item.year} 年 ${sgMD(item.from)}"${key === phase ? ' aria-current="true"' : ''}${Math.abs(key - phase) > 2 ? ' hidden' : ''}>
+  const points = [...timeline].map(([key, item]) => {
+    const slot = (key % 24 + 24) % 24;
+    const termQuarter = Math.floor(slot / 6);
+    return `<a class="sg-river-term" draggable="false" data-sg-term-i="${key}" data-year="${item.year}" data-season="${termQuarter}" data-slug="${SG_META[item.index][0]}"
+         href="${item.url}" data-end="${sgMD(item.to - SG_DAY)}" data-gloss="${SG_GLOSS[item.index]}"
+         aria-label="${item.name}，${item.year} 年 ${sgMD(item.from)}"${key === phase ? ' aria-current="true"' : ''}${key < 0 || key > 23 || termQuarter !== quarter ? ' hidden' : ''}>
         <span>${item.name}</span><small>${sgMD(item.from)}</small>
-      </a>`).join('');
+       </a>`;
+  }).join('');
   const latest = groups.at(-1);
   const entry = latest?.posts[0];
   const time = entry?.time ?? hou.from;
+  const sceneYear = new Date(term.from).getUTCFullYear();
+  const compareYear = sceneYear === SG_YEAR - 1 ? SG_YEAR : sceneYear - 1;
+  const comparison = [...timeline].find(([, item]) => item.index === index && item.year === compareYear);
+  const photo = year === SG_YEAR && index === SG_NOW ? { url: '/img/ph-3.svg', caption: '渡口一角 · 预览样片' } : null;
   const rail = term.hou.map(slot => `<a class="sg-range-hou-btn${slot === hou ? ' is-now' : ''}" href="${slot.url}"${slot === hou ? ' aria-current="true"' : ''}>
         <span class="sg-range-hou-ord">${SG_HOU_ORD[slot.part]}</span>
         <span class="sg-range-hou-name">${slot.name}</span>
         <span class="sg-range-hou-date">${slot.date}</span>
       </a>`).join('');
-  return `<section class="sg-season-stage" data-sg-stage data-phase="${phase}" data-quarter="${quarter}" data-mode="${mode}">
-  <div class="sg-season-clouds" aria-hidden="true" style="--sg-cloud-position: ${[32, 73, 59, 46][quarter] + (phase % 6 - 3) * 5}%">
-    <img src="/img/season-clouds.webp" alt="" draggable="false" fetchpriority="high">
-  </div>
-  <canvas class="sg-season-fall" aria-hidden="true"></canvas>
-  <header class="sg-season-mast">
-    <h1>岁轮<span data-sg-orbit-year>${year}</span></h1>
+  return `<section class="sg-season-stage" data-sg-stage data-phase="${phase}" data-year="${sceneYear}" data-current-year="${SG_YEAR}" data-quarter="${quarter}" data-mode="${mode}">
+  <canvas class="sg-season-painting" aria-hidden="true"></canvas>
+  <header class="sg-river-mast">
+    <div class="sg-river-brand"><h1>岁轮</h1><span data-sg-orbit-year>${sceneYear}</span></div>
     <nav aria-label="选择季节">${quarters}</nav>
   </header>
-  <div class="sg-season-heading" aria-live="polite" aria-atomic="true">
-    <h2><span data-sg-orbit-title>${mode === 'gong' ? title : name}</span><small>${'孟仲季'[Math.floor(phase % 6 / 2)]}${'春夏秋冬'[quarter]}</small></h2>
-    <div class="sg-season-dates">${dates}</div>
-    <p>${gloss}</p>
+  <div class="sg-river-inscription" aria-live="polite" aria-atomic="true">
+    <h2><span data-sg-orbit-title>${title}</span><small data-sg-orbit-season>${'孟仲季'[Math.floor(phase % 6 / 2)]}${'春夏秋冬'[quarter]}</small></h2>
+    <div class="sg-season-dates" data-sg-orbit-dates>${dates}</div>
+    <p data-sg-orbit-gloss>${gloss}</p>
   </div>
-  <nav class="sg-orbit" aria-label="相邻节气">
-    ${timeline.has(phase - 1) ? `<a data-step="-1" href="${timeline.get(phase - 1).url}" aria-label="上一个节气">${icons.chevronLeft}</a>` : ''}
-    <div class="sg-wheel-plot" data-sg-wheel-plot>
-      <svg aria-hidden="true" fill="none" stroke="currentColor"><path class="sg-orbit-arc"/><path class="sg-orbit-ticks"/></svg>
-      <span class="sg-orbit-pin" aria-hidden="true"></span>
-      ${points}
-    </div>
-    ${timeline.has(phase + 1) ? `<a data-step="1" href="${timeline.get(phase + 1).url}" aria-label="下一个节气">${icons.chevronRight}</a>` : ''}
+  ${photo ? `<a class="sg-river-photo" href="${photo.url}" target="_blank" rel="noopener" aria-label="查看照片：${photo.caption}">
+    <img src="${photo.url}" alt="${photo.caption}" draggable="false" fetchpriority="high"><span>${photo.caption}</span>
+  </a>` : ''}
+  ${entry ? `<a class="sg-river-boat" href="/preview-post.html" aria-label="打开手记：${entry.title}">
+    <canvas aria-hidden="true"></canvas><span>手记 · ${entry.title}</span><small>顺水读一页</small>
+  </a>` : `<div class="sg-river-phenology"><span>物候</span><p>${hou.name}</p></div>`}
+  <a class="sg-river-tide" href="${comparison ? comparison[1].url : '#'}"${comparison ? ` data-go="${comparison[0]}" aria-label="在水面查看${compareYear}年的${name}"` : ' hidden aria-disabled="true"'}>
+    <span>同一节气</span><b data-sg-water-year>${compareYear} 年</b><small>照见另一年</small>
+  </a>
+  <nav class="sg-river-strip" aria-label="选择节气">
+    ${timeline.has(phase - 1) ? `<a class="sg-river-step" data-step="-1" href="${timeline.get(phase - 1).url}" aria-label="上一个节气">${icons.chevronLeft}</a>` : ''}
+    <div class="sg-river-terms">${points}</div>
+    ${timeline.has(phase + 1) ? `<a class="sg-river-step" data-step="1" href="${timeline.get(phase + 1).url}" aria-label="下一个节气">${icons.chevronRight}</a>` : ''}
   </nav>
 </section>
 <div class="sg-season-journal">
@@ -1277,7 +1287,6 @@ function sgWheelHTML(view) {
     <h2>${entry ? `<a href="/preview-post.html">${entry.title}</a>` : hou.name}</h2>
     <p>${latest?.label ?? hou.date}</p>
   </div>
-  <canvas class="sg-season-sprig" width="260" height="210" aria-hidden="true"></canvas>
 </div>
 <div class="sg-season-tools">
   <details class="sg-season-almanac"${mode === 'day' ? ' open' : ''}>
@@ -1507,26 +1516,35 @@ const sgExpect = {
     'sg-band-cell',
     'sg-band-axis',
     'sg-wheel-years',
-    'sg-season-clouds',
-    'sg-season-fall',
+    'sg-season-painting',
+    'sg-river-mast',
+    'sg-river-inscription',
+    'sg-river-photo',
+    'sg-river-boat',
+    'sg-river-tide',
+    'data-current-year="2026"',
+    'data-sg-water-year',
     'data-sg-orbit-title',
+    'data-sg-orbit-season',
+    'data-sg-orbit-dates',
+    'data-sg-orbit-gloss',
     'data-quarter-link',
-    'data-sg-wheel-plot',
-    'sg-orbit-arc',
-    'sg-orbit-ticks',
-    'sg-orbit-pin',
-    'sg-orbit-term',
+    'sg-river-strip',
+    'sg-river-terms',
+    'sg-river-term',
+    'data-season=',
+    'data-slug=',
     'data-sg-term-i',
     'data-step="-1"',
     'data-step="1"',
     'sg-season-journal',
-    'sg-season-sprig',
     'sg-season-almanac',
     'sg-range-hou-btn',
     'sg-season-today',
     'data-sg-draw',
     'sg-table-term',
   ],
+  'preview-season-t2.html': ['sg-season-painting', 'sg-river-phenology'],
   'preview-notes.html': [
     'sg-moment-head',
     'sg-moment-day-ym',

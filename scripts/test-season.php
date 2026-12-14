@@ -50,8 +50,12 @@ class_alias(SeasonCommon::class, 'Typecho\\Common');
 final class SeasonPage
 {
     public object $fields;
+    public bool $withPhoto = false;
     public function need(string $file): void
     {
+        if ($this->withPhoto && $file === 'partials/season-wheel.php') {
+            $GLOBALS['SG_SEASON']['range']['photos'] = [['url' => '/img/bg-1.svg', 'thumb' => '/img/bg-1.svg', 'caption' => '测试相片 · 渡口浅滩']];
+        }
         if (str_starts_with($file, 'partials/')) require SG_ROOT . '/' . $file;
     }
     public function render(string $query): string
@@ -71,12 +75,31 @@ function expectSeason(bool $condition, string $message): void
 
 $page = new SeasonPage();
 if (isset($argv[1])) {
+    $page->withPhoto = ($argv[2] ?? '') === 'photo';
     $main = $page->render($argv[1]);
     echo json_encode(['main' => $main, 'title' => $GLOBALS['SG_DOC_TITLE'], 'canonical' => $GLOBALS['SG_CANONICAL']], JSON_THROW_ON_ERROR);
     exit;
 }
 
 $now = sg_season_now(sg_season_day_ts(2027, 1, 2));
+$river = $page->render('t=liqiu&y=2025');
+expectSeason(str_contains($river, 'class="sg-season-painting"') && str_contains($river, 'data-year="2025"'), 'river painting uses selected year');
+expectSeason(str_contains($river, 'class="sg-river-boat" href="/archives/6/"'), 'paper boat opens the latest real article');
+$hasComparison = preg_match('/class="sg-river-tide" href="\/season\/\?t=liqiu&amp;y=(\d{4})"/', $river, $comparisonYear) === 1;
+expectSeason($hasComparison && (int) $comparisonYear[1] !== 2025 && (int) $comparisonYear[1] >= 1900 && (int) $comparisonYear[1] <= 2100, 'water compares the same term in another real year');
+expectSeason(!str_contains($page->render('t=chunfen&y=2026'), 'class="sg-river-boat"'), 'no paper boat without a real article');
+expectSeason(!str_contains($river, 'class="sg-river-photo"'), 'no invented photograph without gallery data');
+$GLOBALS['SG_SEASON']['range']['photos'] = [['url' => '/photo/full.jpg', 'thumb' => '/photo/small.jpg', 'caption' => '春日 <浅滩>']];
+ob_start();
+$page->need('partials/season-wheel.php');
+$photo = ob_get_clean();
+expectSeason(str_contains($photo, 'class="sg-river-photo"') && str_contains($photo, 'href="/photo/full.jpg"') && str_contains($photo, 'src="/photo/small.jpg"'), 'hanging photograph uses real gallery URLs');
+expectSeason(str_contains($photo, '春日 &lt;浅滩&gt;') && !str_contains($photo, '春日 <浅滩>'), 'photo caption is escaped');
+$GLOBALS['SG_SEASON']['range']['photos'][0]['thumb'] = '';
+ob_start();
+$page->need('partials/season-wheel.php');
+$photoFallback = ob_get_clean();
+expectSeason(str_contains($photoFallback, 'src="/photo/full.jpg"'), 'hanging photograph falls back to the real original');
 expectSeason([$now['year'], $now['term'], $now['houIndex'], $now['nextDays']] === [2026, 18, 2, 3], 'January before Xiaohan');
 $winter = $page->render('t=dongzhi&y=2026');
 expectSeason(str_contains($winter, '12.22 – 01.04') && str_contains($winter, 'data-step="1" href="/season/?t=xiaohan&amp;y=2027"'), 'winter to next year');
@@ -90,7 +113,12 @@ expectSeason($GLOBALS['SG_SEASON']['table']['gongs'][9]['count'] === 2, 'gong ta
 expectSeason(str_contains($page->render('t=xiaohan&y=2025'), 'href="/season/?g=capricorn&amp;y=2024"'), 'Xiaohan links to previous winter');
 expectSeason(str_contains($page->render('t=liqiu&y=2025'), '<h2><a href="/archives/6/">第一片黄叶</a></h2>'), 'latest article');
 expectSeason(!str_contains($page->render('t=liqiu&y=2025&ring=off'), '>狮子宫</a>'), 'hidden gong entry');
-expectSeason(str_contains($page->render('t=xiaohan&y=1900'), '01.06') && !str_contains($page->render('t=dongzhi&y=2100'), 'data-step="1"'), 'term table boundaries');
+$firstYear = $page->render('t=xiaohan&y=1900');
+$lastYear = $page->render('t=dongzhi&y=2100');
+expectSeason(str_contains($firstYear, '01.06') && !str_contains($lastYear, 'data-step="1"'), 'term table boundaries');
+expectSeason(!str_contains($firstYear, 'data-step="-1"') && !str_contains($firstYear, 'y=1899'), 'first term cannot navigate before the calendar');
+expectSeason(!str_contains($lastYear, 'y=2101'), 'last term cannot navigate beyond the calendar');
+expectSeason(str_contains($firstYear, 'class="sg-river-tide" href="/season/?t=xiaohan&amp;y=1901"') && str_contains($lastYear, 'class="sg-river-tide" href="/season/?t=dongzhi&amp;y=2099"'), 'water year comparison stays inside the calendar boundaries');
 foreach (sg_season_terms(2026) as $term) {
     $html = $page->render('t=' . $term['slug'] . '&y=2026');
     expectSeason(str_contains($html, 'data-sg-orbit-title>' . $term['name'] . '</span>'), $term['slug']);
