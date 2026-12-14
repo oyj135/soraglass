@@ -1,30 +1,58 @@
-<?php if (!defined('__TYPECHO_ROOT_DIR__')) exit; ?>
-<section id="supply-radar" aria-label="额度雷达">
-  <h2>近期动态</h2>
-  <?php foreach (['current' => '活动与公告', 'history' => '历史记录'] as $sgEventGroup => $sgHeading) : ?>
-  <div data-events="<?php echo $sgEventGroup; ?>">
-    <?php if ($sgEventGroup === 'history') : ?><h3><?php echo $sgHeading; ?></h3><?php endif; ?>
-    <?php $sgHasEvent = false; foreach ($sgEvents as $sgEvent) :
-        if (($sgEvent['state'] === 'past') !== ($sgEventGroup === 'history')) continue;
-        $sgHasEvent = true;
-    ?>
-    <article class="sg-supply-event" data-start="<?php echo $sgEvent['date']; ?>" data-end="<?php echo $sgEvent['end']; ?>">
-      <div><b><?php echo ['active' => '进行中', 'upcoming' => '即将开始', 'past' => '已归档'][$sgEvent['state']]; ?></b>
-        <span><time><?php echo $sgEvent['date']; ?></time><?php if ($sgEvent['end']) : ?> 至 <time><?php echo $sgEvent['end']; ?></time><?php endif; ?></span></div>
-      <div><a href="<?php echo sg_e($sgEvent['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo sg_e($sgEvent['name']); ?> <?php echo sg_icon('arrow-up-right'); ?></a>
-        <p><?php echo sg_e($sgEvent['note']); ?></p></div>
+<?php
+if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+$sgEventLists = ['current' => [], 'updates' => [], 'paid' => [], 'history' => []];
+foreach ($sgEvents as $sgEvent) {
+    $sgEvent['group'] = match ($sgEvent['paid']) { true => 'paid', false => 'current', null => 'updates' };
+    $sgEventLists[$sgEvent['state'] === 'past' ? 'history' : $sgEvent['group']][] = $sgEvent;
+}
+?>
+<section id="supply-radar" aria-labelledby="supply-radar-title">
+  <h2 id="supply-radar-title" tabindex="-1">官方额度重置与免费活动监控</h2>
+  <p>下次重置按北京时间从近到远排列。点击平台名称查看规则，个人余额需登录官网查询。</p>
+  <?php if ($sgClocks) : ?>
+  <div class="sg-supply-schedule" data-schedule>
+    <?php foreach (SG_SUPPLY_RESETS as $sgReset => $sgRule) : if (empty($sgClocks[$sgReset])) continue; ?>
+    <article class="sg-supply-reset">
+      <div><time data-reset-time></time><small><?php echo $sgRule; ?></small></div>
+      <div class="sg-supply-links">
+        <?php foreach ($sgClocks[$sgReset] as $sgOffer) : ?>
+        <a data-platform href="<?php echo sg_e($sgOffer['guide'] ?: $sgOffer['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo sg_e($sgOffer['resetName'] ?: $sgOffer['name']); ?><?php echo sg_icon('arrow-up-right'); ?></a>
+        <?php endforeach; ?>
+      </div>
+      <span class="sg-supply-remaining" role="timer" data-reset="<?php echo $sgReset; ?>"></span>
     </article>
     <?php endforeach; ?>
-    <p data-no-events <?php if ($sgHasEvent) echo 'hidden'; ?>><?php echo $sgEventGroup === 'history' ? '暂无历史记录。' : '暂无进行中或即将开始的活动。'; ?></p>
   </div>
+  <?php endif; ?>
+  <?php $sgEventGroup = 'current'; $sgHeading = '限时免费与预告'; require SG_ROOT . '/partials/free-ai-events.php'; ?>
+  <div class="sg-supply-news">
+    <h3>官方公告追踪</h3>
+    <p>打开时查询近 90 天的额度、免费档和计费公告，每家最多 4 条，缓存 2 小时。活动资格请查看原文。</p>
+    <div class="sg-supply-links">
+      <a href="https://blog.github.com/changelog/?label=copilot" target="_blank" rel="noopener noreferrer">GitHub Copilot <?php echo sg_icon('arrow-up-right'); ?></a>
+      <a href="https://developers.cloudflare.com/workers-ai/changelog/" target="_blank" rel="noopener noreferrer">Workers AI <?php echo sg_icon('arrow-up-right'); ?></a>
+      <a href="https://developers.openai.com/codex/changelog/" target="_blank" rel="noopener noreferrer">OpenAI Codex <?php echo sg_icon('arrow-up-right'); ?></a>
+    </div>
+    <div class="sg-supply-source"><span data-news-status role="status"></span><button type="button" data-retry-news hidden>重新加载</button></div>
+    <div data-news></div>
+  </div>
+  <?php foreach (['program' => ['按资格申请', $sgPrograms], 'cycle' => ['个人周期与其他额度', $sgCycles]] as $sgKind => [$sgTitle, $sgItems]) : if (!$sgItems) continue; ?>
+  <details class="sg-supply-extra" data-list="<?php echo $sgKind; ?>">
+    <summary><?php echo $sgTitle; ?> <small><?php echo count($sgItems); ?> 项</small><?php echo sg_icon('chevron-down'); ?></summary>
+    <div>
+      <?php foreach ($sgItems as $sgOffer) : ?>
+      <article>
+        <a href="<?php echo sg_e($sgOffer['guide'] ?: $sgOffer['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo sg_e($sgOffer['name']); ?> <?php echo sg_icon('arrow-up-right'); ?></a>
+        <p><?php echo sg_e($sgKind === 'cycle' ? $sgOffer['cycle'] : $sgOffer['quota'] . ' ' . $sgOffer['unit'] . ' · ' . $sgOffer['note']); ?></p>
+        <?php if ($sgOffer['warning']) : ?><p class="sg-supply-warning"><?php echo sg_e($sgOffer['warning']); ?></p><?php endif; ?>
+      </article>
+      <?php endforeach; ?>
+    </div>
+  </details>
   <?php endforeach; ?>
-  <h3>额度怎么恢复？</h3>
-  <p>页头倒计时只显示统一重置的额度。按首次使用时间或账单日滚动的额度，请登录对应平台查询。活动日期仅供参考，截止时刻以官方公告为准。</p>
-  <div class="sg-supply-links">
-    <?php foreach ($sgPlans as $sgOffer) : ?>
-    <a href="<?php echo sg_e($sgOffer['guide'] ?: $sgOffer['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo sg_e($sgOffer['plan']['name']); ?> <?php echo sg_icon('arrow-up-right'); ?></a>
-    <?php endforeach; ?>
-  </div>
+  <?php foreach (['updates' => '活动与政策公告', 'paid' => '付费优惠', 'history' => '历史记录'] as $sgEventGroup => $sgHeading) : ?>
+    <?php require SG_ROOT . '/partials/free-ai-events.php'; ?>
+  <?php endforeach; ?>
 </section>
 <section id="supply-plans" aria-label="套餐对比">
   <h2>编程套餐对比</h2>
@@ -44,7 +72,13 @@
         <th scope="row"><a href="<?php echo sg_e($sgOffer['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo sg_e($sgPlan['name']); ?> <?php echo sg_icon('arrow-up-right'); ?></a>
           <small><?php echo $sgOffer['checked'] ? $sgOffer['checked'] . ' 核对' : '待核对'; ?></small></th>
         <td data-label="月付"><strong><?php echo sg_e($sgPlan['price']); ?></strong></td>
-        <td data-label="免费入口"><?php echo $sgOffer['planOnly'] ? '此项仅列付费方案' : sg_e($sgOffer['quota'] . ' ' . $sgOffer['unit']); ?></td>
+        <td data-label="免费入口">
+          <?php if ($sgOffer['planOnly']) : ?>此项仅列付费方案
+          <?php elseif ($sgOffer['end']) : ?>
+          <span data-claim="<?php echo $sgOffer['end']; ?>"<?php if ($sgOffer['end'] < $sgToday) echo ' hidden'; ?>><?php echo sg_e($sgOffer['quota'] . ' ' . $sgOffer['unit']); ?></span>
+          <span<?php if ($sgOffer['end'] >= $sgToday) echo ' hidden'; ?>>领取已截止</span>
+          <?php else : echo sg_e($sgOffer['quota'] . ' ' . $sgOffer['unit']); endif; ?>
+        </td>
         <td data-label="用量与周期"><div><?php echo sg_e($sgPlan['limit']); ?><small><?php echo sg_e($sgPlan['cycle']); ?></small>
           <?php if ($sgOffer['guide']) : ?><a href="<?php echo sg_e($sgOffer['guide']); ?>" target="_blank" rel="noopener noreferrer">用量规则 <?php echo sg_icon('arrow-up-right'); ?></a><?php endif; ?></div></td>
         <td data-label="工具与用途"><div><?php echo sg_e($sgPlan['tools']); ?><small><?php echo sg_e($sgPlan['fit']); ?></small></div></td>

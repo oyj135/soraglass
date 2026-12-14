@@ -3,7 +3,11 @@ if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 
 const SG_SUPPLY_GROUPS = ['api' => '模型 API', 'code' => '编程工具', 'art' => 'AI 创作', 'edu' => '学生福利', 'cloud' => '云端算力'];
 const SG_SUPPLY_TAGS = ['国内直连', '免绑卡', '免实名', '需实名', '长期免费', '每日刷新', '新用户'];
-const SG_SUPPLY_RESETS = ['daily' => '每日 08:00', 'monthly' => '每月 1 日 08:00'];
+const SG_SUPPLY_RESETS = [
+    'daily' => '每天 08:00',
+    'pacific' => '按美西午夜重置，夏令时 15:00，冬令时 16:00',
+    'monthly' => '每月 1 日 08:00',
+];
 
 function sg_free_ai_text($value): string
 {
@@ -45,15 +49,20 @@ function sg_free_ai_catalog(string $raw, string $today): array
             continue;
         }
         $note = sg_free_ai_text($row['note'] ?? null);
+        $end = sg_free_ai_date($row['end'] ?? null);
+        if (isset($row['end']) && $row['end'] !== '' && !$end) {
+            $invalid = true;
+            continue;
+        }
         if (($row['type'] ?? '') === 'event') {
             $date = sg_free_ai_date($row['date'] ?? null);
-            $end = sg_free_ai_date($row['end'] ?? null);
-            if (!$date || ($end && $end < $date) || (!empty($row['end']) && !$end)) {
+            if (!$date || ($end && $end < $date)) {
                 $invalid = true;
                 continue;
             }
             $state = $date > $today ? 'upcoming' : (($end ?: $date) < $today ? 'past' : 'active');
-            $events[] = compact('name', 'url', 'note', 'date', 'end', 'state');
+            $paid = is_bool($row['paid'] ?? null) ? $row['paid'] : null;
+            $events[] = compact('name', 'url', 'note', 'date', 'end', 'state', 'paid');
             continue;
         }
         $id = sg_free_ai_text($row['id'] ?? null);
@@ -77,20 +86,28 @@ function sg_free_ai_catalog(string $raw, string $today): array
             $invalid = true;
             continue;
         }
-        $offer = compact('id', 'name', 'url', 'groups', 'quota', 'note', 'plan', 'planOnly') + [
+        $offer = compact('id', 'name', 'url', 'groups', 'quota', 'note', 'plan', 'planOnly', 'end') + [
             'tags' => sg_free_ai_list($row['tags'] ?? [], SG_SUPPLY_TAGS),
             'checked' => sg_free_ai_date($row['checked'] ?? null),
             'reset' => isset(SG_SUPPLY_RESETS[$reset]) ? $reset : '',
             'featured' => ($row['featured'] ?? false) === true,
+            'program' => ($row['program'] ?? false) === true,
             'guide' => sg_free_ai_link($row['guide'] ?? null),
             'base' => sg_free_ai_link($row['base'] ?? null),
         ];
-        foreach (['unit', 'warning', 'detail', 'review', 'model', 'resetName'] as $field) {
+        foreach (['unit', 'warning', 'detail', 'review', 'model', 'resetName', 'cycle'] as $field) {
             $offer[$field] = sg_free_ai_text($row[$field] ?? null);
+        }
+        if ($end && !$planOnly) {
+            $events[] = [
+                'date' => '', 'end' => $end, 'state' => $end < $today ? 'past' : 'active', 'paid' => false,
+                'name' => $name . ' · ' . $quota . ' ' . $offer['unit'], 'url' => $offer['guide'] ?: $url,
+                'note' => trim($note . ' ' . $offer['warning']),
+            ];
         }
         $offers[$id] = $offer;
     }
-    usort($events, static fn($left, $right) => $right['date'] <=> $left['date']);
+    usort($events, static fn($left, $right) => ($right['date'] ?: $right['end']) <=> ($left['date'] ?: $left['end']));
     return compact('offers', 'events', 'invalid');
 }
 
@@ -133,7 +150,7 @@ function sg_free_ai_feed(string $dir): ?array
     });
 }
 
-function sg_free_ai_respond(): void
+function sg_free_ai_respond(string $view): void
 {
     header('Content-Type: application/json; charset=UTF-8');
     header('Cache-Control: no-store');
@@ -146,7 +163,13 @@ function sg_free_ai_respond(): void
     } else {
         try {
             $path = sg_cache_file('free-ai');
-            $feed = sg_free_ai_feed($path !== '' ? dirname($path) : '');
+            $dir = $path !== '' ? dirname($path) : '';
+            if ($view === 'radar') {
+                require_once SG_ROOT . '/lib/free-ai-radar.php';
+                $feed = sg_free_ai_radar($dir);
+            } else {
+                $feed = sg_free_ai_feed($dir);
+            }
         } catch (\Throwable $error) {
             $feed = null;
         }

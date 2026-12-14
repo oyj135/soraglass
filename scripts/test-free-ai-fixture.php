@@ -10,6 +10,31 @@ set_error_handler(static function (int $severity, string $message): bool {
     throw new ErrorException($message, 0, $severity);
 });
 
+final class SupplyDb
+{
+    public static function get(): self { return new self(); }
+    public function select(): self { return $this; }
+    public function from(): self { return $this; }
+    public function where(): self { return $this; }
+    public function fetchRow(): array
+    {
+        $text = match (parse_url($GLOBALS['argv'][2], PHP_URL_QUERY)) {
+            'empty' => '[]',
+            'custom' => json_encode([
+                ['id' => 'demo', 'name' => 'Demo <em>name</em>', 'url' => 'https://example.org', 'groups' => ['api'], 'quota' => '10', 'cycle' => '<b>24 小时</b>', 'program' => true],
+                ['type' => 'event', 'name' => '活动预告', 'date' => '2026-12-15', 'url' => 'https://example.org', 'paid' => false],
+                ['type' => 'event', 'name' => '旧清单折扣', 'date' => '2026-12-13', 'url' => 'https://example.org'],
+            ]),
+            'limited' => json_encode([
+                ['name' => 'Trial', 'url' => 'https://example.org', 'groups' => ['code'], 'quota' => '10', 'end' => '2026-12-13', 'plan' => ['name' => 'Pro', 'price' => '$1']],
+            ]),
+            default => file_get_contents(SG_ROOT . '/public/data/free-ai.json'),
+        };
+        return ['text' => $text];
+    }
+}
+class_alias(SupplyDb::class, 'Typecho\\Db');
+
 final class SupplyPages
 {
     private int $index = -1;
@@ -27,7 +52,7 @@ final class SupplyPages
 final class SupplyPage
 {
     public string $title = 'AI 补给站';
-    public int $cid = 0;
+    public int $cid = 4;
     public object $fields;
     public object $options;
     public function __construct(string $base, public string $slug)

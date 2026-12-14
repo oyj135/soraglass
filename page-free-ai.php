@@ -6,8 +6,8 @@
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 if (!defined('SG_ROOT')) require_once __DIR__ . '/functions.php';
 require_once SG_ROOT . '/lib/free-ai.php';
-if (($_GET['sg-free-ai'] ?? '') === 'models') {
-    sg_free_ai_respond();
+if (in_array($_GET['sg-free-ai'] ?? '', ['models', 'radar'], true)) {
+    sg_free_ai_respond($_GET['sg-free-ai']);
     exit;
 }
 
@@ -20,16 +20,21 @@ if ($sgRaw === '') {
 $sgToday = gmdate('Y-m-d', time() + 28800);
 $sgSupply = sg_free_ai_catalog($sgRaw, $sgToday);
 $sgOffers = $sgSupply['offers'];
-$sgClocks = array_filter($sgOffers, static fn($offer) => $offer['reset'] !== '');
-uasort($sgClocks, static fn($left, $right) => $left['reset'] <=> $right['reset']);
 $sgEvents = $sgSupply['events'];
 $sgPlans = array_filter($sgOffers, static fn($offer) => $offer['plan']);
 $sgResources = array_filter($sgOffers, static fn($offer) => !$offer['planOnly']);
+$sgRegular = array_filter($sgResources, static fn($offer) => !$offer['end']);
+$sgClocks = [];
+foreach ($sgRegular as $sgOffer) {
+    if ($sgOffer['reset']) $sgClocks[$sgOffer['reset']][] = $sgOffer;
+}
+$sgCycles = array_filter($sgRegular, static fn($offer) => !$offer['reset'] && $offer['cycle']);
+$sgPrograms = array_filter($sgRegular, static fn($offer) => $offer['program']);
 $sgGroups = ['all' => '全部', 'featured' => '精选'] + SG_SUPPLY_GROUPS;
 $sgGroupIcons = ['api' => 'fork', 'code' => 'code', 'art' => 'image', 'edu' => 'book-open', 'cloud' => 'activity'];
 $sgUsedGroups = array_merge(...array_column($sgResources, 'groups'));
 $sgTags = array_intersect(SG_SUPPLY_TAGS, array_merge(...array_column($sgResources, 'tags')));
-$sgViews = ['resources' => '资源中心', 'radar' => '额度雷达', 'plans' => '套餐对比', 'models' => '免费模型'];
+$sgViews = ['resources' => '资源中心', 'radar' => '活动监控', 'plans' => '套餐对比', 'models' => '免费模型'];
 ?>
 <main id="sg-main" tabindex="-1" class="sg-main sg-main--pad sg-supply" data-sg-page="free-ai">
   <div class="sg-supply-top sg-glass">
@@ -55,17 +60,13 @@ $sgViews = ['resources' => '资源中心', 'radar' => '额度雷达', 'plans' =>
       <h1><?php echo sg_e($this->title ?: 'AI 补给站'); ?><span aria-hidden="true">空璃</span></h1>
       <p><?php echo sg_e(sg_page_sub($this, '找免费额度，查重置时间，选适合自己的编程工具。')); ?></p>
     </header>
-    <?php if ($sgClocks) : ?>
-    <div class="sg-supply-clocks">
-      <span><?php echo sg_icon('clock'); ?><span>额度重置<span data-enhance hidden>倒计时</span></span><small>北京时间</small></span>
-      <?php foreach ($sgClocks as $sgOffer) : ?>
-      <a href="<?php echo sg_e($sgOffer['guide'] ?: $sgOffer['url']); ?>" rel="noopener noreferrer" target="_blank">
-        <span><?php echo sg_e($sgOffer['resetName'] ?: $sgOffer['name']); ?><small><?php echo SG_SUPPLY_RESETS[$sgOffer['reset']]; ?></small></span>
-        <span role="timer" aria-label="距下次重置" data-reset="<?php echo $sgOffer['reset']; ?>"></span>
-      </a>
-      <?php endforeach; ?>
-    </div>
-    <?php endif; ?>
+    <a class="sg-supply-clocks" href="#supply-radar" data-open-radar>
+      <span class="sg-supply-radar-title"><?php echo sg_icon('activity'); ?>官方额度重置与免费活动监控 <?php echo sg_icon('chevron-right'); ?></span>
+      <?php if ($sgClocks) : ?>
+      <span class="sg-supply-next" data-enhance hidden><span data-next-platforms></span><small>下次重置 <time data-next-time></time>（北京时间）</small></span>
+      <span class="sg-supply-remaining" role="timer" data-next-left></span>
+      <?php endif; ?>
+    </a>
   </div>
 
   <?php if ($sgSupply['invalid']) : ?>
@@ -105,7 +106,7 @@ $sgViews = ['resources' => '资源中心', 'radar' => '额度雷达', 'plans' =>
       </div>
       <div class="sg-supply-grid" id="supply-offers">
         <?php foreach ($sgResources as $sgOffer) : ?>
-        <article class="sg-supply-offer" data-offer="<?php echo sg_e($sgOffer['id']); ?>" data-groups="<?php echo implode(' ', $sgOffer['groups']) . ($sgOffer['featured'] ? ' featured' : ''); ?>" data-tags="<?php echo implode(' ', $sgOffer['tags']); ?>">
+        <article class="sg-supply-offer" data-offer="<?php echo sg_e($sgOffer['id']); ?>" data-groups="<?php echo implode(' ', $sgOffer['groups']) . ($sgOffer['featured'] ? ' featured' : ''); ?>" data-tags="<?php echo implode(' ', $sgOffer['tags']); ?>"<?php if ($sgOffer['end']) echo ' data-until="' . $sgOffer['end'] . '"' . ($sgOffer['end'] < $sgToday ? ' hidden' : ''); ?>>
           <header>
             <span class="sg-supply-icon"><?php echo sg_icon($sgGroupIcons[$sgOffer['groups'][0]]); ?></span>
             <h2><?php echo sg_e($sgOffer['name']); ?></h2>
@@ -114,6 +115,7 @@ $sgViews = ['resources' => '资源中心', 'radar' => '额度雷达', 'plans' =>
           <p class="sg-supply-quota"><strong><?php echo sg_e($sgOffer['quota']); ?></strong> <?php echo sg_e($sgOffer['unit']); ?></p>
           <div class="sg-supply-desc">
             <p><?php echo sg_e($sgOffer['note']); ?></p>
+            <?php if ($sgOffer['end']) : ?><p class="sg-supply-warning">领取截止 <time><?php echo $sgOffer['end']; ?></time></p><?php endif; ?>
             <?php if ($sgOffer['warning']) : ?><p class="sg-supply-warning"><?php echo sg_e($sgOffer['warning']); ?></p><?php endif; ?>
             <div class="sg-supply-meta"><?php echo implode(' · ', $sgOffer['tags']); ?></div>
           </div>

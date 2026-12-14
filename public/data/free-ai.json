@@ -1,14 +1,14 @@
 [
   {
     "id": "openrouter", "name": "OpenRouter", "groups": ["api"], "featured": true,
-    "quota": "50 次", "unit": "每天 · 免费模型共用", "tags": ["每日刷新"],
+    "quota": "50 次", "unit": "每天 · 免费模型共用", "tags": ["每日刷新"], "reset": "daily",
     "note": "用一套接口试用多种模型，适合做原型。",
-    "detail": "用 openrouter/free 自动选择免费模型，或指定以 :free 结尾的模型 ID。每分钟最多 20 次，累计购买不足 10 credits 时每天最多 50 次，达到 10 credits 后每天最多 1,000 次。上游也可能临时限流。",
+    "detail": "用 openrouter/free 自动选择免费模型，或指定以 :free 结尾的模型 ID。每天 UTC 零点重置，每分钟最多 20 次。免费账户每天最多 50 次，累计购买 10 credits 后每天最多 1,000 次。上游也可能临时限流。",
     "base": "https://openrouter.ai/api/v1", "model": "openrouter/free",
-    "url": "https://openrouter.ai/models?max_price=0", "guide": "https://openrouter.ai/docs/api_reference/limits#rate-limits", "checked": "2026-12-13"
+    "url": "https://openrouter.ai/collections/free-models", "guide": "https://openrouter.ai/blog/tutorials/llm-api-rate-limits/#step-2-retry-at-the-reset-time-the-error-gives-you", "checked": "2026-12-13"
   },
   {
-    "id": "bailian", "name": "阿里云百炼", "groups": ["api"], "featured": true,
+    "id": "bailian", "name": "阿里云百炼", "groups": ["api"], "featured": true, "program": true,
     "quota": "90 天", "unit": "各模型独立试用", "tags": ["国内直连", "需实名", "新用户"],
     "note": "北京地域首次开通，按模型发放额度。", "warning": "超额默认计费，可提前开启「用完即停」。",
     "detail": "实名认证后查看北京地域的适用模型。开通、模型发布和申请通过三者中，最晚的日期为起算日。仅抵扣指定的实时推理费用，过期不重置。",
@@ -32,20 +32,20 @@
   {
     "id": "modelscope", "name": "魔搭 ModelScope", "groups": ["api", "art"], "featured": true,
     "quota": "200 魔粒", "unit": "每日登录", "tags": ["国内直连", "每日刷新"],
-    "note": "用于模型推理、图片和视频创作。",
+    "note": "用于模型推理、图片和视频创作。", "cycle": "每天登录领取，当日有效",
     "detail": "需验证邮箱。关联阿里云可再获得 50 魔粒，每日奖励不结转。具体消耗取决于模型与任务类型。",
     "url": "https://www.modelscope.cn/", "guide": "https://www.modelscope.cn/docs/magicube/intro", "checked": "2026-12-13"
   },
   {
     "id": "recraft", "name": "Recraft Free", "groups": ["art"], "featured": true,
     "quota": "3 次", "unit": "每种风格 / 天", "tags": ["每日刷新"],
-    "note": "尝试插画与图标设计，每次最多生成两张。", "warning": "免费图片公开，不可商用。",
+    "note": "尝试插画与图标设计，每次最多生成两张。", "warning": "免费图片公开，不可商用。", "cycle": "各风格按日计次，时刻未公布",
     "detail": "适合非商业练习。不要上传保密素材，发布前请确认作品许可。",
     "url": "https://www.recraft.ai/", "guide": "https://www.recraft.ai/pricing", "checked": "2026-12-13"
   },
   {
     "id": "kiro", "name": "Kiro Free", "groups": ["code"], "quota": "50 积分", "unit": "每月", "tags": ["长期免费"],
-    "note": "用规格文档拆解需求，试用编程智能体。",
+    "note": "用规格文档拆解需求，试用编程智能体。", "cycle": "每个计费月开始时恢复",
     "detail": "按任务复杂度和模型消耗积分，一次操作可能消耗多个积分。请在个人用量面板确认新计费周期的开始时间。",
     "plan": {"name": "Kiro Pro", "price": "US$20", "limit": "1,000 积分 / 月", "cycle": "按计费月恢复", "tools": "Kiro IDE、CLI", "fit": "按需求规格推进项目"},
     "url": "https://kiro.dev/pricing/", "guide": "https://kiro.dev/docs/billing/", "checked": "2026-12-13"
@@ -58,34 +58,132 @@
   },
   {
     "id": "zerogpu", "name": "Hugging Face ZeroGPU", "groups": ["cloud"], "quota": "5 分钟", "unit": "每天 · GPU 时间", "tags": ["每日刷新"],
-    "note": "用免费账号运行支持 ZeroGPU 的 Spaces。",
+    "note": "用免费账号运行支持 ZeroGPU 的 Spaces。", "cycle": "首次使用 GPU 后 24 小时恢复",
     "detail": "首次使用后 24 小时重置，未登录时配额为两分钟。xlarge 占用双倍额度，繁忙时可能排队。",
     "url": "https://huggingface.co/spaces", "guide": "https://huggingface.co/docs/hub/spaces-zerogpu#usage-tiers", "checked": "2026-12-13"
   },
   {
     "id": "gemini", "name": "Gemini API", "groups": ["api"], "quota": "按项目", "unit": "免费档日请求上限", "tags": ["每日刷新"],
-    "note": "在 AI Studio 查看项目中各模型的限额。",
+    "note": "在 AI Studio 查看项目中各模型的限额。", "reset": "pacific",
     "detail": "日请求额度在美国太平洋时间午夜恢复，对应北京时间夏令时 15:00、冬令时 16:00。可用模型因地区与账户而异。",
     "url": "https://aistudio.google.com/usage", "guide": "https://aistudio.google.com/docs/rate-limits", "checked": "2026-12-13"
   },
   {
     "id": "azure", "name": "Azure for Students", "groups": ["edu", "cloud"], "quota": "100 美元", "unit": "云服务额度", "tags": ["免绑卡"],
-    "note": "学生认证后领取，用于符合条件的云服务。",
+    "note": "学生认证后领取，用于符合条件的云服务。", "program": true,
     "detail": "无需信用卡，须通过 Microsoft 学生资格验证。使用范围、有效期和续期要求以学生订阅条款为准。",
     "url": "https://azure.microsoft.com/zh-cn/free/students/", "checked": "2026-12-13"
   },
   {
     "id": "student", "name": "Copilot Student", "groups": ["edu", "code"], "quota": "免费", "unit": "学生方案",
-    "note": "需学生认证，聊天仅支持自动选择模型。",
+    "note": "需学生认证，聊天仅支持自动选择模型。", "program": true,
     "detail": "通过 GitHub Education 学生身份验证后申请。包含限量 AI 积分，部分智能体不在方案内。",
     "url": "https://education.github.com/pack", "guide": "https://docs.github.com/zh/copilot/get-started/plans#individual-plans", "checked": "2026-12-13"
   },
   {
     "id": "codex", "name": "OpenAI Codex", "groups": ["code"], "quota": "有限用量", "unit": "ChatGPT Free",
-    "note": "可在本地试用，免费档不含云任务。",
+    "note": "可在本地试用，免费档不含云任务。", "cycle": "5 小时窗口和周限额，查看个人用量",
     "detail": "消耗取决于模型、任务复杂度和上下文。可在用量面板或 CLI 的 /status 中查看个人进度。",
     "plan": {"name": "Codex · Plus", "price": "US$20", "limit": "按任务消耗，可能另有周限", "cycle": "5 小时窗口，查看个人用量", "tools": "Codex 应用、CLI、IDE", "fit": "代码库改造与并行开发"},
     "url": "https://openai.com/codex/", "guide": "https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan", "checked": "2026-12-13"
+  },
+  {
+    "id": "tokenhub", "name": "腾讯云 TokenHub", "groups": ["api"], "end": "2026-12-31",
+    "quota": "100 万", "unit": "Tokens · 新人体验包", "tags": ["国内直连", "新用户"],
+    "note": "每个主账号每个模型限领一次，领取后 1 年有效。", "warning": "开通后付费的账号超额会计费。",
+    "detail": "适用于语言模型和多模态理解模型。主账号下共享额度，每个主账号每个模型限领一次，额度不可叠加。可在模型广场领取，部分模型在首次调用时自动领取。",
+    "url": "https://console.cloud.tencent.com/tokenhub/models", "guide": "https://cloud.tencent.com/document/product/1823/130053", "checked": "2026-12-13"
+  },
+  {
+    "id": "ark", "name": "火山方舟", "groups": ["api"], "program": true,
+    "quota": "按模型", "unit": "新人推理额度", "tags": ["国内直连", "新用户"],
+    "note": "注册后在「开通管理」查看各模型的剩余额度。", "warning": "批量推理、插件和缓存存储等费用不抵扣。",
+    "detail": "同一主账号下共享，各模型分别计算。仅抵扣按 token 后付费的在线推理费用。符合条件的账号可开启「安心体验模式」，接近额度上限时停止调用。",
+    "url": "https://ark.volcengine.com/region:cn-beijing/openManagement", "guide": "https://docs.volcengine.com/docs/ark/free-inference-quota?lang=zh", "checked": "2026-12-13"
+  },
+  {
+    "id": "glm-flash", "name": "智谱 GLM Flash", "groups": ["api"], "quota": "零单价", "unit": "指定模型输入和输出", "tags": ["国内直连"],
+    "note": "用 GLM-4.7-Flash 处理文本，或用 GLM-4.6V-Flash 理解图像。", "warning": "FlashX 和 GLM-5.3-Flash 等型号收费。",
+    "detail": "这两款模型的输入和输出均免费。调用前请核对完整模型名称和账户限速，工具等附加服务按各自规则计费。",
+    "url": "https://bigmodel.cn/", "guide": "https://docs.bigmodel.cn/cn/guide/start/pricing", "checked": "2026-12-13"
+  },
+  {
+    "id": "tavily", "name": "Tavily Search API", "groups": ["api"], "quota": "1,000 积分", "unit": "每月 · Researcher", "tags": ["免绑卡"],
+    "note": "给智能体接入网页搜索和正文提取。", "cycle": "每月 1 日恢复，时区和时刻未公布",
+    "detail": "基础搜索每次消耗 1 积分，高级搜索每次 2 积分。月度积分在每月 1 日重置，与账单日期无关。",
+    "url": "https://docs.tavily.com/documentation/api-credits", "guide": "https://docs.tavily.com/faq/faq", "checked": "2026-12-13"
+  },
+  {
+    "id": "groq", "name": "GroqCloud Free", "groups": ["api"], "quota": "按模型", "unit": "组织共享限额",
+    "note": "用免费 API 做文本推理或语音转写。", "cycle": "分钟和日限额并行，以账户用量为准",
+    "detail": "以 openai/gpt-oss-20b 为例，每分钟最多 30 次请求和 8,000 tokens，每天最多 1,000 次请求和 20 万 tokens。任一限制触顶都会限流，实际额度请查看组织的 Limits 页面。",
+    "url": "https://console.groq.com/", "guide": "https://console.groq.com/docs/rate-limits", "checked": "2026-12-13"
+  },
+  {
+    "id": "codex-oss", "name": "Codex for Open Source", "groups": ["code"], "quota": "6 个月", "unit": "ChatGPT Pro", "program": true,
+    "note": "有影响力的公开开源项目维护者可申请。",
+    "detail": "主要或核心维护者可提交公开仓库和维护工作说明。OpenAI 滚动审核，入选者可使用包含 Codex 的 ChatGPT Pro，还有机会获得用于开源维护的 API 额度。",
+    "url": "https://openai.com/form/codex-for-oss/", "checked": "2026-12-13"
+  },
+  {
+    "id": "claude-oss", "name": "Claude for Open Source", "groups": ["code"], "quota": "6 个月", "unit": "Claude Ultra", "program": true,
+    "note": "开源维护者和活跃贡献者可申请。", "warning": "已有付费订阅的用户如未取消，期满恢复原价。",
+    "detail": "例如，过去 12 个月向他人仓库提交并获合并至少 100 个拉取请求的贡献者可以申请。基础库作者和社区维护者另有资格条件，获批后享受免费订阅。",
+    "url": "https://claude.com/contact-sales/claude-for-oss", "checked": "2026-12-13"
+  },
+  {
+    "id": "lovable", "name": "Lovable Free", "groups": ["code"], "quota": "5 积分", "unit": "每天 · 每月最多 30 积分", "tags": ["每日刷新"],
+    "note": "描述需求生成网页和应用原型。", "reset": "daily", "resetName": "Lovable 构建积分",
+    "detail": "免费工作区的构建积分在每天 UTC 零点刷新，未用完的当日积分不结转。达到每月 30 积分上限后需等到下月。每日聊天额度用尽后，聊天也会消耗构建积分。",
+    "url": "https://lovable.dev/", "guide": "https://docs.lovable.dev/introduction/credits-and-usage#usage-specific-grants", "checked": "2026-12-13"
+  },
+  {
+    "id": "bolt", "name": "Bolt.new Free", "groups": ["code"], "quota": "100 万", "unit": "Tokens / 月", "tags": ["免绑卡"],
+    "note": "在浏览器中编写、预览和部署应用。", "cycle": "每月 100 万，每天最多 30 万 tokens",
+    "detail": "个人工作区和没有付费席位的团队共享同一份免费额度。每日最多使用 30 万 tokens，未使用的免费额度不结转至下月。",
+    "url": "https://bolt.new/", "guide": "https://bolt.new/pricing", "checked": "2026-12-13"
+  },
+  {
+    "id": "v0", "name": "Vercel v0", "groups": ["code"], "quota": "5 美元", "unit": "新人一次性额度", "tags": ["新用户"], "program": true,
+    "note": "用文字描述生成界面，可部署到 Vercel。", "cycle": "每天最多 7 条消息，新人额度不续发",
+    "detail": "新用户的 5 美元免费额度只发一次。既有免费用户保留原有月度额度，具体金额和到期时间请查看账单设置。",
+    "url": "https://v0.app/", "guide": "https://v0.app/pricing", "checked": "2026-12-13"
+  },
+  {
+    "id": "kiro-student", "name": "Kiro for Students", "groups": ["edu", "code"], "quota": "1,000 积分", "unit": "每月 · 最长 12 个月", "tags": ["免绑卡"], "program": true,
+    "note": "面向年满 18 岁且学校在支持名单内的高校学生。", "cycle": "通过认证后按月发放，余量不结转",
+    "detail": "使用个人账号和学校邮箱通过 SheerID 在校身份验证。审核通过后可免费使用最长一年，未用完的积分不累计到下月。",
+    "url": "https://kiro.dev/students/", "guide": "https://kiro.dev/students/terms/", "checked": "2026-12-13"
+  },
+  {
+    "id": "suno", "name": "Suno Free", "groups": ["art"], "quota": "50 积分", "unit": "每日补满", "tags": ["每日刷新"],
+    "note": "输入歌词或风格描述生成歌曲。", "warning": "免费歌曲仅限个人非商业使用。", "cycle": "按 UTC 每日补满，具体时刻未公布",
+    "detail": "免费额度每天补到 50 积分，剩余积分不会在此基础上再增加 50 分。可分享歌曲链接，不可用于变现。",
+    "url": "https://suno.com/", "guide": "https://help.suno.com/en/articles/2418177", "checked": "2026-12-13"
+  },
+  {
+    "id": "elevenlabs", "name": "ElevenLabs Free", "groups": ["art"], "quota": "10,000 积分", "unit": "每月 · 语音创作",
+    "note": "把文字转成旁白，试听不同音色。", "warning": "免费版仅限个人非商用，需署名 ElevenLabs。", "cycle": "每月恢复，具体日期查看账户账单",
+    "detail": "不同语音模型消耗的积分不同。发布配音前请核对免费许可，商业项目需要相应授权。",
+    "url": "https://elevenlabs.io/text-to-speech", "guide": "https://elevenlabs.io/pricing", "checked": "2026-12-13"
+  },
+  {
+    "id": "cohere", "name": "Cohere Trial Key", "groups": ["api"], "quota": "1,000 次", "unit": "API 调用 / 月",
+    "note": "适合测试对话、向量检索和重排序。", "cycle": "按月限量，各接口另有分钟限速",
+    "detail": "试用密钥免费，调用时同时受月度总量和各接口频率限制。用于开发和原型验证，切换到生产密钥后按用量计费。",
+    "url": "https://dashboard.cohere.com/", "guide": "https://docs.cohere.com/docs/rate-limits", "checked": "2026-12-13"
+  },
+  {
+    "id": "nim", "name": "NVIDIA NIM", "groups": ["api", "cloud"], "quota": "免费试用", "unit": "指定推理端点",
+    "note": "在模型目录中查找标有 Free Endpoint 的模型。",
+    "detail": "开发者登录后可试用相应的托管推理接口。不同模型的开放情况和限制可能不同，调用前请核对模型页面。",
+    "url": "https://build.nvidia.com/explore/discover", "checked": "2026-12-13"
+  },
+  {
+    "id": "google-start", "name": "Google Cloud 初创计划", "groups": ["cloud"], "quota": "最高 2,000 美元", "unit": "Start 档 · 1 年有效", "program": true,
+    "note": "成立不超过 24 个月、有可用产品原型并计划近期融资的科技初创企业可申请。", "warning": "不抵扣通过 Model Garden 或云市场购买的第三方产品。",
+    "detail": "需有明确的商业模式和产品路线图，除试用金外未领取过 Google Cloud 赠金。审核通过后，符合条件的云服务可使用额度抵扣，具体金额以批准结果为准。",
+    "url": "https://cloud.google.com/startup/benefits", "guide": "https://cloud.google.com/startup/faq", "checked": "2026-12-13"
   },
   {
     "id": "claude", "name": "Claude Code", "groups": ["code"], "quota": "付费", "unit": "Claude Pro", "planOnly": true,
@@ -102,7 +200,7 @@
     "url": "https://bigmodel.cn/glm-coding", "guide": "https://docs.bigmodel.cn/cn/coding-plan/overview", "checked": "2026-12-13"
   },
   {
-    "type": "event", "date": "2026-12-13", "end": "2026-12-31", "name": "Copilot Fusion 模型费用七折",
+    "type": "event", "date": "2026-12-13", "end": "2026-12-31", "name": "Copilot Fusion 模型费用七折", "paid": true,
     "note": "适用于付费 Copilot 方案，具体模型、资格和截止时刻以 GitHub 说明为准。", "url": "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing"
   },
   {

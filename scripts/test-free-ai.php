@@ -19,10 +19,14 @@ function verify(bool $valid, string $message): void
 
 $sample = file_get_contents(SG_ROOT . '/public/data/free-ai.json');
 $catalog = sg_free_ai_catalog($sample, '2026-12-13');
-verify(!$catalog['invalid'] && count($catalog['offers']) >= 12, 'Built-in resources');
+verify(!$catalog['invalid'] && count(array_filter($catalog['offers'], static fn($item) => !$item['planOnly'])) === 29, 'Built-in free resources');
 verify($catalog['offers']['claude']['planOnly'] && !$catalog['offers']['copilot']['planOnly'], 'Paid-only plans stay out of the resource list');
 verify(count(array_filter($catalog['offers'], static fn($item) => $item['plan'])) >= 5, 'Coding plans');
-verify(count(array_filter($catalog['offers'], static fn($item) => $item['reset'])) === 2, 'Public UTC reset clocks only');
+verify(array_count_values(array_filter(array_column($catalog['offers'], 'reset'))) == ['daily' => 3, 'monthly' => 1, 'pacific' => 1], 'Only confirmed UTC and Pacific resets');
+verify($catalog['offers']['gemini']['reset'] === 'pacific' && $catalog['offers']['zerogpu']['cycle'] && !$catalog['offers']['zerogpu']['reset'], 'Pacific and rolling cycles stay distinct');
+verify(count(array_filter($catalog['offers'], static fn($item) => $item['program'])) >= 6, 'Application programs have no invented deadline');
+verify(count(array_filter($catalog['events'], static fn($event) => $event['paid'])) === 1, 'Paid promotion is separate');
+verify(count(array_filter($catalog['events'], static fn($event) => $event['date'] === '' && $event['state'] === 'active' && $event['end'] === '2026-12-31')) === 1, 'Claim deadline without a fictitious start');
 verify(in_array('active', array_column($catalog['events'], 'state'), true), 'Active event');
 verify(!in_array('active', array_column(sg_free_ai_catalog($sample, '2027-01-01')['events'], 'state'), true), 'Expired event moves into history');
 $item = ['name' => 'Example', 'url' => 'https://example.org', 'quota' => 'Daily', 'groups' => ['api']];
@@ -39,6 +43,11 @@ $planOnly = $item + ['planOnly' => true, 'plan' => ['name' => 'Starter', 'price'
 verify(array_values(sg_free_ai_catalog(json_encode([$planOnly]), '2026-12-13')['offers'])[0]['planOnly'], 'Zero price is valid');
 verify(sg_free_ai_catalog(json_encode([$item + ['id' => '0']]), '2026-12-13')['offers'][0]['id'] === '0', 'Stable zero ID');
 verify(!sg_free_ai_catalog(json_encode([$item + ['planOnly' => true]]), '2026-12-13')['offers'], 'Incomplete paid-only plan is skipped');
+verify(sg_free_ai_catalog(json_encode([$item + ['end' => '2026-02-29']]), '2026-12-13')['invalid'], 'Reject a malformed claim deadline');
+$limited = sg_free_ai_catalog(json_encode([$item + ['end' => '2026-12-13', 'checked' => '2026-12-12']]), '2026-12-14');
+verify($limited['events'][0]['state'] === 'past' && $limited['events'][0]['date'] === '', 'Verification date is not a promotion start date');
+$upcoming = sg_free_ai_catalog(json_encode([$item + ['type' => 'event', 'date' => '2026-12-14', 'end' => '2026-12-20']]), '2026-12-13');
+verify($upcoming['events'][0]['state'] === 'upcoming' && $upcoming['events'][0]['paid'] === null, 'Legacy events still display as upcoming without implying free access');
 
 $model = [
     'id' => 'example/model:free', 'name' => 'Example (free)', 'context_length' => 8192,

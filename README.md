@@ -95,7 +95,7 @@
 | `friends` | `page-friends.php` | 友情链接 |
 | `projects` | `page-projects.php` | 项目展示 |
 | `nav` | `page-nav.php` | 分组书签 |
-| `free-ai` | `page-free-ai.php` | AI 补给站，查免费额度、重置时间、编程套餐与免费模型 |
+| `free-ai` | `page-free-ai.php` | AI 补给站，查免费额度、重置时间与活动公告，对比编程套餐，筛选免费模型 |
 | `photowall` | `page-photowall.php` | 光影画廊，数据由配套插件提供 |
 | `music` | `page-music.php` | 音乐盒 |
 | `notes` | `page-notes.php` | 碎语 |
@@ -105,7 +105,11 @@
 
 **AI 补给站**和书签盒、项目等页面一样，公开发布为顶层页面后，导航直接显示页面标题。需要分组时，在 Typecho 中选择一个公开的普通页面作为父级，导航会用父页标题作为组名。
 
-补给站正文留空即可使用内置清单。需要调整资源、活动或套餐时，复制 [free-ai.json](public/data/free-ai.json) 到页面正文再编辑，保存后整份替换。正文只填公开资料。免费模型列表在访客打开该栏目时按需读取 OpenRouter 的公开目录，无需 API Key。
+页头显示离现在最近的一次统一重置，同时标明北京时间和还要等多久。点击「官方额度重置与免费活动监控」可查看其他平台的时间、限时免费活动、申请条件和官方公告。个人余额和滚动额度请登录各平台查询。
+
+正文留空即可使用内置清单。需要调整资源、活动或套餐时，复制 [free-ai.json](public/data/free-ai.json) 到页面正文再编辑，只填公开资料。自定义清单会整份替换内置内容，升级主题后需自行合并新增条目。
+
+访客打开「活动监控」时，博客按需读取 GitHub Copilot、Cloudflare Workers AI 和 OpenAI Codex 的公开更新，每个来源缓存 2 小时。公告只作查询线索，领取条件以官方原文为准。打开「免费模型」时按需读取 OpenRouter 公开目录，缓存 6 小时。两项都无需 API Key。
 
 另有 4 个页面由默认独立页模板按缩略名自动分发，创建时无需选择专用模板：
 
