@@ -36,10 +36,11 @@ $sgSlides = sg_home_slides(5);
 // 正文文章列表（2026-11-17 第三轮重写）：直接查库（sg_home_articles），
 // 碎语隔离写进 SQL 子查询，绕开 Widget_Archive —— 线上两个问题（置顶碎语重复、
 // 行内过滤失效）都出在 Archive 列表上下文；2026-11-18 视觉改造取 6 篇：
-// 三列两行 / 两列三行 / 移动单列都整行收尾（置顶优先）。
+// 当前以卡片最小宽度自动排成两列或单列（置顶优先）。
 $sgHomeListLimit = 6;
 $sgHomeListHtml = '';
 foreach (sg_home_articles($sgHomeListLimit) as $sgHomeCard) {
+    $sgHomeCard['homeFeatured'] = true;
     $sgHomeListHtml .= sg_feature_card_html($sgHomeCard);
 }
 ?>
@@ -88,7 +89,7 @@ foreach (sg_home_articles($sgHomeListLimit) as $sgHomeCard) {
         </div>
 
         <?php
-        /* 首页主要阅读入口：精选文章紧随首屏，供首屏 CTA 直接定位；卡片仍复用归档样式。 */
+        /* 首页主要阅读入口：精选文章紧随首屏，供首屏 CTA 直接定位；标记仅用于首页卡片变体。 */
         ?>
         <?php if ($sgHomeListHtml !== '') : ?>
         <section class="sg-home-latest" id="sg-home-content" tabindex="-1" aria-labelledby="sg-home-featured-title">

@@ -869,10 +869,21 @@ function sg_feature_date(int $created): string
         . '</span><span class="sg-feature-year">' . date('Y', $stamp) . '</span></time>';
 }
 
+function sg_feature_published_date(int $created): string
+{
+    if ($created <= 0) {
+        return '';
+    }
+    $stamp = sg_date_ts($created);
+    return '<time class="sg-feature-published" datetime="' . date('Y-m-d', $stamp) . '">'
+        . sg_icon('calendar') . '<span>发表于 ' . date('Y年m月d日', $stamp) . '</span></time>';
+}
+
 function sg_feature_card_html(array $card): string
 {
     $url = (string) ($card['url'] ?? '#');
     $cover = trim((string) ($card['cover'] ?? ''));
+    $homeFeatured = !empty($card['homeFeatured']);
     $quote = trim((string) ($card['quote'] ?? ''));
     $title = trim((string) ($card['title'] ?? ''));
     if ($title === '') {
@@ -882,19 +893,30 @@ function sg_feature_card_html(array $card): string
     $categories = sg_feature_terms((array) ($card['cates'] ?? []), 'is-cate');
     $tags = sg_feature_terms((array) ($card['tagRows'] ?? []), 'is-tags');
     $sticky = !empty($card['sticky']) ? '<span class="sg-sticky-badge">' . sg_icon('pin') . '精选</span>' : '';
+    $published = $homeFeatured && $cover !== ''
+        ? sg_feature_published_date((int) ($card['created'] ?? 0))
+        : '';
 
     $html = '<article class="sg-feature-card' . ($cover === '' ? ' is-text-only' : ' has-cover') . '"'
+        . ($homeFeatured ? ' data-sg-home-feature-card' : '')
         . (!empty($card['archive']) ? ' data-sg-archive-card' : '') . '>';
     if ($cover !== '') {
         $html .= '<div class="sg-feature-top">';
         $html .= '<a class="sg-feature-media" href="' . sg_e($url) . '" aria-label="' . sg_e($title) . '">';
         $html .= '<img src="' . sg_e($cover) . '" alt="' . sg_e('《' . $title . '》封面') . '" loading="lazy">';
         $html .= '</a>' . $sticky . '</div>';
+        if ($homeFeatured) {
+            $html .= '<h3 class="sg-feature-title sg-feature-cover-title"><a href="' . sg_e($url) . '"><span>'
+                . sg_e($title) . '</span></a></h3>';
+        }
         $html .= '<div class="sg-feature-body"><div class="sg-feature-copy">';
     } else {
         $html .= sg_feature_date((int) ($card['created'] ?? 0)) . '<div class="sg-feature-body">' . $sticky;
     }
-    $html .= '<h3 class="sg-feature-title"><a href="' . sg_e($url) . '">' . sg_e($title) . '</a></h3>';
+    $html .= $published;
+    if (!$homeFeatured || $cover === '') {
+        $html .= '<h3 class="sg-feature-title"><a href="' . sg_e($url) . '">' . sg_e($title) . '</a></h3>';
+    }
     if ($quote !== '') {
         $html .= '<p class="sg-feature-quote">' . sg_e($quote) . '</p>';
     }

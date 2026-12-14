@@ -9,7 +9,7 @@ parse_str(parse_url($argv[2] ?? '/', PHP_URL_QUERY) ?: '', $params);
 $mode = $params['mode'] ?? 'sample';
 $longTitle = '白色封面上的完整文章标题：测试两行截断，同时保留辅助技术可以读取的完整链接名称';
 /* Card mode loads the real fields/search modules; this adapter only supplies read-only CMS rows. */
-if ($mode === 'cards') {
+if ($mode === 'cards' || $mode === 'home-cards') {
     date_default_timezone_set('UTC');
     class PostLinksFixtureOptions {
         public static function alloc(): object { return (object) ['timezone' => 28800]; }
@@ -67,6 +67,40 @@ if ($mode === 'cards') {
     $search = sg_search_cards($GLOBALS['fixtureRows']);
     $searchQueryCount = count($db->queries) - $homeQueryCount;
     $values = array_map('sg_card_views', [null, '', 'invalid', 0, '0', ['type' => 'int', 'int_value' => 0, 'str_value' => '99'], ['type' => 'str', 'str_value' => '42', 'int_value' => 99]]);
+
+    if ($mode === 'home-cards') {
+        $homeCards = $home;
+        foreach ($homeCards as &$homeCard) {
+            $homeCard['homeFeatured'] = true;
+            $homeCard['cover'] = '/home-cover.svg';
+        }
+        unset($homeCard);
+        $homeCards[0]['title'] = '湖岸步行随记：雨后从旧街走到山脚';
+        $homeCards[1]['title'] = 'Markdown 语法与外挂标签的写法汇总，以及在站点页面中的完整渲染效果';
+        $homeCards[1]['sticky'] = 1;
+        $homeCards[2]['title'] = '再读一次多年前写下的旅行日记';
+        $textOnlyCard = [
+            'homeFeatured' => true,
+            'title' => '留在纸上的旧信',
+            'url' => $base . '/archives/4/',
+            'cover' => '',
+            'created' => 0,
+            'quote' => '这张卡片用于核对首页纯文字文章仍保留既有的标题、日期栏和摘要样式。',
+            'cates' => [['name' => '随笔', 'url' => '']],
+            'tagRows' => [['name' => '手记', 'url' => '']],
+            'views' => 12,
+        ];
+        echo '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/theme.css"></head><body>';
+        echo '<main id="sg-main" class="sg-main sg-main--home"><div class="sg-home-body">';
+        echo '<div class="sg-home-main"><section class="sg-home-latest"><div class="sg-home-grid">';
+        foreach ($homeCards as $card) {
+            echo sg_feature_card_html($card);
+        }
+        echo sg_feature_card_html($textOnlyCard);
+        echo '</div></section></div><aside class="sg-home-aside"></aside></div></main></body></html>';
+        exit;
+    }
+
     echo '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/theme.css"></head><body><main id="sg-main" class="sg-main sg-main--pad">';
     echo '<script type="application/json" id="card-data">' . json_encode([
         'home' => $home, 'search' => $search, 'values' => $values,
