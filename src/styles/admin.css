@@ -1,7 +1,49 @@
 /* 只调整已完成增强的设置页，保留 Typecho 的管理栏与外观导航。 */
-.container.sg-settings-container { width: 100%; max-width: 1536px; padding: 0; align-items: center; }
+.container.sg-settings-container {
+  --canvas: #f0f2ef;
+  --surface: #f8f9f6;
+  --field: #fbfcf9;
+  --ink: #2d3832;
+  --quiet: #59665f;
+  --accent: #536d5f;
+  --site-accent: #9d3b2f;
+  --tint: #e4ece6;
+  --line: #dce2dd;
+  --edge: #78867d;
+  --soft: #e9eeea;
+  --green: #4b6a59;
+  --focus: #536d5f;
+  --error: #8d4d43;
+  --error-soft: #f5e8e5;
+  width: 100%;
+  max-width: 1536px;
+  padding: 0;
+  align-items: center;
+  background-color: var(--canvas) !important;
+  color: var(--ink) !important;
+}
 .sg-settings-container > .typecho-page-title { width: auto; margin: 12px 20px; }
 .sg-settings-container > .typecho-option-tabs { flex-wrap: wrap; margin: 10px 20px; }
+.sg-settings-container > .typecho-page-title h2 { color: var(--ink) !important; }
+.sg-settings-container > .typecho-option-tabs {
+  background-color: var(--canvas) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+.sg-settings-container > .typecho-option-tabs li a {
+  background-color: var(--soft) !important;
+  border-color: var(--edge) !important;
+  color: var(--quiet) !important;
+}
+.sg-settings-container > .typecho-option-tabs li:is(.current, .active) a {
+  background-color: var(--surface) !important;
+  border-color: var(--edge) !important;
+  color: var(--accent) !important;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.sg-settings-container > .typecho-option-tabs li a:hover {
+  background-color: var(--tint) !important;
+  color: var(--ink) !important;
+}
 .sg-settings-container > .typecho-page-main { width: 100%; margin: 0; }
 .sg-settings-container .sg-settings-column[role=form] { width: 100%; max-width: 100%; flex-basis: 100%; margin: 0; padding: 0; }
 .sg-settings-panel > .sg-settings-status[hidden] { display: none !important; }
@@ -12,22 +54,65 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
   --typecho-top: 36px;
   --mountains: url('../assets/banner-day.svg');
   --sg-night: url('../assets/banner-night.svg');
-  --ink: #252229;
-  --quiet: #606764;
-  --accent: #9d3b2f;
-  --tint: #f8eae5;
-  --line: #e4e6e3;
-  --edge: #d4d9d6;
-  --soft: #f5f7f5;
-  --green: #426857;
   --display: 'LXGW WenKai', KaiTi, STKaiti, 'Microsoft YaHei', sans-serif;
   --ui: Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   --rail: clamp(225px, 18.75vw, 268px);
   --gutter: clamp(30px, 3.65vw, 60px);
   --bar: 78px;
   font: 15px/1.55 var(--ui);
-  color: var(--ink);
-  background: white;
+  color-scheme: light;
+  color: var(--ink) !important;
+  background: var(--canvas) !important;
+}
+html body .container.sg-settings-container #sg-settings { color: var(--ink) !important; background-color: var(--canvas) !important; }
+html body .container.sg-settings-container #sg-settings .typecho-option label.typecho-label,
+html body .container.sg-settings-container #sg-settings .typecho-option label:not(.typecho-label),
+html body .container.sg-settings-container #sg-settings .typecho-option .description,
+html body .container.sg-settings-container #sg-settings .typecho-option .note {
+  color: var(--quiet) !important;
+}
+html body .container.sg-settings-container #sg-settings .typecho-option label.typecho-label { color: var(--ink) !important; }
+html body .container.sg-settings-container #sg-settings .typecho-option .description code {
+  background-color: var(--soft) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 4px;
+  color: var(--ink) !important;
+}
+html body .container.sg-settings-container #sg-settings .typecho-option :is(input[type=text], input[type=number], textarea, select) {
+  background-color: var(--field) !important;
+  border: 1px solid var(--edge) !important;
+  color: var(--ink) !important;
+  color-scheme: light;
+}
+html body .container.sg-settings-container #sg-settings .typecho-option :is(input[type=text], input[type=number], textarea, select)::placeholder {
+  color: var(--quiet) !important;
+  opacity: 1;
+}
+html body .container.sg-settings-container #sg-settings .typecho-option :is(input[type=text], input[type=number], textarea, select):disabled {
+  background-color: var(--soft) !important;
+  color: var(--quiet) !important;
+  opacity: 1;
+}
+html body .container.sg-settings-container #sg-settings .typecho-option :is(input[type=text], input[type=number], textarea, select):focus {
+  border-color: var(--focus) !important;
+  outline: 2px solid var(--focus) !important;
+  outline-offset: 1px;
+}
+html body .container.sg-settings-container #sg-settings .typecho-option :is(input, textarea, select).error,
+html body .container.sg-settings-container #sg-settings .typecho-option :is(input, textarea, select)[aria-invalid=true] {
+  border-color: var(--error) !important;
+}
+html body .container.sg-settings-container #sg-settings .typecho-option .error {
+  background-color: var(--error-soft) !important;
+  color: var(--error) !important;
+}
+html body .container.sg-settings-container #sg-settings .tabs button {
+  background-color: transparent !important;
+  border-color: var(--line) !important;
+  color: var(--quiet) !important;
+}
+html body .container.sg-settings-container #sg-settings .tabs button[aria-current=true] {
+  color: var(--accent) !important;
 }
 #sg-settings *, #sg-settings *::before, #sg-settings *::after { box-sizing: border-box; }
 #sg-settings[hidden], #sg-settings [hidden] { display: none !important; }
@@ -38,7 +123,7 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
 #sg-settings button { cursor: pointer; border: 0; padding: 0; background: none; line-height: 1.5; height: auto; }
 #sg-settings button:disabled { opacity: .6; cursor: default; }
 #sg-settings button:where(:hover:not(:disabled)) { color: var(--accent); }
-#sg-settings :is(button, summary, [tabindex]):focus-visible { outline: 3px solid #af5e51; outline-offset: 3px; }
+#sg-settings :is(button, summary, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 #sg-settings .icon { width: 17px; height: 17px; vertical-align: middle; flex-shrink: 0; pointer-events: none; }
 #sg-settings .spread { justify-content: space-between; }
 #sg-settings .quiet { font-size: 13px; color: var(--quiet); }
@@ -57,7 +142,7 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
   min-height: var(--bar);
   padding-right: var(--gutter);
   border-bottom: 1px solid var(--line);
-  background: white;
+  background: var(--surface);
 }
 #sg-settings :is(.primary, button[type=submit]) {
   padding: 0 17px;
@@ -79,12 +164,12 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
 #sg-settings #sg-changes { color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 #sg-settings .search { position: relative; width: 100%; max-width: 565px; z-index: 3; }
 #sg-settings .query { padding: 0 12px 0 15px; gap: 11px; height: 44px; border: 1px solid #e3e7e4; border-radius: 10px; color: var(--quiet); background: var(--soft); }
-#sg-settings .query:focus-within { border-color: #a2aaa5; background: white; box-shadow: 0 0 0 3px #ecf0ed; }
+#sg-settings .query:focus-within { border-color: var(--focus); background: var(--field); box-shadow: 0 0 0 3px var(--tint); }
 #sg-settings .query .icon { width: 18px; height: 18px; }
 #sg-settings #sg-search { flex: 1; width: 100%; border: 0; outline: 0; background: none; font-size: 14px; color: var(--ink); padding: 0; height: 100%; }
 #sg-settings ::placeholder { color: #737975; opacity: 1; }
-#sg-settings kbd { background: white; color: var(--quiet); font: 12px/1.8 var(--ui); padding: 0 6px; border: 1px solid var(--edge); border-radius: 5px; white-space: nowrap; }
-#sg-settings #sg-searchPop { position: absolute; top: calc(100% + 9px); left: 0; width: 100%; min-width: min(465px, 90vw); border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: 0 18px 52px #1b211d24, 0 2px 8px #1b211d0b; padding: 9px; }
+#sg-settings kbd { background: var(--field); color: var(--quiet); font: 12px/1.8 var(--ui); padding: 0 6px; border: 1px solid var(--edge); border-radius: 5px; white-space: nowrap; }
+#sg-settings #sg-searchPop { position: absolute; top: calc(100% + 9px); left: 0; width: 100%; min-width: min(465px, 90vw); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 18px 52px #1b211d24, 0 2px 8px #1b211d0b; padding: 9px; }
 #sg-settings .search-caption { color: var(--quiet); font-size: 13px; padding: 6px 10px 9px; }
 #sg-settings #sg-matches { max-height: min(55dvh, 460px); overflow-y: auto; overscroll-behavior: contain; }
 #sg-settings .result { display: flex; gap: 13px; align-items: center; text-align: left; width: 100%; padding: 10px 12px; border-radius: 9px; font-size: 14px; cursor: pointer; }
@@ -93,7 +178,7 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
 #sg-settings .result .quiet { display: block; font-size: 12.5px; margin-top: 1px; }
 #sg-settings .result > :nth-child(2) { flex: 1; }
 #sg-settings .result:hover { background: var(--soft); }
-#sg-settings .result[aria-selected=true] { background: #f9eeea; }
+#sg-settings .result[aria-selected=true] { background: var(--tint); }
 #sg-settings .result[aria-selected=true] :is(strong, .icon) { color: var(--accent); }
 #sg-settings .search-foot { margin-top: 8px; padding: 10px 10px 2px; border-top: 1px solid var(--line); font-size: 12px; color: var(--quiet); }
 
@@ -106,7 +191,7 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
   top: calc(var(--typecho-top) + var(--bar));
   align-self: start;
   height: calc(100dvh - var(--typecho-top) - var(--bar));
-  background: #f7f8f6;
+  background: var(--surface);
   border-right: 1px solid var(--line);
   overflow: auto;
 }
@@ -117,7 +202,7 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
 #sg-settings .group small { display: block; margin-top: 3px; color: var(--quiet); font-size: 12px; line-height: 1.55; }
 #sg-settings .group:hover { background: #eeefec; }
 #sg-settings .group[aria-current=true] { background: var(--tint); color: var(--accent); }
-#sg-settings .group[aria-current=true] small, #sg-settings .group[aria-current=true] .icon { color: #904237; }
+#sg-settings .group[aria-current=true] small, #sg-settings .group[aria-current=true] .icon { color: var(--accent); }
 #sg-settings .dirty::after { content: ''; width: 6px; height: 6px; margin-left: 7px; background: var(--accent); display: inline-block; border-radius: 50%; vertical-align: 3px; }
 #sg-settings .art {
   width: 100%;
@@ -152,7 +237,7 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
   border-radius: 7px;
   scroll-margin-block: calc(var(--typecho-top) + var(--bar) + 22px) 32px;
 }
-#sg-settings [data-field].target { background: #fbf0eb; box-shadow: 0 0 0 10px #fbf0eb; }
+#sg-settings [data-field].target { background: var(--tint); box-shadow: 0 0 0 10px var(--tint); }
 #sg-settings .typecho-option span { margin-right: 0; }
 #sg-settings .typecho-label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 9px; }
 #sg-settings .field-title { margin-bottom: 9px; min-height: 23px; }
@@ -166,13 +251,13 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
   width: 100%;
   height: auto;
   border: 1px solid var(--edge);
-  background: white;
+  background: var(--field);
   border-radius: 8px;
   line-height: 1.55;
   scroll-margin-block: calc(var(--typecho-top) + var(--bar) + 22px) 32px;
 }
-#sg-settings [data-field] :is(input[type=text], input[type=number], textarea, select):hover { border-color: #a9afac; }
-#sg-settings [data-field] :is(input[type=text], input[type=number], textarea, select):focus { border-color: #a5574b; outline: 3px solid #f4e2de; outline-offset: 0; }
+#sg-settings [data-field] :is(input[type=text], input[type=number], textarea, select):hover { border-color: var(--focus); }
+#sg-settings [data-field] :is(input[type=text], input[type=number], textarea, select):focus { border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: 1px; }
 #sg-settings [data-field] textarea { min-height: 105px; resize: vertical; }
 #sg-settings [data-field] textarea[data-sg-json-ready] { font: 13px/1.7 'Cascadia Mono', Consolas, 'Microsoft YaHei', monospace; min-height: 146px; }
 #sg-settings select { cursor: pointer; }
@@ -184,12 +269,12 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
 #sg-settings [data-field] .btn:hover { border-color: currentColor; color: var(--accent); }
 
 /* 打字机编辑。 */
-#sg-settings .segment { display: inline-flex; padding: 3px; background: #eff1ef; border-radius: 8px; gap: 1px; }
+#sg-settings .segment { display: inline-flex; padding: 3px; background: var(--soft); border-radius: 8px; gap: 1px; }
 #sg-settings .segment button { font-size: 12.5px; padding: 3px 11px; color: var(--quiet); border-radius: 6px; min-width: 39px; }
-#sg-settings .segment button[aria-pressed=true] { background: white; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px #22292220; }
+#sg-settings .segment button[aria-pressed=true] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px #22292220; }
 #sg-settings .toggle { display: inline-flex; align-items: center; gap: 9px; font-size: 13px; color: var(--quiet); white-space: nowrap; cursor: pointer; }
 #sg-settings .toggle input { appearance: none; width: 35px; height: 20px; border-radius: 20px; margin: 0; background: #969e9a; position: relative; cursor: pointer; }
-#sg-settings .toggle input::before { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 100%; background: white; box-shadow: 0 1px 2px #0002; }
+#sg-settings .toggle input::before { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 100%; background: var(--surface); box-shadow: 0 1px 2px #0002; }
 #sg-settings .toggle input:checked { background: var(--green); }
 #sg-settings .toggle input:checked::before { left: 18px; }
 #sg-settings .lines { display: grid; gap: 10px; }
@@ -205,12 +290,12 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
 #sg-settings .timings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding: 15px 0 10px; }
 #sg-settings .timings label { font-size: 12.5px; }
 #sg-settings .timings input { margin-top: 5px; }
-#sg-settings .warn { font-size: 13px; color: var(--accent); margin-top: 7px; }
+#sg-settings .warn { font-size: 13px; color: var(--error); margin-top: 7px; }
 #sg-settings .links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; font-size: 13px; color: var(--quiet); margin-top: 32px; border-top: 1px solid var(--line); padding-top: 20px; }
 #sg-settings .links button { color: #414844; font-size: 13.5px; gap: 5px; }
 #sg-settings :is(.tabs, .links) button:hover { color: var(--accent); }
 #sg-settings .links .icon { height: 14px; width: 14px; color: var(--quiet); }
-#sg-settings .help { padding: 12px 14px; background: #f0f5f2; color: #3d6051; font-size: 13.5px; border-radius: 8px; line-height: 1.7; }
+#sg-settings .help { padding: 12px 14px; background: var(--tint); color: #3d6051; font-size: 13.5px; border-radius: 8px; line-height: 1.7; }
 
 /* 首页示意图。 */
 #sg-settings .map { position: sticky; top: calc(var(--typecho-top) + var(--bar) + 36px); min-width: 0; align-self: start; max-width: 450px; }
@@ -253,10 +338,10 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
 #sg-settings .mini-body .mini-cover { text-align: left; line-height: 1.5; min-height: 24cqw; padding-bottom: 1.8cqw; display: block; }
 #sg-settings .cover-art { background: var(--mountains) center 46%/cover; height: 18cqw; display: block; width: 100%; margin-bottom: 1.6cqw; }
 #sg-settings .cover-name { display: flex; justify-content: space-between; align-items: center; padding-inline: 3cqw; }
-#sg-settings .cover-name i { width: 4px; height: 4px; margin-right: 12px; background: var(--accent); border-radius: 50%; box-shadow: 6px 0 #bcbfc0, 12px 0 #bcbfc0; }
+#sg-settings .cover-name i { width: 4px; height: 4px; margin-right: 12px; background: var(--site-accent); border-radius: 50%; box-shadow: 6px 0 #bcbfc0, 12px 0 #bcbfc0; }
 #sg-settings .mini-body .mini-album { background: linear-gradient(90deg, #1b183088, #1b1a2b14), var(--sg-night) 50% 76%/cover; min-height: 15.5cqw; padding-inline: 3cqw; color: white; }
 #sg-settings .mini-body .mini-daily { gap: 2cqw; min-height: 13cqw; padding-inline: 3cqw; }
-#sg-settings .mini-daily .icon { color: var(--accent); }
+#sg-settings .mini-daily .icon { color: var(--site-accent); }
 #sg-settings .mini-daily i { width: 25%; height: 2px; background: #e0e1dd; box-shadow: 0 5px #e0e1dd; margin-left: auto; margin-bottom: 4px; }
 #sg-settings .mini-body .mini-author { display: flex; flex-direction: column; justify-content: center; gap: 1cqw; padding-bottom: 2.3cqw; min-height: 29cqw; background: linear-gradient(transparent 22%, white 41%), var(--mountains) center top/cover; line-height: 1.25; }
 #sg-settings .mini-author img { margin-top: 5cqw; width: 11.5cqw; height: 11.5cqw; background: white; border-radius: 50%; border: 2px solid white; }
@@ -277,7 +362,7 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
   border-radius: 18px;
   box-shadow: 0 25px 75px #12151121;
   padding: 25px;
-  background: white;
+  background: var(--surface);
   width: min(500px, 92vw);
   max-height: 88dvh;
   color: inherit;
