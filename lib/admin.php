@@ -1,4 +1,5 @@
 <?php
+use Typecho\Widget\Helper\Layout;
 use Typecho\Widget\Helper\Form\Element\Text;
 use Typecho\Widget\Helper\Form\Element\Textarea;
 use Typecho\Widget\Helper\Form\Element\Select;
@@ -41,7 +42,7 @@ function sg_admin_json_tools(): string
     var raw = el.value.trim();
     var tip = tipOf(el);
     if (raw === '') {
-      if (tip) { tip.textContent = '当前为空，留空会回落到 dist/data 里的内置示例。'; tip.style.color = OK; }
+      if (tip) { tip.textContent = '当前为空，请参考该设置的留空说明。'; tip.style.color = OK; }
       el.focus();
       return;
     }
@@ -54,6 +55,7 @@ function sg_admin_json_tools(): string
       return;
     }
     el.value = JSON.stringify(data, null, 2);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
     el.style.borderColor = '';
     if (tip) { tip.textContent = '已格式化，点「保存设置」后生效。'; tip.style.color = OK; }
   }
@@ -65,6 +67,7 @@ function sg_admin_json_tools(): string
       el.setAttribute('data-sg-json-ready', '1');
 
       var wrap = document.createElement('div');
+      wrap.setAttribute('data-sg-format', '');
       wrap.style.cssText = 'display:flex;align-items:center;gap:.5rem;margin:.35rem 0 0';
 
       var btn = document.createElement('button');
@@ -76,6 +79,10 @@ function sg_admin_json_tools(): string
       var tip = document.createElement('span');
       tip.id = 'sg-json-tip-' + name;
       tip.style.cssText = 'font-size:12px;color:' + OK;
+      el.addEventListener('input', function () {
+        el.style.borderColor = '';
+        tip.textContent = '';
+      });
 
       wrap.appendChild(btn);
       wrap.appendChild(tip);
@@ -130,6 +137,8 @@ function sg_admin_upload_tools(string $field): string
 
     $endpointJson = json_encode($endpoint, JSON_UNESCAPED_SLASHES);
     $fieldJson = json_encode($field, JSON_UNESCAPED_SLASHES);
+    $siteBase = json_encode(sg_site_url(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES);
+    $themeBase = json_encode(rtrim(sg_theme_url(), '/') . '/', JSON_HEX_TAG | JSON_UNESCAPED_SLASHES);
 
     /* 质量读设置项，越界回落到默认：这个值直接进 canvas.toBlob，
        传 0 或 1.5 都会被浏览器静默当成别的值，不如在这里夹一次。 */
@@ -229,11 +238,17 @@ function sg_admin_upload_tools(string $field): string
     prev.style.cssText = 'display:none;width:112px;height:63px;object-fit:cover;border-radius:6px;border:1px solid #dcdcde';
 
     function paint(src) {
+      // 与 sg_bg_url 一致，站内上传地址和主题资源分别从对应的根目录解析。
+      if (/^data:/i.test(src) && !/^data:image\/[a-z0-9.+-]+;base64,/i.test(src)) src = '';
+      if (src && !/^(https?:\/\/|\/|data:)/i.test(src)) {
+        src = (/^(usr|www)\//.test(src) ? {$siteBase} : {$themeBase}) + src;
+      }
       if (!src) {
         prev.style.display = 'none';
         prev.removeAttribute('src');
         return;
       }
+      if (prev.getAttribute('src') === src) return;
       prev.src = src;
       prev.style.display = 'block';
       prev.onerror = function () { prev.style.display = 'none'; };
@@ -243,17 +258,24 @@ function sg_admin_upload_tools(string $field): string
     paint(firstImage());
 
     btn.addEventListener('click', function () { pick.click(); });
-    input.addEventListener('input', function () { paint(firstImage()); });
+    var revision = 0;
+    input.addEventListener('input', function () {
+      revision++;
+      tip.textContent = '';
+      paint(firstImage());
+    });
 
     pick.addEventListener('change', async function () {
       var selected = Array.from(pick.files || []);
+      var expected = revision;
       for (var selectedFile of selected) {
-      if (!selectedFile) { return; }
+      if (revision !== expected) break;
       var data = new FormData();
       tip.style.color = OK;
       tip.textContent = '处理中…';
       btn.disabled = true;
       var picked = await toWebp(selectedFile);
+      if (revision !== expected) break;
       data.append('file', picked.blob, picked.name);
       tip.textContent = '上传中…' + (picked.note ? '（' + picked.note + '）' : '');
       await fetch(endpoint, {
@@ -280,14 +302,18 @@ function sg_admin_upload_tools(string $field): string
           });
         })
         .then(function (json) {
+          // 选择后手改或撤销了壁纸，迟到的上传结果不能重新写进表单。
+          if (revision !== expected) return;
           var url = Array.isArray(json) ? json[0] : '';
           if (typeof url !== 'string' || url === '') { throw new Error('服务端没有返回图片地址'); }
           input.value = input.tagName === 'TEXTAREA' ? [input.value.trim(), url].filter(Boolean).join(String.fromCharCode(10)) : url;
-          paint(firstImage());
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          expected = revision;
           tip.style.color = OK;
-          tip.textContent = '已上传' + (picked.note ? '（' + picked.note + '）' : '') + '，记得点最下方「保存设置」生效';
+          tip.textContent = '已上传' + (picked.note ? '（' + picked.note + '）' : '') + '，记得点「保存设置」生效';
         })
         .catch(function (err) {
+          if (revision !== expected) return;
           tip.style.color = BAD;
           tip.textContent = '上传失败：' + (err && err.message ? err.message : '请改用地址手填')
             + '（可上传的类型与大小上限见「设置 → 基本设置 → 附件」）';
@@ -318,7 +344,7 @@ HTML;
  *
  * 为什么要服务端代理：和风 GeoAPI 要用专属 Host + 凭据（API KEY 或 JWT 私钥签名），
  * 私钥不能出现在浏览器里；所以后台只把城市名发到 `/?sg-geo=杭州`，由 PHP 取坐标回传。
- * 该端点只读（返回 lat/lon/tz），不写配置，保存仍然走最下面「保存设置」。
+ * 该端点只读（返回 lat/lon/tz），不写配置，保存仍然走「保存设置」。
  */
 function sg_admin_geo_lookup(): string
 {
@@ -341,7 +367,7 @@ function sg_admin_geo_lookup(): string
   var OK = '#646970';
   var BAD = '#d63638';
   var ERRORS = {
-    'host-missing': '先把上面的「和风 API Host」填好（形如 abc1234xyz.re.qweatherapi.com）',
+    'host-missing': '请先保存「天气」里的和风 API Host（形如 abc1234xyz.re.qweatherapi.com）',
     'credential-missing': '先把和风 API KEY 或 JWT 三项 + 私钥填好，GeoAPI 用的是同一套凭据',
     'lookup-failed': '和风没识别这个城市，换个写法试试（如 杭州 / Hangzhou / 杭州,CN）',
     'invalid-city': '城市名不能为空，长度不超过 40 个字符',
@@ -368,6 +394,18 @@ function sg_admin_geo_lookup(): string
     var tip = document.createElement('span');
     tip.style.cssText = 'font-size:12px;color:' + OK;
 
+    var lat = fieldOf('sgSiteLatitude');
+    var lon = fieldOf('sgSiteLongitude');
+    var tz = fieldOf('sgSiteTimezone');
+    var revision = 0;
+    [city, lat, lon, tz].forEach(function (control) {
+      if (!control) return;
+      control.addEventListener('input', function () {
+        revision++;
+        tip.textContent = '';
+      });
+    });
+
     btn.addEventListener('click', function () {
       var name = city.value.trim();
       if (name === '') {
@@ -376,6 +414,7 @@ function sg_admin_geo_lookup(): string
         city.focus();
         return;
       }
+      var expected = revision;
       btn.disabled = true;
       tip.style.color = OK;
       tip.textContent = '查询中…';
@@ -390,22 +429,24 @@ function sg_admin_geo_lookup(): string
           });
         })
         .then(function (json) {
+          if (revision !== expected) return;
           if (!json.ok) {
             tip.style.color = BAD;
             tip.textContent = '查询失败：' + (ERRORS[json.error] || ('和风返回 ' + (json.error || '未知错误')));
             return;
           }
-          var lat = fieldOf('sgSiteLatitude');
-          var lon = fieldOf('sgSiteLongitude');
-          var tz = fieldOf('sgSiteTimezone');
           if (lat) { lat.value = json.latitude; }
           if (lon) { lon.value = json.longitude; }
           if (tz && json.timezone) { tz.value = json.timezone; }
+          [lat, lon, tz].forEach(function (control) {
+            if (control) control.dispatchEvent(new Event('input', { bubbles: true }));
+          });
           tip.style.color = OK;
           tip.textContent = '已回填 ' + json.name + (json.adm ? '（' + json.adm + '）' : '')
-            + ' → ' + json.latitude + ', ' + json.longitude + ' · ' + json.timezone + '；点最下方「保存设置」生效';
+            + ' → ' + json.latitude + ', ' + json.longitude + ' · ' + json.timezone + '；点「保存设置」生效';
         })
         .catch(function (err) {
+          if (revision !== expected) return;
           tip.style.color = BAD;
           tip.textContent = '查询失败：' + (err && err.message ? err.message : '网络不可达');
         })
@@ -433,10 +474,10 @@ HTML;
  * 走的是浏览器直连 api.github.com：该接口带 `Access-Control-Allow-Origin: *`，
  * 所以在后台页面 fetch 一下就够，**不需要**在主题里加一个会暴露 Token 的代理端点。
  *
- * 勾选结果只写回文本域（一行一个仓库名），真正的保存仍然点最下面「保存设置」，
+ * 勾选结果只写回项目清单 JSON，真正的保存仍然点「保存设置」，
  * 和「上传图片」按钮同一套「不接管保存链路」的做法。
  *
- * @param string $field 目标文本域 name（这里是 sgGithubRepos）
+ * @param string $field 目标文本域 name（这里是 sgProjectList）
  * @param string $user  账号输入框为空时的兜底账号
  */
 function sg_admin_github_picker(string $field, string $user = ''): string
@@ -500,7 +541,7 @@ function sg_admin_github_picker(string $field, string $user = ''): string
     /* 已选仓库：新字段是数组 JSON（每项 name/cover/note），旧的仓库清单是逐行文本。
        两种都读，保证从旧格式迁移过来时勾选状态不丢。 */
     function currentSet() {
-      var set = {};
+      var set = Object.create(null);
       var raw = String(input.value || '').trim();
       if (raw.charAt(0) === '[') {
         try {
@@ -568,6 +609,14 @@ function sg_admin_github_picker(string $field, string $user = ''): string
       }
     }
     showBtn.addEventListener('click', togglePanel);
+    input.addEventListener('input', function () {
+      tip.textContent = '';
+      if (!showState.open) return;
+      var chosen = currentSet();
+      panel.querySelectorAll('input[type="checkbox"]').forEach(function (box) {
+        box.checked = !!chosen[box.value.toLowerCase()];
+      });
+    });
 
     btn.addEventListener('click', function () {
       var name = account();
@@ -617,9 +666,8 @@ function sg_admin_github_picker(string $field, string $user = ''): string
         tip.textContent = '一个都没勾，清单保持原样；想用自动模式请直接清空清单';
         return;
       }
-      /* 先把当前输入框里的 cover/note 按仓库名索引，写回时原样带过去 ——
-         这样从 GitHub 重新勾选不会把站长填好的封面和简介冲掉。 */
-      var prev = {};
+      // 按仓库名复用已有项目，保留封面、简介、网站和自定义字段。
+      var prev = Object.create(null);
       var raw = String(input.value || '').trim();
       if (raw.charAt(0) === '[') {
         try {
@@ -634,18 +682,12 @@ function sg_admin_github_picker(string $field, string $user = ''): string
       }
       var list = names.map(function (name) {
         var key = name.trim().toLowerCase();
-        var item = { name: name };
-        var kept = prev[key];
-        if (kept) {
-          if (kept.cover) { item.cover = kept.cover; }
-          if (kept.note) { item.note = kept.note; }
-        }
-        return item;
+        return prev[key] || { name: name };
       });
       input.value = JSON.stringify(list, null, 2);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       tip.style.color = OK;
-      tip.textContent = '已写入 ' + names.length + ' 个仓库（原有封面/简介已保留），记得点最下方「保存设置」';
+      tip.textContent = '已写入 ' + names.length + ' 个仓库（原有封面/简介已保留），记得点「保存设置」';
     });
 
     foot.appendChild(applyBtn);
@@ -676,10 +718,17 @@ function themeConfig($form): void
     sg_gallery_plugin(); // Upgrade native attachment hooks without resetting cloud settings.
     /* 构建产物自检（P0-3）：dist 在 .gitignore 中、发布后被清，主题目录误传源码时
        前台会静默裸奔。这里在设置页顶部直接给出可见状态，省得站长靠猜。 */
-    $sgBuildState = sg_asset_ready()
+    $sgSettingsReady = sg_asset_ready('src/scripts/admin.ts');
+    $sgBuildReady = sg_asset_ready() && $sgSettingsReady;
+    $sgBuildState = $sgBuildReady
         ? '<span style="color:#1a7f37">✓ 构建产物就绪（dist/.vite/manifest.json）</span>'
-        : '<span style="color:#d63638">✗ 缺少 dist 构建产物：请本地 npm run release 后上传 soraglass.zip（含 dist），勿只传源码目录</span>';
-    echo '<p class="description">' . $sgBuildState . '</p>';
+        : '<span style="color:#d63638">✗ 主题或设置页构建产物缺失：请本地 npm run release 后上传 soraglass.zip（含 dist），勿只传源码目录</span>';
+    // 启用主题和处理 POST 也会构造表单，只有 render() 时才应输出页面内容。
+    $panel = new Layout('div', ['class' => 'sg-settings-panel']);
+    ob_start();
+    require __DIR__ . '/admin-settings.php';
+    $panel->html((string) ob_get_clean());
+    $form->addItem($panel);
     /* ---------------- 身份与导航 ---------------- */
     $form->addInput(new Text('sgAuthorName', null, '博主', _t('博主昵称'), _t('首页个人卡片昵称')));
     $form->addInput(new Text('sgAuthorStatus', null, '', _t('作者状态气泡'), _t('头像右下角气泡，可带 emoji；留空不显示')));
@@ -752,11 +801,11 @@ function themeConfig($form): void
     $form->addInput(new Text('sgGeoKey', null, '', _t('访客定位密钥'), _t($sgGeoDescription)));
     $form->addInput(new Radio('sgWeather', $effectOptions, 'off', _t('首页天气'), _t('日历底部显示天气；需配好和风 Host 与密钥，未配置或失败显示「天气暂不可用」。')));
     $form->addInput(new Text('sgWeatherHost', null, '', _t('和风 API Host'), _t('和风控制台「设置 → API Host」的专属域名，如 abc1234xyz.re.qweatherapi.com；只填域名，不含 https:// 或路径。')));
-    $form->addInput(new Text('sgWeatherKey', null, '', _t('和风 API Key'), _t('控制台「项目 → 凭据」生成的 API KEY。与下方 JWT 四项目二选一，JWT 填齐优先。')));
+    $form->addInput(new Text('sgWeatherKey', null, '', _t('和风 API Key'), _t('控制台「项目 → 凭据」生成的 API KEY。与「和风 JWT」四项二选一，JWT 填齐优先。')));
     $sgJwtHint = sg_sidebar_jwt_supported()
         ? '当前服务器已支持 Ed25519 签名（sodium）。'
         : '当前 PHP 未启用 sodium 扩展，无法生成 Ed25519 签名；请在 PHP 扩展里启用 sodium（或升级到 PHP 8.4）后再用 JWT。';
-    $form->addInput(new Text('sgWeatherJwtKid', null, '', _t('和风 JWT 凭据 ID'), _t('JWT 凭据 ID（header 的 kid）；与下三项填齐自动改用 JWT，API KEY 可留空。')));
+    $form->addInput(new Text('sgWeatherJwtKid', null, '', _t('和风 JWT 凭据 ID'), _t('JWT 凭据 ID（header 的 kid）；四项填齐自动改用 JWT，API KEY 可留空。')));
     $form->addInput(new Text('sgWeatherDevId', null, '', _t('和风开发者 ID'), _t('开发者 ID，Q 开头 10 位（payload 的 iss）。')));
     $form->addInput(new Text('sgWeatherProjectId', null, '', _t('和风项目 ID'), _t('凭据所属项目 ID（payload 的 sub，非项目名称）。')));
     $form->addInput(new Textarea('sgWeatherJwtKey', null, '', _t('和风 JWT 私钥'), _t('Ed25519 私钥全文，含 BEGIN/END PRIVATE KEY 行；只存服务端。' . $sgJwtHint)));
@@ -765,7 +814,7 @@ function themeConfig($form): void
         '封面兜底图。优先级：文章 <code>cover</code> 字段 &gt; 本栏 &gt; 内置默认。建议 16:9 横图。'
     )));
     $posterModes = ['album' => _t('光影画廊（最新相册）'), 'post' => _t('最新文章'), 'custom' => _t('自定义')];
-    $form->addInput(new Select('sgPosterMode', $posterModes, 'album', _t('首页宽幅卡（右侧大海报）'), _t('首页右侧宽幅海报的内容源；背景图取相册 / 文章 cover 或下方 JSON 的 cover。')));
+    $form->addInput(new Select('sgPosterMode', $posterModes, 'album', _t('首页宽幅卡（右侧大海报）'), _t('首页宽幅海报的内容源；背景图取相册 / 文章 cover 或下方 JSON 的 cover。')));
     $form->addInput(new Textarea('sgPoster', null, '', _t('宽幅卡 JSON'), _t('仅「自定义」模式生效。<code>{"title":"…","desc":"…","cover":"…","url":"…","kicker":"PHOTO WALL"}</code>，cover 支持外链与站内路径。')));
     $form->addInput(new Textarea('sgBriefingBg', null, '', _t('AI 日报 · 背景图（一行一个，可轮播）'), _t(
         'AI 日报卡顶部横幅，一行一个图片地址，最多 12 张，两张以上每 7 秒轮播。留空用每期选刊封面。建议 1200×700 深色横图。'
@@ -777,7 +826,7 @@ function themeConfig($form): void
         $aiProviders[$sgAiKey] = _t($sgAiRow['label']);
     }
     $form->addInput(new Select('sgAiProvider', $aiProviders, 'openai', _t('AI 日报 · 服务商'), _t(
-        '接口地址与模型留空即用该服务商默认值，可在下面两栏覆盖。<b>留空 Key 即关闭 AI 日报。</b>'
+        '接口地址与模型名称留空时使用服务商默认值。<b>留空 Key 即关闭 AI 日报。</b>'
     )));
     $form->addInput(new Select('sgAiTopicMode', ['auto' => _t('AI 每日自动生成 3–5 个主题'), 'manual' => _t('使用手填主题')], 'auto', _t('AI 日报 · 主题来源'), _t('自动模式每日生成一次并缓存；可用宝塔计划任务调用 ai-daily.php。搜索开关开启时按兴趣联网搜；失败回退 RSS。')));
     $form->addInput(new Textarea('sgAiTopics', null, '', _t('AI 日报 · 主题 / 兴趣参考（一行一个）'), _t('自动模式可填兴趣供参考；手动模式每行一个主题，最多 6 个。')));
@@ -799,7 +848,7 @@ function themeConfig($form): void
     )));
     /* AI 助手联网检索采用独立搜索服务，不依赖聊天模型供应商的工具协议。 */
     $form->addInput(new Select('sgAiChatWebSearch', ['off' => _t('关闭（默认）'), 'on' => _t('开启联网搜索')], 'off', _t('AI 助手 · 联网搜索'), _t(
-        '开启后先用独立搜索 API 搜索，再把网页摘要交给上方配置的聊天模型；适用于当前支持的 OpenAI 兼容、Anthropic 等格式。需填写单独的搜索 API Key 与接口地址。AI 日报也复用此开关、Key 和接口：搜索成功优先使用搜索候选，失败或无可用摘要时回退 RSS。'
+        '开启后先用独立搜索 API 搜索，再把网页摘要交给共用模型；适用于当前支持的 OpenAI 兼容、Anthropic 等格式。需填写单独的搜索 API Key 与接口地址。AI 日报也复用此开关、Key 和接口：搜索成功优先使用搜索候选，失败或无可用摘要时回退 RSS。'
     )));
     $form->addInput(new Text('sgAiChatSearchEndpoint', null, 'https://api.tavily.com/search', _t('AI 助手 · 搜索接口地址'), _t(
         '默认 Tavily Search API。自定义地址须使用 HTTPS，并兼容其 JSON 请求/响应格式及 Bearer 认证。搜索 Key 会发送到此地址，请确保该地址可信。'

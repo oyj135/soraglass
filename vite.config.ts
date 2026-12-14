@@ -15,7 +15,10 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2020',
     rollupOptions: {
-      input: { main: resolve(process.cwd(), 'src/scripts/main.ts') },
+      input: {
+        main: resolve(process.cwd(), 'src/scripts/main.ts'),
+        admin: resolve(process.cwd(), 'src/scripts/admin.ts'),
+      },
       output: {
         entryFileNames: 'assets/[name]-[hash].js',
         chunkFileNames: 'assets/[name]-[hash].js',

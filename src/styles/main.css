@@ -17,6 +17,9 @@
 @source "../../**/*.php";
 @source "../**/*.ts";
 @source not "../../scripts";
+@source not "../../lib/admin-settings.php";
+@source not "../scripts/admin.ts";
+@source not "../scripts/admin";
 
 /* 全局字体对齐 Fomalhaut：**只保留源站那一套霞鹜文楷 LXGW WenKai**（2026-11-18 第十七轮清理）。
    （lxgw-wenkai-webfont 按 unicode-range 切片，浏览器只拉用到的分片）
