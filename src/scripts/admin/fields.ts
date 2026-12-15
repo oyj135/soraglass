@@ -5,9 +5,7 @@ type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 export interface Field {
   key: string;
   label: string;
-  aliases: string;
   original: string;
-  note: string;
   group: Group;
   section: Section;
   block: HTMLElement;
@@ -33,13 +31,8 @@ export function collectFields(form: HTMLFormElement) {
         if (!block || !caption || blocks.has(block) || fields.has(item.key)) return;
         if (controls.some(control => !block.contains(control))) return;
         blocks.add(block);
-        // 说明里可能带有内联工具脚本和运行时地址，只索引说明文字及其静态标记。
-        const description = block.querySelector('p.description');
-        const note = Array.from(description?.childNodes ?? [])
-          .filter(node => node.nodeType === Node.TEXT_NODE || node.nodeName === 'CODE' || node.nodeName === 'B')
-          .map(node => node.textContent).join(' ');
         fields.set(item.key, {
-          ...item, original: caption.textContent || '', note, group, section, block, caption, controls,
+          ...item, original: caption.textContent || '', group, section, block, caption, controls,
           initial: selected(controls)?.value ?? ''
         });
       }

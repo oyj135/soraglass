@@ -15,20 +15,6 @@ if (!defined('__TYPECHO_ROOT_DIR__')) exit;
       <img width="33" height="33" alt="" src="<?php echo sg_e(sg_theme_url('dist/favicon.svg')); ?>">
       <span class="wordmark">Soraglass</span><small>主题设置</small>
     </div>
-    <div class="search">
-      <div class="row query">
-        <?php echo sg_icon('search', 'icon'); ?>
-        <input id="sg-search" role="combobox" autocomplete="off" aria-expanded="false" aria-controls="sg-matches"
-               aria-autocomplete="list" aria-label="查找全部主题设置" placeholder="搜索主题设置">
-        <button type="button" class="square" id="sg-clearSearch" aria-label="清空搜索" hidden><?php echo sg_icon('close', 'icon'); ?></button>
-        <kbd id="sg-shortcut">Ctrl K</kbd>
-      </div>
-      <div id="sg-searchPop" hidden>
-        <div class="search-caption" id="sg-searchCaption" role="status"></div>
-        <div id="sg-matches" role="listbox" aria-label="设置搜索结果"></div>
-        <div class="search-foot">↑ ↓ 选择　 Enter 跳转到设置　 Esc 关闭</div>
-      </div>
-    </div>
     <div class="row save">
       <button type="button" id="sg-changes" aria-haspopup="dialog" hidden></button>
     </div>

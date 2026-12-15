@@ -2,7 +2,6 @@ import '../styles/admin.css';
 import { groups, type Group, type Section } from './admin/catalog';
 import { collectFields, revert, selected, type Field } from './admin/fields';
 import { initMap } from './admin/map';
-import { initSearch } from './admin/search';
 import { initTyping } from './admin/typing';
 
 function initSettings(root: HTMLElement, form: HTMLFormElement, signal: AbortSignal) {
@@ -138,12 +137,6 @@ function initSettings(root: HTMLElement, form: HTMLFormElement, signal: AbortSig
     directory.append(button);
     groupButtons.set(group, button);
   }
-
-  // 搜索、关联入口和修改清单仅展示目录元数据。
-  get<HTMLInputElement>('#sg-search').placeholder = `搜索 ${items.length} 项设置，试试「首屏背景」`;
-  initSearch(root, items.map(({ key, label, original, aliases, group, section, note }) => ({
-    key, label, original, aliases, note, group: group.title, section: section.title, icon: icon(group.icon)
-  })), jump, signal);
 
   function showChanges() {
     list.innerHTML = Array.from(pending, ({ key, label, group, section }) => `
