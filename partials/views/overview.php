@@ -120,6 +120,8 @@ $sgSources = $sgAnalyticsAvailable && isset($sgAnalytics['sources']) && is_array
 $sgDevices = $sgAnalyticsAvailable && isset($sgAnalytics['devices']) && is_array($sgAnalytics['devices']) ? $sgAnalytics['devices'] : [];
 $sgSources = array_values(array_filter($sgSources, static function ($item): bool { return is_array($item) && isset($item['name'], $item['value']) && (int) $item['value'] > 0; }));
 $sgDevices = array_values(array_filter($sgDevices, static function ($item): bool { return is_array($item) && isset($item['name'], $item['value']) && (int) $item['value'] > 0; }));
+$sgSourceTotal = array_sum(array_column($sgSources, 'value'));
+$sgDeviceTotal = array_sum(array_column($sgDevices, 'value'));
 $sgSiteStats = [
     'overviewAvailable' => $sgOverviewAvailable,
     'days' => $sgOverviewDays,
@@ -143,9 +145,8 @@ $sgSiteStats = [
   <header class="sg-overview-head">
     <a class="sg-overview-back" href="<?php echo sg_e($sgHome); ?>">← 返回首页</a>
     <div class="sg-overview-intro-copy">
-      <p class="sg-overview-eyebrow">SITE ANALYTICS · 空璃小站</p>
       <h1><?php echo sg_e((string) $this->title); ?></h1>
-      <p class="sg-overview-intro">访问、内容与创作节奏，一页浏览。</p>
+      <p class="sg-overview-intro">看看近来的来访、文章和写作节奏。</p>
     </div>
     <nav class="sg-overview-anchors" aria-label="看板快速导航"><a href="#traffic">流量</a><a href="#content">内容</a><a href="#popular">热门</a><a href="#devices">设备</a></nav>
     <form class="sg-overview-period" method="get" action="<?php echo sg_e((string) $this->permalink); ?>" aria-label="选择统计周期" data-sg-overview-form>
@@ -155,39 +156,48 @@ $sgSiteStats = [
         <option value="<?php echo $sgDays; ?>"<?php echo $sgOverviewDays === $sgDays ? ' selected' : ''; ?>><?php echo $sgLabel; ?></option>
         <?php endforeach; ?>
       </select>
-      <button class="sg-btn" type="submit">更新</button>
+      <button type="submit">更新</button>
     </form>
   </header>
 
   <?php if (!$sgOverviewAvailable) : ?><p class="sg-overview-notice" role="status">文章统计暂时不可用；访客统计状态和可用内容仍会分别显示。</p><?php endif; ?>
   <section class="sg-overview-kpis" aria-label="核心指标">
-    <article class="sg-overview-kpi"><div class="sg-overview-kpi-top"><span>周期访问量</span><span class="sg-overview-icon" aria-hidden="true">↗</span></div><strong><?php echo $sgPeriodPv === null ? '—' : number_format($sgPeriodPv); ?></strong><small><?php echo $sgPeriodPv === null ? '暂无可用访客样本' : 'PV · 近 ' . $sgOverviewDays . ' 天'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="pv" role="img" aria-label="周期每日访问量趋势"></div></article>
-    <article class="sg-overview-kpi"><div class="sg-overview-kpi-top"><span>日访客合计</span><span class="sg-overview-icon" aria-hidden="true">◉</span></div><strong><?php echo $sgPeriodUv === null ? '—' : number_format($sgPeriodUv); ?></strong><small><?php echo $sgPeriodUv === null ? '暂无可用访客样本' : '近 ' . $sgOverviewDays . ' 天'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="uv" role="img" aria-label="周期每日访客量趋势"></div></article>
-    <article class="sg-overview-kpi"><div class="sg-overview-kpi-top"><span>公开文章</span><span class="sg-overview-icon" aria-hidden="true">▤</span></div><strong><?php echo $sgOverviewAvailable ? number_format((int) ($sgOverview['posts'] ?? 0)) : '—'; ?></strong><small><?php echo $sgOverviewAvailable ? '累计公开文章 · 本周期新增 ' . number_format(array_sum($sgPublished)) . ' 篇' : '文章统计暂不可用'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="published" role="img" aria-label="每日发布文章数趋势"></div></article>
-    <article class="sg-overview-kpi" title="按有效文章页的前台可见样本计算"><div class="sg-overview-kpi-top"><span>平均可见时长</span><span class="sg-overview-icon" aria-hidden="true">◷</span></div><strong><?php echo $sgAverageStay === null ? '—' : sg_e($sgFormatStay($sgAverageStay)); ?></strong><small><?php echo $sgAverageStay === null ? '暂无有效文章样本' : '有效文章页样本 · 近 ' . $sgOverviewDays . ' 天'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="stay" role="img" aria-label="每日文章可见停留均值趋势"></div></article>
+    <article class="sg-overview-kpi"><div class="sg-overview-kpi-top"><span>周期访问量</span><span>PV</span></div><strong><?php echo $sgPeriodPv === null ? '—' : number_format($sgPeriodPv); ?></strong><small><?php echo $sgPeriodPv === null ? '暂无可用访客样本' : '近 ' . $sgOverviewDays . ' 天'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="pv" role="img" aria-label="周期每日访问量趋势" hidden></div></article>
+    <article class="sg-overview-kpi"><div class="sg-overview-kpi-top"><span>日访客合计</span><span>UV</span></div><strong><?php echo $sgPeriodUv === null ? '—' : number_format($sgPeriodUv); ?></strong><small><?php echo $sgPeriodUv === null ? '暂无可用访客样本' : '近 ' . $sgOverviewDays . ' 天'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="uv" role="img" aria-label="周期每日访客量趋势" hidden></div></article>
+    <article class="sg-overview-kpi"><div class="sg-overview-kpi-top"><span>公开文章</span><span>内容</span></div><strong><?php echo $sgOverviewAvailable ? number_format((int) ($sgOverview['posts'] ?? 0)) : '—'; ?></strong><small><?php echo $sgOverviewAvailable ? '本周期新增 ' . number_format(array_sum($sgPublished)) . ' 篇' : '文章统计暂不可用'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="published" role="img" aria-label="每日发布文章数趋势" hidden></div></article>
+    <article class="sg-overview-kpi" title="按有效文章页的前台可见样本计算"><div class="sg-overview-kpi-top"><span>平均可见时长</span><span>阅读</span></div><strong><?php echo $sgAverageStay === null ? '—' : sg_e($sgFormatStay($sgAverageStay)); ?></strong><small><?php echo $sgAverageStay === null ? '暂无有效文章样本' : '有效文章页 · 近 ' . $sgOverviewDays . ' 天'; ?></small><div class="sg-overview-spark" data-sg-overview-spark="stay" role="img" aria-label="每日文章可见停留均值趋势" hidden></div></article>
   </section>
 
   <section class="sg-overview-grid" id="traffic" aria-label="流量分析">
     <article class="sg-overview-card sg-overview-card--wide" data-sg-overview-chart="traffic">
-      <header><div><p class="sg-overview-kicker">VISITORS · <?php echo $sgOverviewDays; ?> DAYS</p><h2>访问趋势</h2></div><span>PV / UV · 近 <?php echo $sgOverviewDays; ?> 天</span></header>
-      <figure class="sg-overview-figure"><?php if ($sgAnalyticsAvailable && $sgTrafficHasSamples) : ?><div class="sg-overview-chart sg-overview-chart--traffic" role="img" aria-label="每日 PV 与 UV 折线图"></div><?php else : ?><p class="sg-overview-chart-empty"><?php echo sg_e(!$sgAnalyticsEnabled ? '访客统计未启用' : (!$sgAnalyticsAvailable ? '暂时无法读取访客统计' : '部署后尚无可展示的访问历史')); ?></p><?php endif; ?></figure>
+      <header><div><h2>访问趋势</h2></div><span>PV / UV · 近 <?php echo $sgOverviewDays; ?> 天</span></header>
+      <figure class="sg-overview-figure"><?php if ($sgAnalyticsAvailable && $sgTrafficHasSamples) : ?><div class="sg-overview-chart sg-overview-chart--traffic" role="img" aria-label="每日 PV 与 UV 折线图" hidden></div><noscript><p class="sg-overview-empty">启用 JavaScript 后可查看每日访问趋势，周期汇总见上方指标。</p></noscript><?php else : ?><p class="sg-overview-chart-empty"><?php echo sg_e(!$sgAnalyticsEnabled ? '访客统计未启用' : (!$sgAnalyticsAvailable ? '暂时无法读取访客统计' : '部署后尚无可展示的访问历史')); ?></p><?php endif; ?></figure>
 
     </article>
     <article class="sg-overview-card" data-sg-overview-chart="sources">
-      <header><div><p class="sg-overview-kicker">DISCOVERY</p><h2>访问来源</h2></div></header>
-      <figure class="sg-overview-figure"><?php if ($sgSources) : ?><div class="sg-overview-chart sg-overview-chart--donut" role="img" aria-label="访问来源构成环形图，明细可展开查看"></div><?php else : ?><p class="sg-overview-chart-empty"><?php echo sg_e(!$sgAnalyticsEnabled ? '访客统计未启用' : (!$sgAnalyticsAvailable ? '暂时无法读取来源数据' : '暂无访问来源样本')); ?></p><?php endif; ?></figure>
-      <details class="sg-overview-details" open><summary>查看来源明细</summary><?php if ($sgSources) : ?><ul class="sg-overview-category-list"><?php foreach ($sgSources as $sgSource) : ?><li><span><?php echo sg_e((string) $sgSource['name']); ?></span><b><?php echo number_format((int) $sgSource['value']); ?></b></li><?php endforeach; ?></ul><?php else : ?><p class="sg-overview-empty">暂无来源统计。</p><?php endif; ?></details>
+      <header><div><h2>访问来源</h2></div></header>
+      <?php if ($sgSources) : ?>
+      <div class="sg-overview-distribution">
+        <div class="sg-overview-donut-wrap"><div class="sg-overview-chart sg-overview-chart--donut sg-overview-donut-chart" role="img" aria-label="访问来源构成环形图" hidden></div><p class="sg-overview-donut-center"><strong><?php echo number_format($sgSourceTotal); ?></strong><span>次访问</span></p></div>
+        <ul class="sg-overview-share-list" aria-label="访问来源占比">
+          <?php foreach ($sgSources as $sgSource) : $sgSourceShare = $sgSourceTotal > 0 ? (int) $sgSource['value'] / $sgSourceTotal * 100 : 0; ?>
+          <li><div class="sg-overview-share-heading"><span><?php echo sg_e((string) $sgSource['name']); ?></span><strong><?php echo number_format((int) $sgSource['value']); ?></strong><b><?php echo number_format($sgSourceShare, 1); ?>%</b></div><span class="sg-overview-share-track" aria-hidden="true"><i style="--sg-overview-share: <?php echo number_format($sgSourceShare, 2, '.', ''); ?>%"></i></span></li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+      <?php else : ?><p class="sg-overview-chart-empty"><?php echo sg_e(!$sgAnalyticsEnabled ? '访客统计未启用' : (!$sgAnalyticsAvailable ? '暂时无法读取来源数据' : '暂无访问来源样本')); ?></p><?php endif; ?>
+      <details class="sg-overview-details"><summary>查看来源明细</summary><?php if ($sgSources) : ?><ul class="sg-overview-category-list"><?php foreach ($sgSources as $sgSource) : ?><li><span><?php echo sg_e((string) $sgSource['name']); ?></span><b><?php echo number_format((int) $sgSource['value']); ?></b></li><?php endforeach; ?></ul><?php else : ?><p class="sg-overview-empty">暂无来源统计。</p><?php endif; ?></details>
     </article>
   </section>
 
   <section class="sg-overview-grid sg-overview-grid--content" id="content" aria-label="内容结构与创作节奏">
     <article class="sg-overview-card" data-sg-overview-chart="categories">
-      <header><div><p class="sg-overview-kicker">CONTENT MAP</p><h2>内容分类</h2></div><span><?php echo $sgOverviewAvailable ? number_format((int) ($sgOverview['posts'] ?? 0)) . ' 篇' : '—'; ?></span></header>
-      <figure class="sg-overview-figure"><?php if ($sgCategories) : ?><div class="sg-overview-chart sg-overview-chart--category" role="img" aria-label="各分类文章数量横向柱状图，明细可展开查看"></div><?php else : ?><p class="sg-overview-chart-empty"><?php echo $sgOverviewAvailable ? '暂无分类数据' : '文章统计暂不可用'; ?></p><?php endif; ?></figure>
+      <header><div><h2>内容分类</h2></div><span><?php echo $sgOverviewAvailable ? number_format((int) ($sgOverview['posts'] ?? 0)) . ' 篇' : '—'; ?></span></header>
+      <figure class="sg-overview-figure"><?php if ($sgCategories) : ?><div class="sg-overview-chart sg-overview-chart--category" role="img" aria-label="各分类文章数量横向柱状图，明细可展开查看" hidden></div><?php else : ?><p class="sg-overview-chart-empty"><?php echo $sgOverviewAvailable ? '暂无分类数据' : '文章统计暂不可用'; ?></p><?php endif; ?></figure>
       <details class="sg-overview-details" open><summary>查看分类明细</summary><?php if ($sgCategories) : ?><ul class="sg-overview-category-list"><?php foreach ($sgCategories as $sgCategory) : ?><li><span><?php echo sg_e((string) ($sgCategory['name'] ?? '未分类')); ?></span><b><?php echo number_format((int) ($sgCategory['count'] ?? 0)); ?></b></li><?php endforeach; ?></ul><?php else : ?><p class="sg-overview-empty">暂无分类统计。</p><?php endif; ?></details>
     </article>
     <article class="sg-overview-card sg-overview-card--calendar" data-sg-overview-chart="calendar">
-      <header><div><p class="sg-overview-kicker">WRITING RHYTHM</p><h2>创作日历</h2></div><span>按站点时区</span></header>
+      <header><div><h2>创作日历</h2></div><span>按站点时区</span></header>
       <figure class="sg-overview-figure">
         <?php if ($sgWeeks && $sgCalendarValues) : ?>
         <div class="sg-heat sg-overview-calendar-heat">
@@ -202,8 +212,9 @@ $sgSiteStats = [
 
   <section class="sg-overview-grid sg-overview-grid--popular" id="popular" aria-label="热门文章">
     <article class="sg-overview-card sg-overview-card--wide" data-sg-overview-chart="top-posts" data-top-mode="<?php echo sg_e($sgInitialTopMode); ?>">
-      <header><div><p class="sg-overview-kicker">MOST READ</p><h2>热门文章</h2></div><div class="sg-overview-switch sg-seg" role="group" aria-label="热门文章排行口径" hidden><button class="sg-seg-btn" type="button" data-sg-top-mode="period" aria-pressed="<?php echo $sgInitialTopMode === 'period' ? 'true' : 'false'; ?>">所选周期</button><button class="sg-seg-btn" type="button" data-sg-top-mode="cumulative" aria-pressed="<?php echo $sgInitialTopMode === 'cumulative' ? 'true' : 'false'; ?>">累计阅读</button></div></header>
-      <figure class="sg-overview-figure"><div class="sg-overview-chart sg-overview-chart--ranking" role="img" aria-label="热门文章阅读量排名横向柱状图，文章链接和完整标题见下方明细"></div></figure>
+      <header><div><h2>热门文章</h2></div><div class="sg-overview-switch sg-seg" role="group" aria-label="热门文章排行口径" hidden><button class="sg-seg-btn" type="button" data-sg-top-mode="period" aria-pressed="<?php echo $sgInitialTopMode === 'period' ? 'true' : 'false'; ?>">所选周期</button><button class="sg-seg-btn" type="button" data-sg-top-mode="cumulative" aria-pressed="<?php echo $sgInitialTopMode === 'cumulative' ? 'true' : 'false'; ?>">累计阅读</button></div></header>
+      <ol class="sg-overview-ranking" data-sg-overview-ranking aria-label="热门文章阅读排行" hidden></ol>
+      <p class="sg-overview-chart-empty" data-sg-top-empty hidden></p>
       <details class="sg-overview-details" open><summary>所选周期文章明细（近 <?php echo $sgOverviewDays; ?> 天）</summary><?php if ($sgAnalyticsTop) : ?><div class="sg-overview-table-wrap" tabindex="0" role="region" aria-label="所选周期热门文章"><table><thead><tr><th scope="col">文章</th><th scope="col">阅读量</th></tr></thead><tbody><?php foreach ($sgAnalyticsTop as $sgPost) : ?><tr><th scope="row"><?php if ($sgPost['url'] !== '') : ?><a href="<?php echo sg_e($sgPost['url']); ?>"><?php echo sg_e($sgPost['title']); ?></a><?php else : ?><?php echo sg_e($sgPost['title']); ?><?php endif; ?></th><td><?php echo number_format($sgPost['views']); ?></td></tr><?php endforeach; ?></tbody></table></div><?php else : ?><p class="sg-overview-empty">当前周期暂无文章阅读样本。</p><?php endif; ?></details>
       <details class="sg-overview-details" open><summary>累计阅读文章明细</summary><?php if ($sgOverviewTop) : ?><div class="sg-overview-table-wrap" tabindex="0" role="region" aria-label="累计阅读热门文章"><table><thead><tr><th scope="col">文章</th><th scope="col">阅读量</th></tr></thead><tbody><?php foreach ($sgOverviewTop as $sgPost) : ?><tr><th scope="row"><?php if ($sgPost['url'] !== '') : ?><a href="<?php echo sg_e($sgPost['url']); ?>"><?php echo sg_e($sgPost['title']); ?></a><?php else : ?><?php echo sg_e($sgPost['title']); ?><?php endif; ?></th><td><?php echo number_format($sgPost['views']); ?></td></tr><?php endforeach; ?></tbody></table></div><?php else : ?><p class="sg-overview-empty">暂无累计阅读数据。</p><?php endif; ?></details>
     </article>
@@ -211,12 +222,21 @@ $sgSiteStats = [
 
   <section class="sg-overview-grid sg-overview-grid--equal" id="devices" aria-label="设备构成与文章概要">
     <article class="sg-overview-card" data-sg-overview-chart="devices">
-      <header><div><p class="sg-overview-kicker">READING DEVICES</p><h2>读者设备</h2></div></header>
-      <figure class="sg-overview-figure"><?php if ($sgDevices) : ?><div class="sg-overview-chart sg-overview-chart--donut" role="img" aria-label="访问设备构成环形图，明细可展开查看"></div><?php else : ?><p class="sg-overview-chart-empty"><?php echo sg_e(!$sgAnalyticsEnabled ? '访客统计未启用' : (!$sgAnalyticsAvailable ? '暂时无法读取设备数据' : '暂无设备样本')); ?></p><?php endif; ?></figure>
-      <details class="sg-overview-details" open><summary>查看设备明细</summary><?php if ($sgDevices) : ?><ul class="sg-overview-category-list"><?php foreach ($sgDevices as $sgDevice) : ?><li><span><?php echo sg_e((string) $sgDevice['name']); ?></span><b><?php echo number_format((int) $sgDevice['value']); ?></b></li><?php endforeach; ?></ul><?php else : ?><p class="sg-overview-empty">暂无设备统计。</p><?php endif; ?></details>
+      <header><div><h2>读者设备</h2></div></header>
+      <?php if ($sgDevices) : ?>
+      <div class="sg-overview-distribution">
+        <div class="sg-overview-donut-wrap"><div class="sg-overview-chart sg-overview-chart--donut sg-overview-donut-chart" role="img" aria-label="访问设备构成环形图" hidden></div><p class="sg-overview-donut-center"><strong><?php echo number_format($sgDeviceTotal); ?></strong><span>次访问</span></p></div>
+        <ul class="sg-overview-share-list" aria-label="读者设备占比">
+          <?php foreach ($sgDevices as $sgDevice) : $sgDeviceShare = $sgDeviceTotal > 0 ? (int) $sgDevice['value'] / $sgDeviceTotal * 100 : 0; ?>
+          <li><div class="sg-overview-share-heading"><span><?php echo sg_e((string) $sgDevice['name']); ?></span><strong><?php echo number_format((int) $sgDevice['value']); ?></strong><b><?php echo number_format($sgDeviceShare, 1); ?>%</b></div><span class="sg-overview-share-track" aria-hidden="true"><i style="--sg-overview-share: <?php echo number_format($sgDeviceShare, 2, '.', ''); ?>%"></i></span></li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+      <?php else : ?><p class="sg-overview-chart-empty"><?php echo sg_e(!$sgAnalyticsEnabled ? '访客统计未启用' : (!$sgAnalyticsAvailable ? '暂时无法读取设备数据' : '暂无设备样本')); ?></p><?php endif; ?>
+      <details class="sg-overview-details"><summary>查看设备明细</summary><?php if ($sgDevices) : ?><ul class="sg-overview-category-list"><?php foreach ($sgDevices as $sgDevice) : ?><li><span><?php echo sg_e((string) $sgDevice['name']); ?></span><b><?php echo number_format((int) $sgDevice['value']); ?></b></li><?php endforeach; ?></ul><?php else : ?><p class="sg-overview-empty">暂无设备统计。</p><?php endif; ?></details>
     </article>
     <article class="sg-overview-card sg-overview-card--summary">
-      <header><div><p class="sg-overview-kicker">CONTENT NOTES</p><h2>内容小结</h2></div></header>
+      <header><div><h2>内容小结</h2></div></header>
       <?php if ($sgOverviewAvailable) : ?><dl class="sg-overview-summary"><div><dt>文章总字数</dt><dd><?php echo sg_e(sg_words_format((int) ($sgOverview['words'] ?? 0))); ?></dd></div><div><dt>获准评论</dt><dd><?php echo number_format((int) ($sgOverview['comments'] ?? 0)); ?></dd></div><div><dt>本周期发布</dt><dd><?php echo number_format(array_sum($sgPublished)); ?> 篇</dd></div></dl><?php else : ?><p class="sg-overview-empty">文章汇总暂不可用。</p><?php endif; ?>
     </article>
   </section>

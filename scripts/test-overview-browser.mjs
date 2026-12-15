@@ -8,7 +8,6 @@
  */
 import assert from 'node:assert/strict';
 import { spawn, execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import http from 'node:http';
@@ -193,7 +192,6 @@ const chartSnapshot = `(() => {
 const payloadExpression = `JSON.parse(document.querySelector('[data-sg-overview-data]').textContent)`;
 const listenerCount = selector => `((getEventListeners(document.querySelector(${JSON.stringify(selector)})) || {}).${selector.includes('period]') ? 'change' : 'click'} || []).length`;
 const overflowExpression = `(() => ({ viewport: innerWidth, html: document.documentElement.scrollWidth, body: document.body.scrollWidth, offenders: [...document.querySelectorAll('main, .sg-overview-card, .sg-overview-kpi, .sg-overview-head, .sg-overview-category-list')].filter(el => { const r = el.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).map(el => el.className) }))()`;
-const canvasFingerprint = `(() => { const host = document.querySelector('[data-sg-overview-chart="top-posts"] .sg-overview-chart'); return [...host.querySelectorAll('canvas')].map(canvas => canvas.toDataURL()).join('') || host.innerHTML; })()`;
 
 try {
   assert.ok(Number(process.versions.node.split('.')[0]) >= 22 && typeof WebSocket === 'function', 'Node 22+ with native WebSocket is required.');
@@ -210,9 +208,12 @@ try {
   await p.viewport(1440);
   await p.navigate('/overview/sample/?period=30');
   await p.scrollCharts();
-  await check('sample: real partial renders five painted charts, four painted sparks, and shared 365-day heatmap', async () => {
+  await check('sample: real partial renders four painted charts, four painted sparks, clear share rows, and shared 365-day heatmap', async () => {
     const snapshot = await p.evaluate(chartSnapshot);
-    assert.equal(snapshot.charts.length, 5, JSON.stringify(snapshot)); assert.equal(snapshot.sparks.length, 4, JSON.stringify(snapshot));
+    assert.equal(snapshot.charts.length, 4, JSON.stringify(snapshot)); assert.equal(snapshot.sparks.length, 4, JSON.stringify(snapshot));
+    const shares = await p.evaluate(`({ sources: [...document.querySelectorAll('[data-sg-overview-chart="sources"] .sg-overview-share-heading b')].map(item => item.textContent), devices: [...document.querySelectorAll('[data-sg-overview-chart="devices"] .sg-overview-share-heading b')].map(item => item.textContent) })`);
+    assert.deepEqual(shares.sources, ['50.0%', '25.0%', '16.7%', '8.3%']);
+    assert.deepEqual(shares.devices, ['66.7%', '29.2%', '4.2%']);
     const heatmap = await p.evaluate(`(() => { const card = document.querySelector('[data-sg-overview-chart="calendar"]'); const grid = card?.querySelector('.sg-heat-grid'); return { cells: grid?.querySelectorAll('.sg-heat-cell:not(.is-blank)').length || 0, months: card?.querySelectorAll('.sg-heat-months span').length || 0, width: grid?.getBoundingClientRect().width || 0, title: card?.querySelector('.sg-heat-title')?.textContent || '' }; })()`);
     assert.equal(heatmap.cells, 365, JSON.stringify(heatmap)); assert.ok(heatmap.months >= 52 && heatmap.width > 600, JSON.stringify(heatmap));
     assert.ok(heatmap.title.includes('最近一年'));
@@ -244,20 +245,23 @@ try {
     assert.ok(full.includes('LongCategory'.repeat(7)));
     await p.evaluate(`document.querySelector('[data-sg-overview-chart="categories"] details').open = false`);
   });
-  await check('ranking: both modes update pressed state and the painted chart', async () => {
+  await check('ranking: both modes update readable titles, relative bars, and pressed state', async () => {
     const data = await p.evaluate(payloadExpression);
     assert.deepEqual(data.topPosts.period.map(item => item.views), [305, 207, 101]); assert.deepEqual(data.topPosts.cumulative.map(item => item.views), [1905, 1707, 1401]);
-    const original = createHash('sha256').update(await p.evaluate(canvasFingerprint)).digest('hex');
+    const original = await p.evaluate(`({ titles: [...document.querySelectorAll('[data-sg-overview-ranking] .sg-overview-rank-title')].map(item => item.textContent), bars: [...document.querySelectorAll('[data-sg-overview-ranking] .sg-overview-rank-track i')].map(item => item.style.getPropertyValue('--sg-overview-rank-share')) })`);
+    assert.ok(original.titles[0].includes('UnbrokenTitle'.repeat(9)));
     await p.evaluate(`document.querySelector('[data-sg-top-mode="cumulative"]').click()`);
     await p.wait(`document.querySelector('[data-sg-overview-chart="top-posts"]').dataset.topMode === 'cumulative'`);
     await sleep(180);
     assert.equal(await p.evaluate(`document.querySelector('[data-sg-top-mode="cumulative"]').getAttribute('aria-pressed')`), 'true');
     assert.equal(await p.evaluate(`document.querySelector('[data-sg-top-mode="period"]').getAttribute('aria-pressed')`), 'false');
-    const changed = createHash('sha256').update(await p.evaluate(canvasFingerprint)).digest('hex'); assert.notEqual(changed, original);
+    const changed = await p.evaluate(`({ titles: [...document.querySelectorAll('[data-sg-overview-ranking] .sg-overview-rank-title')].map(item => item.textContent), bars: [...document.querySelectorAll('[data-sg-overview-ranking] .sg-overview-rank-track i')].map(item => item.style.getPropertyValue('--sg-overview-rank-share')) })`);
+    assert.notDeepEqual(changed, original);
     assert.ok(await p.evaluate(`document.querySelector('[data-sg-overview-chart="top-posts"]').textContent.includes('UnbrokenTitle'.repeat(9))`));
+    assert.equal(await p.evaluate(`document.querySelector('[data-sg-overview-ranking] li a').href`), `${base}/archives/101/`);
     await p.screenshot('overview-1440-light-cumulative');
     await p.evaluate(`document.querySelector('[data-sg-top-mode="period"]').click()`);
-    return { periodImage: original, cumulativeImage: changed };
+    return { period: original, cumulative: changed };
   });
   await check('enhancement: repeated initialization creates no extra chart or listener', async () => {
     const before = await p.evaluate(chartSnapshot);
@@ -272,6 +276,7 @@ try {
     await check(`responsive: ${width}px ${dark ? 'dark' : 'light'} has no page overflow`, async () => {
       await p.viewport(width);
       await p.evaluate(`document.documentElement.classList.toggle('dark', ${dark})`);
+      assert.equal(await p.evaluate(`getComputedStyle(document.querySelector('.sg-overview-period button')).color`), 'rgb(255, 255, 255)');
       await p.scrollCharts();
       const bounds = await p.evaluate(overflowExpression);
       await p.screenshot(`overview-${width}-${dark ? 'dark' : 'light'}`);
@@ -304,7 +309,7 @@ try {
       await p.evaluate(`document.querySelector('[data-qa-return]').click()`);
       await p.wait(`document.querySelector('[data-sg-page="overview"]')?.dataset.sgCharted === 'true' && !document.documentElement.classList.contains('sg-navigating')`, 'PJAX remount');
       await p.scrollCharts();
-      const snapshot = await p.evaluate(chartSnapshot); assert.equal(snapshot.charts.length, 5); assert.equal(snapshot.sparks.length, 4);
+      const snapshot = await p.evaluate(chartSnapshot); assert.equal(snapshot.charts.length, 4); assert.equal(snapshot.sparks.length, 4);
       assert.equal(await p.evaluate(`document.querySelectorAll('[data-sg-overview-chart="calendar"] .sg-heat-grid .sg-heat-cell:not(.is-blank)').length`), 365);
       assert.ok([...snapshot.charts, ...snapshot.sparks].every(host => host.renderers >= 1 && host.surfaces === 1 && host.drawn > 10), JSON.stringify(snapshot));
       assert.equal(await p.evaluate(listenerCount('[data-sg-overview-period]')), 1); assert.equal(await p.evaluate(listenerCount('[data-sg-top-mode="period"]')), 1);
@@ -326,11 +331,18 @@ try {
       await p.screenshot(`overview-state-${state}`); return { kpis, message };
     });
   }
-  await check('no JS: original details and full titles remain readable; native form GET works', async () => {
+  await check('no JS: source/device duplicates stay collapsed, other details and titles remain readable; native form GET works', async () => {
     const n = await page({ noJs: true }); await n.viewport(390); await n.navigate('/overview/sample/?period=30');
-    assert.equal(await n.evaluate(`document.querySelectorAll('.sg-overview-details[open]').length`), 5);
+    assert.equal(await n.evaluate(`document.querySelectorAll('.sg-overview-details[open]').length`), 3);
+    assert.equal(await n.evaluate(`document.querySelector('[data-sg-overview-chart="sources"] details').open`), false);
+    assert.equal(await n.evaluate(`document.querySelector('[data-sg-overview-chart="devices"] details').open`), false);
+    assert.equal(await n.evaluate(`document.querySelector('[data-sg-overview-chart="categories"] details').open`), true);
     assert.equal(await n.evaluate(`document.querySelector('.sg-overview-daily-data')`), null);
     assert.equal(await n.evaluate(`document.querySelectorAll('main canvas, main svg').length`), 0);
+    assert.deepEqual(await n.evaluate(`[...document.querySelectorAll('.sg-overview-donut-wrap')].map(item => getComputedStyle(item).display)`), ['none', 'none']);
+    const emptyHosts = await n.evaluate(`[...document.querySelectorAll('.sg-overview-chart, [data-sg-overview-spark]')].map(item => ({ hidden: item.hidden, height: item.getBoundingClientRect().height }))`);
+    assert.ok(emptyHosts.every(item => item.hidden && item.height === 0), JSON.stringify(emptyHosts));
+    assert.ok(await n.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"]').textContent.includes('启用 JavaScript 后可查看每日访问趋势')`));
 
     assert.ok(await n.evaluate(`document.querySelector('main').textContent.includes('UnbrokenTitle'.repeat(9))`));
     const bounds = await n.evaluate(overflowExpression); await n.screenshot('overview-390-no-js');
@@ -338,7 +350,7 @@ try {
     await n.evaluate(`document.querySelector('[data-sg-overview-period]').value = '7'; document.querySelector('[data-sg-overview-form] button[type="submit"]').click()`);
     await n.wait(`location.search === '?period=7' && document.readyState === 'complete' && ${payloadExpression}.days === 7`, 'no-JS native form GET');
 
-    return { details: 5, nativeGetDays: 7, bounds };
+    return { details: 3, nativeGetDays: 7, bounds };
   });
   await check('runtime: no JavaScript warning/error or failed built resource', async () => {
     assert.deepEqual(consoleProblems, []); assert.deepEqual(resourceProblems, []); return { requests: requests.length };

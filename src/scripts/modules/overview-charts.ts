@@ -38,10 +38,6 @@ const tooltipItem = (value: unknown): TooltipDatum => {
   const item: unknown = Array.isArray(value) ? value[0] : value;
   return item && typeof item === 'object' ? item as TooltipDatum : {};
 };
-const compactTitle = (title: string, max: number): string => {
-  const chars = Array.from(title);
-  return chars.length > max ? `${chars.slice(0, max).join('')}…` : title;
-};
 const namedValues = (values: unknown): NamedValue[] => !Array.isArray(values) ? [] : values.flatMap(item =>
   item && typeof item.name === 'string' && numeric(item.value) !== null && item.value > 0 ? [{ name: item.name, value: item.value as number }] : []);
 const posts = (values: unknown): Post[] => !Array.isArray(values) ? [] : values.flatMap(item =>
@@ -109,7 +105,7 @@ export function initOverviewCharts(): void {
     { offset: 0, color: token('--sg-accent-deep', '#5f6563') },
     { offset: 1, color: token('--sg-accent-2', '#919795') },
   ]);
-  const closeDetails = (host: HTMLElement): void => host.closest('.sg-overview-card')?.querySelectorAll<HTMLDetailsElement>('.sg-overview-details').forEach(details => { details.open = false; });
+  const closeDetails = (card: HTMLElement): void => card.querySelectorAll<HTMLDetailsElement>('.sg-overview-details').forEach(details => { details.open = false; });
   const make = (host: HTMLElement, option: () => EChartsCoreOption): echarts.ECharts | null => {
     host.hidden = false;
     host.dataset.sgChartReady = 'true';
@@ -119,7 +115,8 @@ export function initOverviewCharts(): void {
       chart.setOption(option());
       charts.push({ chart, option });
       resize?.observe(host);
-      closeDetails(host);
+      const card = host.closest<HTMLElement>('.sg-overview-card');
+      if (card) closeDetails(card);
       return chart;
     } catch (error) {
       chart?.dispose();
@@ -127,6 +124,7 @@ export function initOverviewCharts(): void {
       host.textContent = '图表暂不可用，请查看下方数据明细。';
       host.classList.add('sg-overview-chart-empty');
       host.setAttribute('role', 'status');
+      delete host.dataset.sgChartReady;
       if (window.console) window.console.warn('[soraglass] overview chart unavailable:', error);
       return null;
     }
@@ -142,15 +140,17 @@ export function initOverviewCharts(): void {
       host.classList.add('is-empty');
       host.removeAttribute('role');
       host.removeAttribute('aria-label');
+      host.hidden = false;
       return;
     }
+    const sparkColor = host.dataset.sgOverviewSpark === 'uv' ? colors()[1] : host.dataset.sgOverviewSpark === 'published' ? colors()[2] : colors()[0];
     make(host, () => ({
       ...common(), animation: false,
       grid: { left: 1, right: 1, top: 5, bottom: 1 },
       tooltip: { show: false },
       xAxis: { type: 'category', show: false, boundaryGap: false, data: values.map((_, index) => index) },
       yAxis: { type: 'value', show: false, min: 0 },
-      series: [{ type: 'line', data: values, symbol: 'circle', symbolSize: 4, showSymbol: true, connectNulls: false, lineStyle: { width: 1.8, color: colors()[0] }, areaStyle: { color: colors()[0], opacity: .09 }, emphasis: { disabled: true } }],
+      series: [{ type: 'line', data: values, symbol: 'circle', symbolSize: 4, showSymbol: true, connectNulls: false, lineStyle: { width: 1.8, color: sparkColor }, areaStyle: { color: sparkColor, opacity: .09 }, emphasis: { disabled: true } }],
     }));
   });
 
@@ -174,19 +174,20 @@ export function initOverviewCharts(): void {
   const donut = (name: string, values: NamedValue[]): void => {
     const host = hostFor(name);
     if (!host || !values.length) return;
-    make(host, () => ({
+    const chart = make(host, () => ({
       ...common(), color: colors(),
       tooltip: { ...(common().tooltip as object), trigger: 'item', formatter: (item: unknown) => {
         const index = tooltipItem(item).dataIndex ?? 0, point = values[index];
         const total = values.reduce((sum, entry) => sum + entry.value, 0);
         return point ? `${point.name}\n${number(point.value)} 次 · ${(point.value / total * 100).toFixed(1)}%` : '';
       } },
-      legend: { bottom: 0, left: 'center', type: 'scroll', itemWidth: 8, itemHeight: 8, icon: 'circle', textStyle: { color: axisColor(), fontSize: 11 }, pageTextStyle: { color: axisColor() } },
-      series: [{ type: 'pie', radius: ['49%', '70%'], center: ['50%', '44%'], avoidLabelOverlap: true, minAngle: 3,
+      legend: { show: false },
+      series: [{ type: 'pie', radius: ['62%', '82%'], center: ['50%', '50%'], avoidLabelOverlap: true, minAngle: 3,
         itemStyle: { borderWidth: 2, borderColor: token('--sg-card-strong', '#fff'), borderRadius: 3 },
-        label: { show: true, color: axisColor(), fontSize: 10, formatter: '{b}\n{d}%', width: 78, overflow: 'truncate' }, labelLine: { length: 8, length2: 5 }, data: values,
+        label: { show: false }, labelLine: { show: false }, data: values,
       }],
     }));
+    if (chart) host.closest<HTMLElement>('.sg-overview-distribution')?.classList.add('is-charted');
   };
   donut('sources', namedValues(data.sources));
   donut('devices', namedValues(data.devices));
@@ -208,49 +209,55 @@ export function initOverviewCharts(): void {
     }));
   }
 
-  const topHost = hostFor('top-posts');
   const topCard = root.querySelector<HTMLElement>('[data-sg-overview-chart="top-posts"]');
+  const ranking = topCard?.querySelector<HTMLOListElement>('[data-sg-overview-ranking]');
   const allPosts: Record<TopMode, Post[]> = { period: posts(data.topPosts?.period), cumulative: posts(data.topPosts?.cumulative) };
   let topMode: TopMode = data.initialTopMode === 'period' ? 'period' : 'cumulative';
-  let topChart: echarts.ECharts | null = null;
-  const topOption = (): EChartsCoreOption => {
-    const values = allPosts[topMode];
-    return {
-      ...common(),
-      grid: { left: 6, right: 48, top: 10, bottom: 8, containLabel: true },
-      tooltip: { ...(common().tooltip as object), trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (items: unknown) => {
-        const post = values[tooltipItem(items).dataIndex ?? 0];
-        return post ? `${post.title}\n${topMode === 'period' ? '周期访问' : '累计阅读'}：${number(post.views)}` : '';
-      } },
-      xAxis: { type: 'value', minInterval: 1, splitNumber: 4, axisLabel: { color: axisColor(), fontSize: 12 }, splitLine: { lineStyle: { color: gridLine(), type: 'dashed' } } },
-      yAxis: { type: 'category', inverse: true, data: values.map(post => compactTitle(post.title, 15)), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: axisColor(), width: 160, overflow: 'truncate', fontSize: 12 } },
-      series: [{ type: 'bar', data: values.map(post => post.views), barMaxWidth: 15, barBorderRadius: [0, 8, 8, 0], showBackground: true, backgroundStyle: { color: gridLine(), opacity: .32, borderRadius: 8 }, itemStyle: { color: barFill() }, label: { show: true, position: 'right', color: axisColor(), fontSize: 12 }, emphasis: { itemStyle: { color: token('--sg-accent-ink', '#5f6563') } } }],
-    };
-  };
   const renderTop = (): void => {
-    if (!topHost || !topCard) return;
+    if (!ranking || !topCard) return;
     const values = allPosts[topMode];
     const hasViews = values.some(post => post.views > 0);
     let empty = topCard.querySelector<HTMLElement>('[data-sg-top-empty]');
-    if (!empty) { empty = document.createElement('p'); empty.className = 'sg-overview-chart-empty'; empty.dataset.sgTopEmpty = ''; topHost.after(empty); }
+    if (!empty) { empty = document.createElement('p'); empty.className = 'sg-overview-chart-empty'; empty.dataset.sgTopEmpty = ''; ranking.after(empty); }
     empty.hidden = hasViews;
     empty.textContent = topMode === 'period' ? '当前周期暂无文章阅读样本。' : '暂无累计阅读记录。';
-    topHost.hidden = !hasViews;
-    if (hasViews) {
-      topHost.style.height = `${Math.max(240, values.length * 34 + 48)}px`;
-      if (!topChart) {
-        topChart = make(topHost, topOption);
-        topChart?.on('click', event => {
-          const index = Number((event as { dataIndex?: number }).dataIndex);
-          const url = safePostUrl(allPosts[topMode][index]?.url ?? '');
-          if (url) window.location.assign(url);
-        });
-      } else { topChart.resize(); topChart.setOption(topOption(), { notMerge: true }); }
-    }
+    ranking.hidden = !hasViews;
+    ranking.replaceChildren();
+    const maxViews = Math.max(1, ...values.map(post => post.views));
+    values.forEach((post, index) => {
+      const item = document.createElement('li');
+      const position = document.createElement('span');
+      position.className = 'sg-overview-rank-position';
+      position.textContent = String(index + 1);
+
+      const content = document.createElement('div');
+      content.className = 'sg-overview-rank-content';
+      const url = safePostUrl(post.url);
+      const title = url ? document.createElement('a') : document.createElement('span');
+      title.className = 'sg-overview-rank-title';
+      title.textContent = post.title;
+      if (url) (title as HTMLAnchorElement).href = url;
+      content.append(title);
+
+      const track = document.createElement('span');
+      track.className = 'sg-overview-rank-track';
+      track.setAttribute('aria-hidden', 'true');
+      const fill = document.createElement('i');
+      fill.style.setProperty('--sg-overview-rank-share', `${post.views / maxViews * 100}%`);
+      track.append(fill);
+      content.append(track);
+
+      const count = document.createElement('strong');
+      count.className = 'sg-overview-rank-count';
+      count.textContent = number(post.views);
+      item.append(position, content, count);
+      ranking.append(item);
+    });
+    if (hasViews) closeDetails(topCard);
     topCard.dataset.topMode = topMode;
     topCard.querySelectorAll<HTMLButtonElement>('[data-sg-top-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sgTopMode === topMode)));
   };
-  if (topHost && topCard) {
+  if (ranking && topCard) {
     topCard.querySelectorAll<HTMLButtonElement>('[data-sg-top-mode]').forEach(button => pageOn(button, 'click', () => { topMode = button.dataset.sgTopMode === 'period' ? 'period' : 'cumulative'; renderTop(); }));
     const controls = topCard.querySelector<HTMLElement>('.sg-overview-switch');
     if (controls) controls.hidden = false;
