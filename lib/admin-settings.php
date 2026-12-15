@@ -37,7 +37,6 @@ if (!defined('__TYPECHO_ROOT_DIR__')) exit;
     <aside class="rail">
       <div class="row spread mobile"><h2>设置分类</h2><button type="button" class="square" data-close aria-label="关闭分类"><?php echo sg_icon('close', 'icon'); ?></button></div>
       <nav class="directory" aria-label="主题设置分类"></nav>
-      <div class="art"></div>
     </aside>
     <div class="workspace">
       <section class="editor" aria-labelledby="sg-heading">
