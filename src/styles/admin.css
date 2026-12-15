@@ -60,7 +60,7 @@ body:has(#sg-settings dialog[open]) { overflow: hidden; }
   --gutter: clamp(30px, 3.65vw, 60px);
   --bar: 78px;
   font: 15px/1.55 var(--ui);
-  color-scheme: light;
+  color-scheme: only light;
   color: var(--ink) !important;
   background: var(--canvas) !important;
 }
@@ -200,10 +200,10 @@ html body .container.sg-settings-container #sg-settings .tabs button[aria-curren
 #sg-settings .group .icon { width: 19px; height: 19px; margin-top: 2px; color: #535b57; }
 #sg-settings .group strong { display: block; font-size: 15px; line-height: 1.5; font-weight: 600; }
 #sg-settings .group small { display: block; margin-top: 3px; color: var(--quiet); font-size: 12px; line-height: 1.55; }
-#sg-settings .group:hover { background: #eeefec !important; color: var(--ink) !important; }
-#sg-settings .group:hover :is(strong, small, .icon) { color: var(--ink) !important; }
-#sg-settings .group[aria-current=true] { background: var(--tint) !important; color: var(--accent) !important; }
-#sg-settings .group[aria-current=true] :is(strong, small, .icon) { color: var(--accent) !important; }
+#sg-settings .group:hover { background: #eeefec !important; color: #2d3832 !important; }
+#sg-settings .group:hover :is(strong, small, .icon) { color: #2d3832 !important; }
+#sg-settings .group[aria-current=true] { background: #dce8df !important; color: #2d3832 !important; }
+#sg-settings .group[aria-current=true] :is(strong, small, .icon) { color: #2d3832 !important; }
 #sg-settings .dirty::after { content: ''; width: 6px; height: 6px; margin-left: 7px; background: var(--accent); display: inline-block; border-radius: 50%; vertical-align: 3px; }
 #sg-settings .workspace {
   padding: 37px var(--gutter) 64px;
@@ -344,7 +344,7 @@ html body .container.sg-settings-container #sg-settings .tabs button[aria-curren
 #sg-settings .mini-side[data-jump=sgPlaylist] .icon { color: #937261; }
 #sg-settings .mini-side[data-jump=sgWeather] .icon { color: #a75b33; }
 #sg-settings .mini-foot { background: #fdfcf9; display: flex; justify-content: space-between; align-items: center; padding: 1.5cqw 3cqw; }
-#sg-settings .mini-foot button { color: var(--quiet) !important; font-size: clamp(11px, 3cqw, 14px); border-radius: 6px; padding: 1cqw 2cqw; }
+#sg-settings .mini-foot button { color: #4b5951 !important; font-size: clamp(11px, 3cqw, 14px); border-radius: 6px; padding: 1cqw 2cqw; }
 #sg-settings .map-hint { margin-top: 14px; text-align: center; }
 
 /* 修改清单及窄屏抽屉。 */
