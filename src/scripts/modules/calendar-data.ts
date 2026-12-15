@@ -52,7 +52,7 @@ export function loadCalendarLibrary(): Promise<LunarLibrary> {
   return lunarPromise;
 }
 
-export function lunarFacts(date: CivilDate, library: LunarLibrary): { label: string; term: string; termName: string; festival: { date: string; days: number } | null } {
+export function lunarFacts(date: CivilDate, library: LunarLibrary): { label: string; festival: { date: string; days: number } | null } {
   // Explicit supported display range; outside it keep the Gregorian card useful.
   if (date.year < 1900 || date.year > 2100) throw new RangeError('calendar-range');
   const solar = library.Solar.fromYmd(date.year, date.month, date.day);
@@ -64,17 +64,9 @@ export function lunarFacts(date: CivilDate, library: LunarLibrary): { label: str
     const days = dayOrdinal(target.getYear(), target.getMonth(), target.getDay()) - today;
     if (days >= 0) { festival = { date: target.toYmd(), days }; break; }
   }
-  const currentTerm = lunar.getJieQi();
-  const next = lunar.getNextJieQi(true);
-  const termDate = next.getSolar();
-  const termDays = dayOrdinal(termDate.getYear(), termDate.getMonth(), termDate.getDay()) - today;
-  const termName = currentTerm || next.getName();
   return {
     // 源站：gzYear + Animal + '年 ' + IMonthCn + IDayCn（空格分隔，不插中点）
     label: `${lunar.getYearInGanZhi()}${lunar.getYearShengXiao()}年 ${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`,
-    // 源站：'今天就是X' / 'N天后是X'，节气名单独加粗（cal-term 的 em）
-    term: currentTerm ? `今天就是${currentTerm}` : `${termDays}天后是${next.getName()}`,
-    termName,
     festival,
   };
 }

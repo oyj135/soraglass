@@ -93,13 +93,12 @@ export function initSidebarData(): void {
     put(welcome, '[data-sg-welcome-meta]', site ? '站长所在城市' : cfg.mode === 'visitor' ? '位置暂不可用' : '愿你在这里找到喜欢的文字');
   };
 
-  /** 底部虚线附加行：节气与日出日落都为空时整行收起（源站 extraHTML 无内容即返回空串）。 */
+  /** 底部虚线附加行：日出日落都为空时整行收起（源站 extraHTML 无内容即返回空串）。 */
   const syncExtra = (): void => {
     const extra = root.querySelector<HTMLElement>('[data-sg-calendar-extra]');
     if (!extra) return;
-    const term = extra.querySelector<HTMLElement>('[data-sg-calendar-term]');
     const sun = extra.querySelector<HTMLElement>('[data-sg-sun]');
-    extra.hidden = !(term?.textContent ?? '').trim() && (!sun || sun.hidden);
+    extra.hidden = !sun || sun.hidden;
   };
 
   const paintContext = (data: Context): void => {
@@ -215,8 +214,7 @@ export function initSidebarData(): void {
     if (calendarLibrary) {
       try {
         const lunar = lunarFacts(date, calendarLibrary);
-        /* 节气名由服务端直出（与岁候页同一张表），前端不再算第二遍；
-           这里只补农历与春节倒计时。 */
+        /* 农历日期和春节倒计时由同一农历库计算。 */
         if (cfg.detail && calendar) put(calendar, '[data-sg-calendar-lunar]', lunar.label);
         target = lunar.festival ?? target;
       } catch {

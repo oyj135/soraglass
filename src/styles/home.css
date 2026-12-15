@@ -366,10 +366,8 @@ html.dark .sg-hcard { background-color: var(--sg-card); background-image: var(--
   .sg-hcal-solar span { white-space: nowrap; }
   .sg-hcal-grid { flex: none; width: 100%; }
 }
-/* 附加行：源站 .cal-extra（虚线上边线 + 居中 + 节气在前、日出日落在后） */
+/* 日出日落时刻行沿用源站 cal-extra 的虚线上边线与居中布局 */
 .sg-hcal-extra { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem .75rem; margin-top: .5rem; padding-top: .44rem; border-top: 1px dashed color-mix(in srgb, var(--sg-accent) 22%, var(--sg-line)); font-size: .74rem; color: var(--sg-muted); white-space: nowrap; }
-.sg-hcal-term { font-size: .8rem; color: var(--sg-text); }
-.sg-hcal-term strong { font-weight: 700; color: var(--sg-cal-strong); }
 .sg-hcal-sun { display: inline-flex; gap: .7rem; }
 
 /* ---------- 天气块（2026-11-20 重排）----------

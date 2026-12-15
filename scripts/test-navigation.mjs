@@ -172,38 +172,6 @@ test('selecting the displayed page cancels a pending destination', async () => {
   assert.equal(h.assigned.length, 0);
 });
 
-test('a season turn waits for both the new page and the orbit before changing history', async () => {
-  const session = setup();
-  let finish;
-  const ready = new Promise(resolve => { finish = resolve; });
-  const navigation = session.navigate('/season/?t=dongzhi', true, 32, ready);
-  await session.respond();
-  assert.equal(session.entries.length, 1);
-  assert.equal(session.mounted, 0);
-  finish();
-  await navigation;
-  assert.equal(session.location.search, '?t=dongzhi');
-  assert.equal(session.entries.at(-1).state.y, 32);
-  assert.equal(session.mounted, 1);
-});
-
-test('retargeting a season turn discards a fetched page waiting for its animation', async () => {
-  const session = setup();
-  let finish;
-  const ready = new Promise(resolve => { finish = resolve; });
-  const first = session.navigate('/season/?t=dongzhi', true, 0, ready);
-  await session.respond();
-  const last = session.navigate('/season/?t=xiaohan', true, 0, Promise.resolve());
-  finish();
-  await first;
-  assert.equal(session.mounted, 0);
-  await session.respond();
-  await last;
-  assert.equal(session.location.search, '?t=xiaohan');
-  assert.equal(session.entries.length, 2);
-  assert.equal(session.mounted, 1);
-});
-
 test('failed requests fall back to full navigation and release busy state', async () => {
   const h = setup(); h.click('/b.html'); await h.respond(undefined, { status: 500 });
   assert.deepEqual(h.assigned, ['https://theme.test/b.html']);
@@ -465,10 +433,11 @@ const assertMenus = (html, expected) => {
   assert.match(html, /<header\b[\s\S]*?data-sg-sheet-open[\s\S]*?<\/header>/);
 };
 
-test('real navigation PHP preserves standard, custom, nested and orphaned page URLs', async () => {
+test('real navigation PHP preserves active pages and omits retired pages', async () => {
   const pages = [
     navRow(1, 'archives'), navRow(2, 'knowledge', 0, 'page-timeline.php'), navRow(3, 'photowall'),
-    navRow(4, 'projects'), navRow(5, 'about'), navRow(6, 'season'),
+    navRow(4, 'projects'), navRow(5, 'about'),
+    navRow(16, 'season'), navRow(17, 'old-season', 7, 'page-season.php'),
     navRow(8, 'custom-child', 7), navRow(7, 'custom-parent'), navRow(9, 'custom-grandchild', 8),
     navRow(10, 'tree'), navRow(11, 'visible-orphan', 10),
     navRow(12, 'daily', 7, 'page-notes.php'), navRow(13, 'notes'), navRow(14, 'chatter'), navRow(15, 'moments'),
@@ -476,14 +445,13 @@ test('real navigation PHP preserves standard, custom, nested and orphaned page U
   ];
   pages.find(page => page.cid === 8).title = '"><script>window.__navXss=1</script>';
   const { html, sequence, more } = await renderNav(pages, 'daily');
-  const omitted = new Set([7, 10, 13, 14, 15]);
+  const omitted = new Set([7, 10, 13, 14, 15, 16, 17]);
   assertMenus(html, ['https://theme.test/', ...pages.filter(page => !omitted.has(page.cid)).map(page => page.url)]);
   assert.deepEqual(sequence.filter(item => item.type === 'group').map(item => item.name).sort(), ['custom-parent', '文章', '画廊', '关于'].sort());
   assert.ok(sequence.some(item => item.type === 'link' && item.item.slug === 'projects'));
   assert.ok(!html.includes('百宝箱'));
   assert.deepEqual(sequence.find(item => item.name === 'custom-parent').items.map(item => item.cid), [8, 9, 12], 'The custom group root is the trigger, and descendants stay available');
   assert.ok(more.length > 0, 'Exercise the overflow menu without dropping URLs');
-  assert.ok(sequence.some(item => item.type === 'link' && item.item.slug === 'season'), 'Season stays a direct entry');
   assert.equal((html.match(/aria-current="page"/g) || []).length, 2, 'Current entry is identified in each menu');
   assert.ok(html.includes('&lt;script&gt;'));
   assert.equal(html.includes('<script>window.__navXss'), false, 'Custom titles must remain escaped text');

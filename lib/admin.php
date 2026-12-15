@@ -872,9 +872,6 @@ function themeConfig($form): void
         . '<code>name</code> 填仓库名或 <code>owner/repo</code>；<code>cover</code> 支持外链与站内路径，留空用语言色渐变；<code>note</code> 覆盖简介。可用按钮拉取仓库勾选。'
     ) . sg_admin_json_tools() . sg_admin_github_picker('sgProjectList', 'oyj135')));
     /* 导航书签盒 · JSON（兜底）已于第一百零六轮移除：书签盒页正文直接粘 JSON，后台设置不再参与取数。 */
-    $form->addInput(new Radio('sgGongRing', ['gong' => _t('显示（默认）'), 'off' => _t('关闭')], 'gong', _t('岁候 · 宫位入口'), _t(
-        '在岁轮的三候详情中显示对应的黄道宫位链接。关闭后对照表与挂件不受影响。'
-    )));
     $form->addInput(new Text('sgGithubUser', null, 'oyj135', _t('GitHub 账号'), _t('项目页列仓库的账号，如 <code>oyj135</code>；留空不启用 GitHub 源。')));
     $form->addInput(new Text('sgGithubLimit', null, '12', _t('仓库上限（个）'), _t('仅自动模式生效，默认 12；0 为全量。手填清单不受限。')));
     $form->addInput(new Textarea('sgTimeModels', null, '', _t('时光机 · 使用过的模型与占比'), _t(

@@ -11,7 +11,7 @@
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.1-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![使用文档](https://img.shields.io/badge/%F0%9F%93%96_%E4%BD%BF%E7%94%A8%E6%96%87%E6%A1%A3-%E5%9C%A8%E7%BA%BF-FF7A00)](https://blog.ouyangjian.com/index.php/archives/77/)
 
-以纸墨卡片与昼夜双景为视觉基调，为 Typecho 提供文章阅读、个人主页、光影画廊、岁候节气和音乐等博客体验，并可选接入 AI 能力。
+以纸墨卡片与昼夜双景为视觉基调，为 Typecho 提供文章阅读、个人主页、光影画廊和音乐等博客体验，并可选接入 AI 能力。
 
 [功能预览](#功能预览) · [安装](#安装) · [主题亮点](#主题亮点) · [独立页面](#独立页面) · [更多文档](#更多文档)
 
@@ -45,10 +45,6 @@
       <a href=".github/readme/timeline.webp"><img src=".github/readme/timeline.webp" width="100%" alt="知识档案预览：按标签整理的文章档案"></a>
       <br><sub>知识档案</sub>
     </td>
-    <td width="33%" align="center" valign="top">
-      <a href=".github/readme/season.webp"><img src=".github/readme/season.webp" width="100%" alt="岁候页面的云海、节气弧线与手记"></a>
-      <br><sub>岁候</sub>
-    </td>
   </tr>
 </table>
 
@@ -77,10 +73,10 @@
 
 - **昼夜双景**：纸墨与青瓷两套色调，可手动切换；支持壁纸轮播、柔化背景和随系统减少动效降级。
 - **文章阅读**：目录、字数与阅读时长、代码块复制、正文灯箱、上下篇导航，以及封面和摘要字段。
-- **个人页面**　提供关于、友链、项目、书签、AI 补给站、碎语、知识档案、时光机和岁候等页面模板。
+- **个人页面**　提供关于、友链、项目、书签、AI 补给站、碎语、知识档案和时光机等页面模板。
 - **画廊与附件**：配合独立的 SoraglassGallery 插件管理相册，并接入腾讯云 COS 或阿里云 OSS。
 - **AI 能力**：可配置 OpenAI 兼容服务，用于 AI 日报和 AI 助手；联网搜索为可选功能。
-- **岁候与氛围**　沿云海天际线转动二十四节气，阅读当季手记、三候与黄道十二宫对照表。支持季节粒子、点击涟漪和首页弹幕。
+- **氛围效果**　支持季节粒子、点击涟漪和首页弹幕。
 - **小站资讯**：可展示站点内容统计、天气、位置欢迎卡、农历日历与春节倒计时。
 - **音乐盒**：Meting 歌单，首页与音乐页共享播放状态，站内切页可继续播放。
 - **访问总览**：可选匿名访问统计与 ECharts 数据看板；详细统计范围和数据口径见[设置文档](https://blog.ouyangjian.com/index.php/archives/80/)。
@@ -101,7 +97,6 @@
 | `notes` | `page-notes.php` | 碎语 |
 | `timeline` | `page-timeline.php` | 按标签整理的知识档案 |
 | `time` | `page-time.php` | 时光机 |
-| `season` | `page-season.php` | 岁候节气 |
 
 **AI 补给站**和书签盒、项目等页面一样，公开发布为顶层页面后，导航直接显示页面标题。需要分组时，在 Typecho 中选择一个公开的普通页面作为父级，导航会用父页标题作为组名。
 

@@ -209,7 +209,7 @@ export const groups: Group[] = [
     ]
   },
   {
-    title: '音乐与独立页', summary: '歌单、项目、岁候、时光机', icon: 'music',
+    title: '音乐与独立页', summary: '歌单、项目、时光机', icon: 'music',
     sections: [
       {
         title: '音乐盒',
@@ -225,12 +225,6 @@ export const groups: Group[] = [
           { key: 'sgGithubLimit', label: '仓库上限' },
           { key: 'sgProjectList', label: '项目清单' },
           { key: 'sgProjects', label: '项目数据（兜底）' }
-        ]
-      },
-      {
-        title: '岁候',
-        fields: [
-          { key: 'sgGongRing', label: '宫位入口' }
         ]
       },
       {

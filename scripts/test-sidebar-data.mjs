@@ -27,8 +27,6 @@ try {
   check(dates.calendarFacts(sample).week, 47);
   check(dates.calendarFacts(sample).dayOfYear, 323);
   check(dates.lunarFacts(sample, library).label, '丙午马年 十月十一');
-  check(dates.lunarFacts(sample, library).term, '3天后是小雪');
-  check(dates.lunarFacts(sample, library).termName, '小雪');
   check(dates.lunarFacts(sample, library).festival, { date: '2027-02-06', days: 79 });
   check(dates.lunarFacts(civil(2027, 2, 6), library).festival, { date: '2027-02-06', days: 0 });
   check(dates.lunarFacts(civil(2027, 2, 7), library).festival.date, '2028-01-26');

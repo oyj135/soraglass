@@ -38,7 +38,7 @@ class_alias(SupplyDb::class, 'Typecho\\Db');
 final class SupplyPages
 {
     private int $index = -1;
-    private array $pages = ['notes' => '碎语', 'photowall' => '画廊', 'season' => '岁候', 'free-ai' => 'AI 补给站', 'about' => '关于'];
+    private array $pages = ['notes' => '碎语', 'photowall' => '画廊', 'free-ai' => 'AI 补给站', 'about' => '关于'];
     public function to(&$target): void { $target = $this; }
     public function next(): bool { return ++$this->index < count($this->pages); }
     public function __get(string $name)

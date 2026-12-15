@@ -51,10 +51,10 @@ if (!defined('__TYPECHO_ROOT_DIR__')) exit;
         <div class="model" data-title="<?php echo sg_e(sg_options()->title ?? ''); ?>" data-description="<?php echo sg_e(sg_options()->description ?? ''); ?>">
           <div class="hero">
             <button type="button" class="background" data-jump="sgBgLight" aria-label="设置日间壁纸">
-              <img alt="" src="<?php echo sg_e(sg_theme_url('dist/img/season-clouds.webp')); ?>" data-night="<?php echo sg_e(sg_theme_url('screenshot.png')); ?>">
+              <img alt="" src="<?php echo sg_e(sg_theme_url('dist/img/bg-1.svg')); ?>" data-night="<?php echo sg_e(sg_theme_url('screenshot.png')); ?>">
               <span>换壁纸</span>
             </button>
-            <button type="button" class="mini-nav" data-jump="sgNavTitle"><b></b><span>首页　归档　岁轮　<?php echo sg_icon('search', 'icon'); ?></span></button>
+            <button type="button" class="mini-nav" data-jump="sgNavTitle"><b></b><span>首页　归档　时光机　<?php echo sg_icon('search', 'icon'); ?></span></button>
             <button type="button" class="hero-title truncate" data-jump="sgFrontTitle"></button>
             <button type="button" class="hero-type truncate" data-jump="sgFrontTyping"></button>
             <button type="button" class="social" data-jump="sgSocial" aria-label="设置社交链接">

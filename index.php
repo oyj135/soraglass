@@ -2,7 +2,7 @@
 /**
  * Soraglass · 空璃
  *
- * Typecho 主题：昼夜双景揭幕转场、呼吸渐变光晕、光影画廊、AI 日报、岁候节气、时光机、书签盒与音乐盒。
+ * Typecho 主题：昼夜双景揭幕转场、呼吸渐变光晕、光影画廊、AI 日报、时光机、书签盒与音乐盒。
  * 作者 oyj135，开箱即用，建议搭配配套插件 SoraglassGallery（相册云存储）使用。
  *
  * @package Soraglass

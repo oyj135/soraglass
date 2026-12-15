@@ -4,14 +4,14 @@
  *
  * 以「字」为轴组织内容：每篇正文（文章 + 碎语）清洗后只计汉字，
  * 累出每字的频次 / 位次 / 初见末见 / 逐年密度 / 出处例句 / 同句共现字。
- * 岁候以节气历法分桶内容；字海换成语言轴，数据口径完全独立。
+ * 按全站已发布文章及碎语文章统计汉字，以语言轴组织内容。
  *
  * 构建成本与缓存：
  *   - 全量扫描一次 contents 表（type=post 且 publish，碎语也在此集合内），
  *     清洗后逐字累加。数百篇量级为亚秒到秒级一次性开销；
  *   - 结果序列化为紧凑 JSON，走 sg_cache_file()（/tmp/soraglass-cache 优先，
  *     回退 dist/data/cache，与歌单 / GitHub / AI 日报同一缓存路径）；
- *   - 失效判定沿用岁候的版本哈希思路：md5(COUNT + MAX(created) + MAX(modified) +
+ *   - 失效判定由内容版本摘要决定：md5(COUNT + MAX(created) + MAX(modified) +
  *     notes_slug)，任何发文 / 改稿都会让下一次请求自动重建，无需手动干预；
  *   - 管理员可在字海页地址后追加 ?rebuild=1 强制重建（page-zi.php 调 sg_zi_rebuild）。
  *
@@ -60,7 +60,7 @@ const SG_ZI_SENT_UNIQ_CAP = 30; // 句内不同字超过此数的长句不参与
 
 /**
  * 内容指纹：COUNT + MAX(created) + MAX(modified) + 碎语缩略名。
- * 字海与岁候的内容集合是同一张 contents 表的同一个子集，口径直接沿用。
+ * 仅纳入已发布文章，碎语也包含在该内容集合内。
  */
 function sg_zi_version(): string
 {
@@ -428,7 +428,7 @@ function sg_zi_url(array $params = []): string
     return $out;
 }
 
-/** 文章永久链接：与 sg_season_post_url 同一拼法（Router 失败退回 /archives/{cid}/）。
+/** 文章永久链接（Router 失败退回 /archives/{cid}/）。
  * $cid 是 contents 主键（postsMap 的键，不是元素）；$post = [slug, created, …]。 */
 function sg_zi_post_url(int $cid, array $post): string
 {
