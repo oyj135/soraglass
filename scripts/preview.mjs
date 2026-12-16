@@ -371,18 +371,24 @@ const front = `
   </button>
 </section>`;
 
-const featureCard = (title, desc, date, cat, tags, cover = IMG.bg, views = null, archive = false) => {
+const featureCard = (title, desc, date, cat, tags, cover = IMG.bg, views = null, archive = false, homeFeatured = false) => {
   const [year, month, day] = date.split('.');
   const rail = `<time class="sg-feature-date" datetime="${year}-${month}-${day}" aria-label="发表于 ${year}年${Number(month)}月${Number(day)}日"><strong>${day}</strong><span>${Number(month)}月</span><span class="sg-feature-year">${year}</span></time>`;
   const terms = tags.split(' · ').filter(Boolean).map(tag => `<a class="sg-meta-link" href="/preview-timeline.html">${tag}</a>`).join('');
-  const copy = `<h3 class="sg-feature-title"><a href="/preview-post.html">${title}</a></h3>
+  const copy = `${homeFeatured && cover ? '' : `<h3 class="sg-feature-title"><a href="/preview-post.html">${title}</a></h3>`}
     ${desc ? `<p class="sg-feature-quote">${desc}</p>` : ''}`;
-  return `<article class="sg-feature-card ${cover ? 'has-cover' : 'is-text-only'}"${archive ? ' data-sg-archive-card' : ''}>
+  const coverTitle = homeFeatured && cover
+    ? `<h3 class="sg-feature-title sg-feature-cover-title"><a href="/preview-post.html"><span>${title}</span></a></h3>`
+    : '';
+  const published = homeFeatured && cover
+    ? `<time class="sg-feature-published" datetime="${year}-${month}-${day}">${icons.calendar}<span>发表于 ${year}年${month}月${day}日</span></time>`
+    : '';
+  return `<article class="sg-feature-card ${cover ? 'has-cover' : 'is-text-only'}"${homeFeatured ? ' data-sg-home-feature-card' : ''}${archive ? ' data-sg-archive-card' : ''}>
     ${cover ? `<div class="sg-feature-top">
       <a class="sg-feature-media" href="/preview-post.html" aria-label="${title}"><img src="${cover}" alt="《${title}》封面" loading="lazy"></a>
-    </div>` : rail}
+    </div>${coverTitle}` : rail}
     <div class="sg-feature-body">
-      ${cover ? `<div class="sg-feature-copy">${copy}</div>` : copy}
+      ${cover ? `<div class="sg-feature-copy">${published}${copy}</div>` : copy}
       ${cat || terms || views !== null ? `<div class="sg-feature-meta">
         ${cat ? `<span class="sg-feature-taxonomy is-cate"><a class="sg-meta-link" href="/preview-archive.html">${icons.folder}${cat}</a></span>` : ''}
         ${terms ? `<span class="sg-feature-taxonomy is-tags">${terms}</span>` : ''}
@@ -392,14 +398,15 @@ const featureCard = (title, desc, date, cat, tags, cover = IMG.bg, views = null,
   </article>`;
 };
 
-const sampleCards = (fallbackCover = '') => [
-  featureCard('把毛玻璃调成呼吸的频率', '背景渐变 15 秒一轮，卡片模糊固定在 12px——再多就糊，再少就透。', '2026.12.10', '设计札记', 'CSS · 设计', IMG.bg, 128),
-  featureCard('Typecho 主题里那些会踩的坑', '自定义模板必须写 @package custom；themeUrl 属性可能是空串。', '2026.12.08', 'Typecho', 'Typecho · PHP', fallbackCover, 0),
-  featureCard('夜里把深空调成 #020617', '夜间模式不是简单反色，卡片透明度与光晕都要重新配。', '2026.12.06', '配色', 'CSS · 配色', IMG.cover),
-  featureCard('用 unicode-range 把中文字体切薄', '自托管思源宋体，按需加载，首屏只下拉几片。', '2026.11.29', 'CSS', '字体 · 性能', fallbackCover),
-  featureCard('给博客加一条会呼吸的歌词栏', '五根声波随播放状态起伏，歌词逐字打出，暂停时全部静止。', '2026.11.22', '设计札记', '交互 · 动效', IMG.cover),
-  featureCard('春节倒计时卡的轻量实现', '内置未来八年春节公历表，前端只做天数差，不引农历算法。', '2026.11.13', 'Typecho', 'Typecho · 日历'),
-].join('');
+const sampleCards = (fallbackCover = '', homeFeatured = false) => [
+  featureCard('把毛玻璃调成呼吸的频率', '背景渐变 15 秒一轮，卡片模糊固定在 12px——再多就糊，再少就透。', '2026.12.10', '设计札记', 'CSS · 设计', IMG.bg, 128, false, homeFeatured),
+  featureCard('Typecho 主题里那些会踩的坑', '自定义模板必须写 @package custom；themeUrl 属性可能是空串。', '2026.12.08', 'Typecho', 'Typecho · PHP', fallbackCover, 0, false, homeFeatured),
+  featureCard('夜里把深空调成 #020617', '夜间模式不是简单反色，卡片透明度与光晕都要重新配。', '2026.12.06', '配色', 'CSS · 配色', IMG.cover, null, false, homeFeatured),
+  featureCard('用 unicode-range 把中文字体切薄', '自托管思源宋体，按需加载，首屏只下拉几片。', '2026.11.29', 'CSS', '字体 · 性能', fallbackCover, null, false, homeFeatured),
+  featureCard('给博客加一条会呼吸的歌词栏', '五根声波随播放状态起伏，歌词逐字打出，暂停时全部静止。', '2026.11.22', '设计札记', '交互 · 动效', IMG.cover, null, false, homeFeatured),
+  featureCard('春节倒计时卡的轻量实现', '内置未来八年春节公历表，前端只做天数差，不引农历算法。', '2026.11.13', 'Typecho', 'Typecho · 日历', IMG.bg, null, false, homeFeatured),
+];
+const homeCards = sampleCards(IMG.cover, true);
 
 /* 侧栏日历：与 side-calendar.php 同构（左栏 44% 文本 + 右栏表格月历 + 底部虚线附加行） */
 const calNow = new Date();
@@ -535,7 +542,12 @@ const indexPage = `${head('Soraglass · 空璃')}
           <div class="sg-home-section-head">
             <h2 class="sg-home-section-title" id="sg-home-featured-title">${icons.bookOpen}精选文章</h2>
           </div>
-          <div class="sg-home-grid">${sampleCards(IMG.cover)}</div>
+          <div class="sg-home-feature-layout has-support">
+            <div class="sg-home-feature-lead">${homeCards[0]}</div>
+            <div class="sg-home-feature-support has-pair">${homeCards.slice(1, 3).join('')}</div>
+          </div>
+          <h3 class="sg-home-continued-title">继续阅读</h3>
+          <div class="sg-home-grid">${homeCards.slice(3).join('')}</div>
         </section>
         <div class="sg-lyric-bar" data-sg-lyric-bar>
           <span class="sg-lyric-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -710,7 +722,7 @@ const archivePage = `${head('归档 - Soraglass')}
     <a class="sg-filter-btn" href="#">Typecho<span class="sg-filter-count">6</span></a>
     <a class="sg-filter-btn" href="#">配色<span class="sg-filter-count">4</span></a>
   </div>
-  <section class="sg-reading-list" aria-label="文章列表">${sampleCards()}</section>
+  <section class="sg-reading-list" aria-label="文章列表">${sampleCards().join('')}</section>
 </main>
 ${foot()}`;
 
@@ -1214,6 +1226,13 @@ const sgExpect = {
     'sg-progress',
     'sg-front-title',
     'sg-profile-name',
+    'sg-home-feature-layout',
+    'sg-home-feature-lead',
+    'sg-home-feature-support',
+    'sg-feature-title sg-feature-cover-title',
+    'sg-feature-published',
+    'sg-home-continued-title',
+    'sg-home-grid',
     'data-sg-search',
     'sg-search-panel',
     'data-sg-search-open',

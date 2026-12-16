@@ -933,6 +933,37 @@ function sg_feature_card_html(array $card): string
     return $html . '</div></article>';
 }
 
+function sg_home_featured_section_html(array $cards): string
+{
+    $cardsHtml = [];
+    foreach (array_slice($cards, 0, 6) as $card) {
+        $card['homeFeatured'] = true;
+        $cardsHtml[] = sg_feature_card_html($card);
+    }
+    if ($cardsHtml === []) {
+        return '';
+    }
+
+    $leadHtml = array_shift($cardsHtml);
+    $supportCardsHtml = array_slice($cardsHtml, 0, 2);
+    $moreCardsHtml = array_slice($cardsHtml, 2);
+    $html = '<section class="sg-home-latest" id="sg-home-content" tabindex="-1" aria-labelledby="sg-home-featured-title">';
+    $html .= '<div class="sg-home-section-head"><h2 class="sg-home-section-title" id="sg-home-featured-title">'
+        . sg_icon_color('book-open') . '精选文章</h2></div>';
+    $html .= '<div class="sg-home-feature-layout' . ($supportCardsHtml !== [] ? ' has-support' : '') . '">';
+    $html .= '<div class="sg-home-feature-lead">' . $leadHtml . '</div>';
+    if ($supportCardsHtml !== []) {
+        $html .= '<div class="sg-home-feature-support' . (count($supportCardsHtml) > 1 ? ' has-pair' : '') . '">';
+        $html .= implode('', $supportCardsHtml) . '</div>';
+    }
+    $html .= '</div>';
+    if ($moreCardsHtml !== []) {
+        $html .= '<h3 class="sg-home-continued-title">继续阅读</h3>';
+        $html .= '<div class="sg-home-grid">' . implode('', $moreCardsHtml) . '</div>';
+    }
+    return $html . '</section>';
+}
+
 /**
  * 首页封面轮播的数据源：最近若干篇「普通文章」（跳过碎语）。
  *

@@ -1435,6 +1435,68 @@ html.dark .sg-feature-card {
   [data-sg-home-feature-card].has-cover { min-block-size: 34rem; }
 }
 
+/* 首页专题头图与续读卡统一使用封面压图、纸面信息层轻叠封面底缘的结构。
+   仅作用于首页分组容器，归档、搜索与知识档案继续使用通用文章卡样式。 */
+.sg-home-feature-lead > [data-sg-home-feature-card].has-cover {
+  min-block-size: 35.25rem;
+  grid-template-rows: minmax(17rem, 1fr) auto;
+}
+.sg-home-feature-lead > [data-sg-home-feature-card] .sg-feature-top {
+  block-size: 100%;
+  aspect-ratio: auto;
+}
+.sg-home-feature-lead > [data-sg-home-feature-card].has-cover .sg-feature-body {
+  margin: -1.25rem .875rem .875rem;
+  padding: 1.2rem 1.5rem 1.25rem;
+  border-radius: var(--sg-radius-outer);
+  box-shadow: var(--sg-shadow);
+}
+.sg-home-feature-lead > [data-sg-home-feature-card].is-text-only { min-block-size: 24rem; }
+
+.sg-home-feature-support > [data-sg-home-feature-card].has-cover,
+.sg-home-grid > [data-sg-home-feature-card].has-cover {
+  min-block-size: 17rem;
+  grid-template-rows: minmax(7.5rem, 1fr) auto;
+}
+.sg-home-feature-support > [data-sg-home-feature-card] .sg-feature-top,
+.sg-home-grid > [data-sg-home-feature-card] .sg-feature-top {
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 100%;
+  aspect-ratio: 2.2 / 1;
+}
+.sg-home-feature-support > [data-sg-home-feature-card].has-cover .sg-feature-body,
+.sg-home-grid > [data-sg-home-feature-card].has-cover .sg-feature-body {
+  margin: -.85rem .7rem .7rem;
+  padding: .75rem .95rem .85rem;
+  border-radius: var(--sg-radius-outer);
+  box-shadow: var(--sg-shadow);
+}
+.sg-home-feature-support > [data-sg-home-feature-card].has-cover .sg-feature-published,
+.sg-home-grid > [data-sg-home-feature-card].has-cover .sg-feature-published {
+  margin-bottom: .35rem;
+  font-size: .8rem;
+}
+.sg-home-feature-support > [data-sg-home-feature-card].has-cover .sg-feature-quote,
+.sg-home-grid > [data-sg-home-feature-card].has-cover .sg-feature-quote {
+  font-size: .84rem;
+  line-height: 1.6;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.sg-home-feature-support > [data-sg-home-feature-card].has-cover .sg-feature-meta,
+.sg-home-grid > [data-sg-home-feature-card].has-cover .sg-feature-meta {
+  gap: .25rem .45rem;
+  padding-top: .6rem;
+  font-size: .74rem;
+}
+.sg-home-feature-support > [data-sg-home-feature-card].has-cover .sg-feature-cover-title,
+.sg-home-grid > [data-sg-home-feature-card].has-cover .sg-feature-cover-title {
+  font-size: clamp(1rem, 5cqi, 1.4rem);
+}
+.sg-home-feature-support > [data-sg-home-feature-card].is-text-only { min-block-size: 17rem; }
+.sg-home-grid > [data-sg-home-feature-card].is-text-only { min-block-size: 17rem; }
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   article.sg-feature-card:is(:hover, :focus-within) {
     translate: 0 -3px;
