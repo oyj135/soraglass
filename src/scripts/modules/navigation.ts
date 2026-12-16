@@ -30,7 +30,7 @@ export function cancelNavigation(): void {
   document.documentElement.classList.remove('sg-navigating');
   document.querySelector('#sg-main')?.removeAttribute('aria-busy');
 }
-export async function navigate(href: string, push = true, y = 0, ready?: Promise<void>): Promise<void> {
+export async function navigate(href: string, push = true, y = 0): Promise<void> {
   const url = new URL(href, location.href);
   if (!render || !eligible(url)) { location.assign(url.href); return; }
   closeNavigationUI();
@@ -43,14 +43,14 @@ export async function navigate(href: string, push = true, y = 0, ready?: Promise
     }
     position(url, y); return;
   }
-  if (active && pendingHref === url.href && !ready) return;
+  if (active && pendingHref === url.href) return;
   active?.abort(); const controller = new AbortController(); active = controller; pendingHref = url.href; const id = ++version;
   const timeout = window.setTimeout(() => controller.abort(), 8000);
   document.documentElement.classList.add('sg-navigating');
   document.querySelector('#sg-main')?.setAttribute('aria-busy', 'true');
   /* 源站 pjax:send 同款：请求一发出就盖上全屏加载遮罩（heo 圆头像 + 绿点），
      顶部胶囊同时跑进度（源站 pace.js 在 pjax 期间的表现） */
-  if (!ready) loadingShow();
+  loadingShow();
   paceStart();
   try {
     const response = await fetch(url, { signal: controller.signal, credentials: 'same-origin', headers: { 'X-Soraglass-Navigation': '1' } });
@@ -66,11 +66,6 @@ export async function navigate(href: string, push = true, y = 0, ready?: Promise
        PJAX 必然有 JS，noscript 兜底在这里没有任何意义，直接剔掉。 */
     main.querySelectorAll('noscript').forEach((node) => node.remove());
     const cfg = JSON.parse(runtime.textContent || '{}') as Partial<SGConfig>;
-    if (ready) {
-      await ready;
-      if (id !== version) return;
-      main.classList.add('sg-orbit-arrival');
-    }
     const destination = new URL(response.url || url.href);
     if (!destination.hash) destination.hash = url.hash;
     if (push && destination.href !== location.href) {
@@ -112,9 +107,7 @@ export function initNavigation(mount: () => void): void {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
     if (!link) return;
-    /* SVG <a>（岁轮扇区）的 .target / .href 是 SVGAnimatedString 对象而非字符串：
-       对象恒真且 ≠ '_self'，旧写法在这里直接 return，轮盘链接全部退回整页刷新。
-       统一读属性，HTML 与 SVG 锚点走同一条 PJAX 链路（岁轮再设计 P1-4）。 */
+    /* 通过属性读取兼容 HTML 与 SVG 锚点。 */
     const linkTarget = link.getAttribute('target');
     if (linkTarget && linkTarget !== '_self' || link.hasAttribute('download') || link.hasAttribute('data-no-navigation') || link.closest('[contenteditable]')) return;
     const url = new URL(link.getAttribute('href') || '', location.href); if (!eligible(url) || /\.[a-z0-9]{1,8}$/i.test(url.pathname) && !/\.(html?|php)$/i.test(url.pathname)) return;

@@ -12,19 +12,29 @@ try {
 
   const content = await page.evaluate(`(() => {
     const cards = [...document.querySelectorAll('[data-sg-home-feature-card]')];
+    const lead = document.querySelector('.sg-home-feature-lead');
+    const support = document.querySelector('.sg-home-feature-support');
+    const more = document.querySelector('.sg-home-grid');
     return {
       count: cards.length,
       coverCount: cards.filter(card => card.classList.contains('has-cover')).length,
+      groups: {
+        lead: lead?.querySelectorAll('[data-sg-home-feature-card]').length ?? 0,
+        support: support?.querySelectorAll('[data-sg-home-feature-card]').length ?? 0,
+        more: more?.querySelectorAll('[data-sg-home-feature-card]').length ?? 0,
+        moreTitle: document.querySelector('.sg-home-continued-title')?.textContent.trim() ?? null,
+      },
       titles: cards.map(card => card.querySelector('.sg-feature-title a')?.textContent.trim()),
       dates: cards.slice(0, 3).map(card => ({ label: card.querySelector('time.sg-feature-published')?.textContent.trim(), date: card.querySelector('time.sg-feature-published')?.dateTime })),
       textOnly: {
-        hasCover: cards[3].classList.contains('has-cover'),
-        date: cards[3].querySelector('time.sg-feature-date')?.dateTime ?? null,
-        quote: cards[3].querySelector('.sg-feature-quote')?.textContent.trim(),
-        views: cards[3].querySelector('.is-views')?.textContent.trim(),
-        height: cards[3].getBoundingClientRect().height,
-        padding: getComputedStyle(cards[3].querySelector('.sg-feature-body')).paddingInline,
-        quoteSize: getComputedStyle(cards[3].querySelector('.sg-feature-quote')).fontSize,
+        hasCover: cards.at(-1).classList.contains('has-cover'),
+        date: cards.at(-1).querySelector('time.sg-feature-date')?.dateTime ?? null,
+        quote: cards.at(-1).querySelector('.sg-feature-quote')?.textContent.trim(),
+        views: cards.at(-1).querySelector('.is-views')?.textContent.trim(),
+        height: cards.at(-1).getBoundingClientRect().height,
+        width: cards.at(-1).getBoundingClientRect().width,
+        padding: getComputedStyle(cards.at(-1).querySelector('.sg-feature-body')).paddingInline,
+        quoteSize: getComputedStyle(cards.at(-1).querySelector('.sg-feature-quote')).fontSize,
       },
       pinned: cards[1].querySelector('.sg-sticky-badge')?.textContent.trim(),
       meta: [...cards[1].querySelectorAll('.sg-feature-meta .sg-meta-link')].map(link => link.textContent.trim()),
@@ -34,8 +44,9 @@ try {
     };
   })()`);
 
-  assert.equal(content.count, 4);
-  assert.equal(content.coverCount, 3);
+  assert.equal(content.count, 6);
+  assert.equal(content.coverCount, 5);
+  assert.deepEqual(content.groups, { lead: 1, support: 2, more: 3, moreTitle: '继续阅读' });
   assert.deepEqual(content.dates.map(date => [date.date, date.label]), [
     ['2026-01-01', '发表于 2026年01月01日'],
     ['2026-01-01', '发表于 2026年01月01日'],
@@ -48,46 +59,95 @@ try {
   assert.match(content.textOnly.quote, /纯文字文章/);
   assert.equal(content.textOnly.views, '阅读量 12');
   assert.ok(content.textOnly.height < 300, `Text-only homepage cards keep their natural height: ${content.textOnly.height}px`);
-  assert.equal(content.textOnly.padding, '20px', 'The homepage cover-card padding does not leak into text-only cards');
+  assert.equal(content.textOnly.padding, content.textOnly.width <= 339 ? '16px' : '20px', 'Text-only cards retain the shared compact padding rule at narrow card widths');
   assert.equal(content.textOnly.quoteSize, '14.4px', 'The cover-card excerpt scale does not leak into text-only cards');
   assert.equal(content.titleClamp, '3');
   assert.equal(content.noOverflow, true);
   console.log('PASS real PHP home cards render cover titles, site dates, metadata and unchanged text-only structure');
 
+  const sampleCounts = [0, 1, 2, 3, 4, 6];
+  for (const count of sampleCounts) {
+    await page.navigate(`/?mode=home-cards&count=${count}`);
+    const groups = await page.evaluate(`(() => ({
+      count: document.querySelectorAll('[data-sg-home-feature-card]').length,
+      sectionCount: document.querySelectorAll('.sg-home-latest').length,
+      lead: document.querySelectorAll('.sg-home-feature-lead > [data-sg-home-feature-card]').length,
+      support: document.querySelectorAll('.sg-home-feature-support > [data-sg-home-feature-card]').length,
+      more: document.querySelectorAll('.sg-home-grid > [data-sg-home-feature-card]').length,
+      moreTitle: document.querySelector('.sg-home-continued-title')?.textContent.trim() ?? null,
+    }))()`);
+    const expectedLead = count > 0 ? 1 : 0;
+    assert.deepEqual(groups, {
+      count,
+      sectionCount: expectedLead,
+      lead: expectedLead,
+      support: Math.min(Math.max(count - 1, 0), 2),
+      more: Math.max(count - 3, 0),
+      moreTitle: count > 3 ? '继续阅读' : null,
+    }, `Article grouping remains valid with ${count} articles`);
+    if (count === 2) {
+      const heights = await page.evaluate(`(() => ({
+        lead: document.querySelector('.sg-home-feature-lead [data-sg-home-feature-card]').getBoundingClientRect().height,
+        support: document.querySelector('.sg-home-feature-support [data-sg-home-feature-card]').getBoundingClientRect().height,
+      }))()`);
+      assert.ok(heights.support < heights.lead * .7, `A single secondary card keeps its compact height: ${JSON.stringify(heights)}`);
+    }
+  }
+  await page.navigate('/?mode=home-cards');
+  await page.wait(`[...document.querySelectorAll('.sg-feature-media img')].every(image => image.complete && image.naturalWidth === 960)`);
+  await page.evaluate(`[...document.querySelectorAll('.sg-feature-media img')].forEach(image => image.classList.add('sg-img-loaded'))`);
+
   const viewports = [
-    [320, 1], [390, 1], [572, 1], [768, 1], [1023, 2], [1024, 1], [1280, 2], [1440, 2],
+    [320, 1, 1, 1], [390, 1, 1, 1], [572, 1, 1, 1], [768, 1, 2, 2],
+    [1023, 2, 1, 3], [1024, 2, 1, 3], [1280, 2, 1, 3], [1439, 2, 1, 3], [1440, 2, 1, 3], [1920, 2, 1, 3],
   ];
-  for (const [width, expectedColumns] of viewports) {
+  for (const [width, expectedFeatureColumns, expectedSupportColumns, expectedMoreColumns] of viewports) {
     await page.command('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 });
     const layout = await page.evaluate(`(() => {
-      const grid = document.querySelector('.sg-home-grid');
-      const cards = [...grid.querySelectorAll('.sg-feature-card')];
-      const firstTop = cards[0].getBoundingClientRect().top;
-      const columns = cards.filter(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1).length;
-      const gridRect = grid.getBoundingClientRect();
+      const section = document.querySelector('.sg-home-latest');
+      const feature = document.querySelector('.sg-home-feature-layout');
+      const support = document.querySelector('.sg-home-feature-support');
+      const more = document.querySelector('.sg-home-grid');
+      const firstRowColumns = cards => {
+        if (!cards.length) return 0;
+        const firstTop = cards[0].getBoundingClientRect().top;
+        return cards.filter(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1).length;
+      };
+      const featureChildren = [...feature.children];
+      const supportCards = [...(support?.children ?? [])];
+      const moreCards = [...(more?.children ?? [])];
+      const cards = [...document.querySelectorAll('[data-sg-home-feature-card]')];
+      const leadCard = document.querySelector('.sg-home-feature-lead [data-sg-home-feature-card]');
+      const coverCards = cards.filter(card => card.classList.contains('has-cover'));
+      const sectionWidth = section.getBoundingClientRect().width;
       return {
-        columns,
-        width: gridRect.width,
+        featureColumns: firstRowColumns(featureChildren),
+        supportColumns: firstRowColumns(supportCards),
+        moreColumns: firstRowColumns(moreCards),
+        width: sectionWidth,
         pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         cardWidths: cards.map(card => card.getBoundingClientRect().width),
-        covers: cards.slice(0, 3).map(card => {
+        lead: { height: leadCard.getBoundingClientRect().height, coverHeight: leadCard.querySelector('.sg-feature-top').getBoundingClientRect().height },
+        supportHeights: supportCards.map(card => card.getBoundingClientRect().height),
+        covers: coverCards.map(card => {
           const cover = card.querySelector('.sg-feature-top').getBoundingClientRect();
           const cardRect = card.getBoundingClientRect();
-          return { height: cardRect.height, coverHeight: cover.height, coverWidth: cover.width };
+          return { height: cardRect.height, width: cardRect.width, coverHeight: cover.height, coverWidth: cover.width };
         }),
       };
     })()`);
-    assert.equal(layout.columns, expectedColumns, `Actual home-column width at ${width}px: ${JSON.stringify(layout)}`);
+    assert.equal(layout.featureColumns, expectedFeatureColumns, `Lead/support layout at ${width}px: ${JSON.stringify(layout)}`);
+    assert.equal(layout.supportColumns, expectedSupportColumns, `Secondary-card layout at ${width}px: ${JSON.stringify(layout)}`);
+    assert.equal(layout.moreColumns, expectedMoreColumns, `Continue-reading grid at ${width}px: ${JSON.stringify(layout)}`);
     assert.ok(layout.pageOverflow <= 1, `No viewport overflow at ${width}px: ${JSON.stringify(layout)}`);
     assert.ok(layout.cardWidths.every(cardWidth => cardWidth <= layout.width + 1), `Cards stay in the home column at ${width}px`);
-    assert.ok(layout.covers.every(cover => cover.coverHeight > 0 && cover.coverHeight < cover.coverWidth), `Cover image region remains responsive at ${width}px: ${JSON.stringify(layout.covers)}`);
-    if (layout.columns === 2) {
-      assert.ok(layout.covers.every(cover => cover.height >= 520), `Two-column featured cards are visibly larger at ${width}px: ${JSON.stringify(layout.covers)}`);
-    }
+    assert.ok(layout.covers.every(cover => cover.coverHeight > 0 && cover.coverHeight < cover.height && cover.coverWidth <= cover.width + 1), `Cover and paper regions stay within each card at ${width}px: ${JSON.stringify(layout.covers)}`);
+    assert.ok(layout.lead.height >= 500 && layout.lead.coverHeight >= 250, `Lead card remains the visual anchor at ${width}px: ${JSON.stringify(layout.lead)}`);
+    assert.ok(layout.supportHeights.every(height => height < layout.lead.height * .7), `Secondary cards stay compact at ${width}px: ${JSON.stringify(layout.supportHeights)}`);
     if (width >= 1024) {
-      assert.ok(layout.covers.every(cover => cover.height >= 180), `Cover retains a substantial area on desktop at ${width}px`);
+      assert.ok(layout.covers.every(cover => cover.coverHeight >= 120), `Cover retains a substantial area on desktop at ${width}px`);
     }
-    console.log(`PASS ${width}px home layout uses ${layout.columns} column${layout.columns === 1 ? '' : 's'} without page overflow`);
+    console.log(`PASS ${width}px home layout uses ${layout.featureColumns} lead/support columns, ${layout.supportColumns} secondary columns and ${layout.moreColumns} continuation columns`);
   }
 
   await page.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });

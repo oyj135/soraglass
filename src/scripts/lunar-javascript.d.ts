@@ -13,8 +13,6 @@ declare module 'lunar-javascript' {
     getMonthInChinese(): string;
     getDayInChinese(): string;
     getSolar(): SolarDate;
-    getJieQi(): string;
-    getNextJieQi(wholeDay?: boolean): { getName(): string; getSolar(): SolarDate };
   }
   export const Solar: { fromYmd(year: number, month: number, day: number): SolarDate };
   export const Lunar: { fromYmd(year: number, month: number, day: number): LunarDate };

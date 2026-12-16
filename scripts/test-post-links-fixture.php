@@ -90,14 +90,14 @@ if ($mode === 'cards' || $mode === 'home-cards') {
             'tagRows' => [['name' => '手记', 'url' => '']],
             'views' => 12,
         ];
+        $homeSourceCards = array_merge($homeCards, array_slice($homeCards, 0, 3));
+        $homeSourceCards[5] = $textOnlyCard;
+        $homeCount = max(0, min(6, (int) ($params['count'] ?? 6)));
+        $homeLayoutCards = array_slice($homeSourceCards, 0, $homeCount);
         echo '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/theme.css"></head><body>';
-        echo '<main id="sg-main" class="sg-main sg-main--home"><div class="sg-home-body">';
-        echo '<div class="sg-home-main"><section class="sg-home-latest"><div class="sg-home-grid">';
-        foreach ($homeCards as $card) {
-            echo sg_feature_card_html($card);
-        }
-        echo sg_feature_card_html($textOnlyCard);
-        echo '</div></section></div><aside class="sg-home-aside"></aside></div></main></body></html>';
+        echo '<main id="sg-main" class="sg-main sg-main--home"><div class="sg-home-body"><div class="sg-home-main">';
+        echo sg_home_featured_section_html($homeLayoutCards);
+        echo '</div><aside class="sg-home-aside"></aside></div></main></body></html>';
         exit;
     }
 

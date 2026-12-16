@@ -39,7 +39,7 @@ while ($sgNavPages->next()) {
 }
 
 $sgMergedSlugs = ['chatter', 'moments'];   // 合并进「碎语」的旧页面
-$sgHiddenSlugs = array_merge(['tree'], $sgMergedSlugs);
+$sgHiddenSlugs = array_merge(['tree', 'season'], $sgMergedSlugs);
 
 /* 碎语统一入口（2026-11-22 第五十八轮重写）：slug 为 notes 或模板为碎语模板（notes.php）
    的页面都视为统一入口 —— 真碎语页按它在页面层级里的位置自然显示（父页组内或顶层直链），
@@ -70,10 +70,11 @@ if ($sgNotesEntry === null) {
 
 $sgNavItems = [];
 foreach ($sgPages as $sgPage) {
-    /* 旧碎语地址（chatter/moments）与 tree 永不出现在导航；
+    /* 旧碎语地址（chatter/moments）、tree 与退役岁轮页面永不出现在导航；
        真碎语页与其它页面一样，按自己的层级位置自然进入导航（不在这里特殊插入）。 */
     $sgPageTpl = preg_replace('/^(?:page-)|\.php$/i', '', basename((string) $sgPage['template']));
     if (in_array($sgPage['slug'], $sgHiddenSlugs, true)
+        || $sgPageTpl === 'season'
         || ($sgNotesIsReal && ($sgPage['slug'] === 'notes' || $sgPageTpl === 'notes') && $sgPage['cid'] !== $sgNotesEntry['cid'])) {
         continue;
     }
@@ -112,7 +113,7 @@ $sgNavGroupFor = static function (array $page) use ($sgNavKey, $sgNavGroups): st
 $sgNavIconMap = [
     'archives' => 'archive', 'timeline' => 'book-open', 'time' => 'clock',
     'notes' => 'message', 'chatter' => 'message', 'moments' => 'message',
-    'categories' => 'folder', 'label' => 'tag', 'season' => 'calendar',
+    'categories' => 'folder', 'label' => 'tag',
     'nav' => 'link', 'projects' => 'code', 'music' => 'music', 'overview' => 'activity',
     'ai-daily' => 'book-open', 'free-ai' => 'sparkles', 'photowall' => 'image', 'gallery' => 'image',
     'about' => 'user', 'friends' => 'users',
@@ -149,7 +150,7 @@ $sgCollectGroup = static function (array $page, bool $includeSelf = false) use (
 /* 自定义父组优先归集，子页顺序不影响是否重复输出。 */
 foreach ($sgNavItems as $sgItem) {
     $cid = (int) ($sgItem['cid'] ?? 0);
-    if (isset($sgChildrenOf[$cid]) && $sgNavGroupFor($sgItem) === '' && $sgNavKey($sgItem) !== 'season'
+    if (isset($sgChildrenOf[$cid]) && $sgNavGroupFor($sgItem) === ''
         && !isset($sgGrouped[$cid]) && !isset($sgByCid[(int) ($sgItem['parent'] ?? 0)])) {
         $sgNavSeq[] = ['type' => 'group', 'name' => $sgItem['title'], 'items' => $sgCollectGroup($sgItem)];
     }
@@ -209,27 +210,6 @@ $sgGroupHasActive = static function (array $sgSeqEntry) use ($sgActiveKey): bool
     return false;
 };
 ?>
-<?php /* 岁候 · 自绘节气罗盘 symbol（第八十二轮，iconfont 集里没有合适的节气图标）：
-   外环 + 11 道刻度（12 点钟让位给指针）+ 朱锋指针指正上 —— 轮盘的缩影。
-   刻度走 currentColor 随昼夜换色；指针/盘心用 var(--sg-warm)，
-   CSS 变量可穿透 <use> 的 shadow DOM，昼夜各落印朱的两档。
-   内联在 nav 顶部常驻：symbol 先于所有 <use> 出现，PJAX 只换 #sg-main 也不受影响。 */ ?>
-<svg style="display:none" aria-hidden="true">
-  <symbol id="icon-suihou" viewBox="0 0 24 24">
-    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
-    <g stroke="currentColor" stroke-width="1.2" stroke-linecap="round">
-      <line x1="21" y1="12" x2="19.2" y2="12"/>
-      <line x1="12" y1="21" x2="12" y2="19.2"/>
-      <line x1="3" y1="12" x2="4.8" y2="12"/>
-      <line x1="18.36" y1="5.64" x2="17.23" y2="6.77"/>
-      <line x1="18.36" y1="18.36" x2="17.23" y2="17.23"/>
-      <line x1="5.64" y1="18.36" x2="6.77" y2="17.23"/>
-      <line x1="5.64" y1="5.64" x2="6.77" y2="6.77"/>
-    </g>
-    <path d="M12 4.4 L13 6.5 L12 7.5 L11 6.5 Z" fill="var(--sg-warm)"/>
-    <circle cx="12" cy="12" r="1.2" fill="var(--sg-warm)"/>
-  </symbol>
-</svg>
 <header class="sg-nav" data-sg-nav>
   <div class="sg-nav-inner">
     <a class="sg-brand" href="<?php echo sg_e($sgHome); ?>" aria-label="<?php echo sg_e($sgBrandTitle . $sgBrandSuffix . $sgBrandAfter); ?>"><span class="sg-brand-full"><?php echo sg_e($sgBrandTitle); ?><span class="sg-brand-accent"><?php echo sg_e($sgBrandSuffix); ?></span></span><span class="sg-brand-short"><?php echo sg_e($sgBrandAfter !== '' ? $sgBrandAfter : $sgBrandTitle); ?></span></a>

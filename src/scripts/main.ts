@@ -23,8 +23,6 @@ import { initStatsCache } from './modules/stats-cache';
 import { initSidebarData } from './modules/sidebar-data';
 import { initTimeMachine } from './modules/time-machine';
 import { pageSignal } from './modules/lifecycle';
-import { initSeasonWheel } from './modules/season';
-import { initSeasonSky } from './modules/season-sky';
 import { initSearch } from './modules/search';
 import { initAssistant } from './modules/assistant';
 import { initAnalytics } from './modules/analytics';
@@ -111,8 +109,6 @@ function mountPage(): void {
   loadTimeModelChart();
   loadOverviewCharts();
   loadFreeAi();
-  safe('season', initSeasonWheel);
-  safe('season-sky', initSeasonSky);
 }
 function boot(): void {
   /* 图片显影/图标占位是 document 级监听：只注册一次，PJAX 换页天然生效 */

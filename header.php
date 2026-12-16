@@ -21,7 +21,7 @@ if (!in_array($sgBlur, ['none', 'soft', 'strong'], true)) {
    只在软换页（PJAX）时由 loading.ts 揭开/盖上，首屏不参与避免与开屏叠加。 */
 $sgLoadingAvatar = sg_media((string) sg_opt('sgAvatarUrl', ''), sg_theme_url('dist/img/avatar.svg'));
 
-/* 网站图标（2026-11-22 第五十三轮建项；2026-11-25 第八十五轮重绘为「岁候轮盘」太极）：
+/* 网站图标（2026-11-22 第五十三轮建项；2026-11-25 第八十五轮改为太极标记）：
    后台「网站图标」可填 https/http 外链（如对象存储 / CDN），也支持 usr/uploads/…
    与主题内相对路径；留空回退自带 SVG。内置图标改为玄墨方 + 纸白太极（主题核心二色）。 */
 $sgFavicon = sg_bg_url((string) sg_opt('sgFavicon', ''));
@@ -41,12 +41,7 @@ ob_start();
        标题标签跟着统一，别让浏览器标签页还写着旧名字。
        2026-11-28：先捕到 $sgDocTitle（og/twitter 卡片同源复用），再吐进 <title>。 */
     $sgDocSlug = sg_current_slug($this);
-    /* 岁候：24 个 ?t= 与 12 个 ?g= 各自需要唯一标题，模板在 header 之后改不了 <title>，
-       所以由 page-season.php 先算好放进 SG_DOC_TITLE。 */
-    $sgDocOverride = isset($GLOBALS['SG_DOC_TITLE']) ? (string) $GLOBALS['SG_DOC_TITLE'] : '';
-    if ($sgDocOverride !== '') {
-        echo sg_e($sgDocOverride) . ' - ';
-    } elseif (in_array($sgDocSlug, ['chatter', 'moments'], true)) {
+    if (in_array($sgDocSlug, ['chatter', 'moments'], true)) {
         echo '碎语 - ';
     } elseif ($this->is('search')) {
         /* archiveTitle() 对搜索关键词原样输出（核心不转义），必须过 sg_e() */
@@ -58,10 +53,6 @@ ob_start();
 $sgDocTitle = trim((string) ob_get_clean());
 echo $sgDocTitle;
     ?></title>
-<?php /* canonical：只有岁候页会设置（?d= 指向所属 ?t=，?t=/?g= 指向自身），其余页面维持现状不输出 */ ?>
-<?php if (!empty($GLOBALS['SG_CANONICAL'])) : ?>
-<link rel="canonical" href="<?php echo sg_e((string) $GLOBALS['SG_CANONICAL']); ?>">
-<?php endif; ?>
 <link rel="icon" href="<?php echo sg_e($sgFavicon); ?>">
 <?php /* 2026-11-28 P1-4：社交分享卡片。标题与 <title> 同源（$sgDocTitle）；
    描述用站点描述；图用日间壁纸首张（拿不到就退头像）。 */ ?>
@@ -121,16 +112,7 @@ $sgOGTitle = $sgDocTitle !== '' ? $sgDocTitle : (string) $this->options->title;
 })();
 </script>
 <?php
-/* Typecho 核心的 header() 对 single 会输出一条不带查询串的 canonical；
-   岁候页需要 ?t= / ?g= 各自指向自身（§6.3），所以这里缓冲一次、去掉核心那条，
-   由上面第 50 行的 canonical 接管；其余页面不设置则原样输出，行为不变。 */
-ob_start();
 $this->header();
-$sgHeadHtml = (string) ob_get_clean();
-if (!empty($GLOBALS['SG_CANONICAL'])) {
-    $sgHeadHtml = (string) preg_replace('#<link rel="canonical"[^>]*>\s*#i', '', $sgHeadHtml);
-}
-echo $sgHeadHtml;
 ?>
 <?php echo sg_runtime_config(); ?>
 <?php echo sg_asset(); ?>

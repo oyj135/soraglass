@@ -70,7 +70,7 @@ function createParticle(kind: Season, width: number, height: number, seed = fals
   return base;
 }
 
-function startSeason(kinds: Season[], ambient: boolean): void {
+function startSeason(kinds: Season[]): void {
   const canvas = document.querySelector<HTMLCanvasElement>('[data-sg-effects]');
   const ctx = canvas?.getContext('2d');
   if (!canvas || !ctx) return;
@@ -98,13 +98,10 @@ function startSeason(kinds: Season[], ambient: boolean): void {
 
   /* 每种粒子按自己的密度单独取数量，再合到一个数组里 —— 组合档位里两类粒子
      互不挤占名额，也不会因为种类变多而把同屏粒子数翻倍。 */
-  /* 密度：全站配置按视口自适应；岁候页天气覆盖档整体乘 0.6，小屏再减半 ——
-     窗外只需一点天气，铺满就抢戏了。 */
-  const densityScale = ambient ? (isSmallScreen() ? 0.3 : 0.6) : 1;
   const particles: Particle[] = [];
   for (const kind of kinds) {
     const full = Math.min(DENSITY[kind], Math.round((width * height) / 26000) + 12);
-    const count = Math.max(4, Math.round(full * densityScale));
+    const count = Math.max(4, full);
     for (let i = 0; i < count; i += 1) particles.push(createParticle(kind, width, height, true));
   }
 
@@ -371,7 +368,7 @@ export function initEffects(): void {
     .filter((name): name is Season => (SEASONS as string[]).includes(name));
 
   if (cfg.effects && kinds.length) {
-    startSeason(kinds, false);
+    startSeason(kinds);
   }
 
   if (cfg.danmaku.length && !off) {
