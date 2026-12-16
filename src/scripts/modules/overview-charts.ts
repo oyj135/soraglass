@@ -92,6 +92,7 @@ export function initOverviewCharts(): void {
     delete root.dataset.sgCharted;
   });
   const colors = (): string[] => [token('--sg-accent', '#648e85'), token('--sg-warm', '#a76455'), token('--sg-accent-2', '#8e8aa3'), '#829b81', '#b8a074', '#7f99ac'];
+  const trafficColors = (): string[] => [token('--sg-accent-2', '#919795'), token('--sg-warm', '#9d3b2f')];
   const common = (): EChartsCoreOption => ({
     animation: !motion.matches,
     animationDuration: 350,
@@ -132,6 +133,14 @@ export function initOverviewCharts(): void {
   const hostFor = (name: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-sg-overview-chart="${name}"] .sg-overview-chart`);
   const labels = Array.isArray(data.labels) ? data.labels.map(String) : [];
   const pv = seriesValues(data.pv), uv = seriesValues(data.uv), stay = seriesValues(data.stay), published = seriesValues(data.published);
+  const zeroMarkers = (values: Array<number | null>, color: string) => ({
+    symbol: 'circle',
+    symbolSize: 7,
+    tooltip: { show: false },
+    label: { show: false },
+    itemStyle: { color: token('--sg-card-strong', '#fff'), borderColor: color, borderWidth: 2 },
+    data: values.flatMap((value, index) => value === 0 ? [{ coord: [labels[index], 0] }] : []),
+  });
   const sparks: Record<string, Array<number | null>> = { pv, uv, stay, published };
   root.querySelectorAll<HTMLElement>('[data-sg-overview-spark]').forEach(host => {
     const values = sparks[host.dataset.sgOverviewSpark ?? ''] ?? [];
@@ -143,7 +152,11 @@ export function initOverviewCharts(): void {
       host.hidden = false;
       return;
     }
-    const sparkColor = host.dataset.sgOverviewSpark === 'uv' ? colors()[1] : host.dataset.sgOverviewSpark === 'published' ? colors()[2] : colors()[0];
+    const metric = host.dataset.sgOverviewSpark ?? '';
+    const sparkColor = metric === 'pv' ? trafficColors()[0]
+      : metric === 'uv' ? trafficColors()[1]
+        : metric === 'published' ? '#829b81'
+          : token('--sg-accent-2', '#919795');
     make(host, () => ({
       ...common(), animation: false,
       grid: { left: 1, right: 1, top: 5, bottom: 1 },
@@ -157,17 +170,28 @@ export function initOverviewCharts(): void {
   const trafficHost = hostFor('traffic');
   if (trafficHost && labels.length && (hasSamples(pv) || hasSamples(uv))) make(trafficHost, () => ({
     ...common(),
-    grid: { left: 8, right: 14, top: 45, bottom: 10, containLabel: true },
-    legend: { data: ['访问量 PV', '访客量 UV'], right: 4, top: 6, icon: 'roundRect', itemWidth: 13, itemHeight: 4, textStyle: { color: axisColor(), fontSize: 11 } },
-    tooltip: { ...(common().tooltip as object), trigger: 'axis', formatter: (items: unknown) => {
+    grid: [
+      { left: 48, right: 18, top: 36, height: '31%' },
+      { left: 48, right: 18, top: '56%', height: '27%' },
+    ],
+    legend: { data: ['访问量 PV', '访客量 UV'], left: 'center', top: 0, icon: 'roundRect', itemWidth: 12, itemHeight: 5, itemGap: 24, textStyle: { color: axisColor(), fontSize: 11 } },
+    tooltip: { ...(common().tooltip as object), trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (items: unknown) => {
       const index = tooltipItem(items).dataIndex ?? 0;
-      return `${labels[index] ?? ''}\n访问量 PV：${pv[index] === null ? '未采集' : number(pv[index])}\n访客量 UV：${uv[index] === null ? '未采集' : number(uv[index])}`;
+      const pvText = pv[index] === null ? '未采集' : number(pv[index]);
+      const uvText = uv[index] === null ? '未采集' : number(uv[index]);
+      return `${labels[index] ?? ''}\n访问量 PV：${pvText}\n访客量 UV：${uvText}`;
     } },
-    xAxis: { type: 'category', data: labels, boundaryGap: false, axisTick: { show: false }, axisLabel: { color: axisColor(), hideOverlap: true, interval: Math.max(0, Math.ceil(labels.length / 7) - 1), fontSize: 11 }, axisLine: { lineStyle: { color: gridLine() } } },
-    yAxis: { type: 'value', minInterval: 1, axisLabel: { color: axisColor(), fontSize: 11 }, splitLine: { lineStyle: { color: gridLine(), type: 'dashed' } } },
+    xAxis: [
+      { type: 'category', gridIndex: 0, data: labels, boundaryGap: true, axisTick: { show: false }, axisLabel: { show: false }, axisLine: { lineStyle: { color: gridLine() } } },
+      { type: 'category', gridIndex: 1, data: labels, boundaryGap: true, axisTick: { show: false }, axisLabel: { color: axisColor(), hideOverlap: true, interval: Math.max(0, Math.ceil(labels.length / 7) - 1), fontSize: 11, margin: 12 }, axisLine: { lineStyle: { color: gridLine() } } },
+    ],
+    yAxis: [
+      { type: 'value', gridIndex: 0, min: 0, minInterval: 1, splitNumber: 2, axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: axisColor(), fontSize: 10, margin: 10 }, splitLine: { lineStyle: { color: gridLine(), type: 'dashed' } } },
+      { type: 'value', gridIndex: 1, min: 0, minInterval: 1, splitNumber: 2, axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: axisColor(), fontSize: 10, margin: 10 }, splitLine: { lineStyle: { color: gridLine(), type: 'dashed' } } },
+    ],
     series: [
-      { name: '访问量 PV', type: 'line', data: pv, symbol: 'circle', symbolSize: 5, showSymbol: true, connectNulls: false, lineStyle: { color: colors()[0], width: 2.5 }, areaStyle: { color: colors()[0], opacity: .1 }, itemStyle: { color: colors()[0] } },
-      { name: '访客量 UV', type: 'line', data: uv, symbol: 'circle', symbolSize: 5, showSymbol: true, connectNulls: false, lineStyle: { color: colors()[1], width: 2, type: 'dashed' }, itemStyle: { color: colors()[1] } },
+      { name: '访问量 PV', type: 'bar', xAxisIndex: 0, yAxisIndex: 0, data: pv, barMaxWidth: 14, itemStyle: { color: trafficColors()[0], borderRadius: [3, 3, 0, 0] }, markPoint: zeroMarkers(pv, trafficColors()[0]), emphasis: { focus: 'series' } },
+      { name: '访客量 UV', type: 'bar', xAxisIndex: 1, yAxisIndex: 1, data: uv, barMaxWidth: 14, itemStyle: { color: trafficColors()[1], borderRadius: [3, 3, 0, 0] }, markPoint: zeroMarkers(uv, trafficColors()[1]), emphasis: { focus: 'series' } },
     ],
   }));
 

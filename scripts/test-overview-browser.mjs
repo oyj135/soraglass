@@ -227,6 +227,7 @@ try {
     assert.deepEqual(data.pv.slice(-4), [120, 0, 240, 360]); assert.deepEqual(data.uv.slice(-4), [80, 0, 160, 240]); assert.deepEqual(data.stay.slice(-4), [60, null, 120, 200]);
     const kpis = await p.evaluate(`[...document.querySelectorAll('.sg-overview-kpi strong')].map(el => el.textContent.trim())`);
     assert.deepEqual(kpis, ['720', '480', '47', '2 分 30 秒']);
+    assert.equal(await p.evaluate(`document.querySelector('.sg-overview-chart--traffic')?.getAttribute('aria-label')`), '每日 PV 与 UV 分轨柱状图，分别使用独立刻度');
     assert.equal(await p.evaluate(`document.querySelector('[data-sg-overview-chart="traffic"] .sg-overview-chart') !== null`), true);
     const first = await p.evaluate(`(${payloadExpression}).traffic[0]`);
     assert.deepEqual(first, { pv: null, uv: null, seconds: null, sessions: null });

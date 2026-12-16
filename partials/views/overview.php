@@ -171,7 +171,7 @@ $sgSiteStats = [
   <section class="sg-overview-grid" id="traffic" aria-label="流量分析">
     <article class="sg-overview-card sg-overview-card--wide" data-sg-overview-chart="traffic">
       <header><div><h2>访问趋势</h2></div><span>PV / UV · 近 <?php echo $sgOverviewDays; ?> 天</span></header>
-      <figure class="sg-overview-figure"><?php if ($sgAnalyticsAvailable && $sgTrafficHasSamples) : ?><div class="sg-overview-chart sg-overview-chart--traffic" role="img" aria-label="每日 PV 与 UV 折线图" hidden></div><noscript><p class="sg-overview-empty">启用 JavaScript 后可查看每日访问趋势，周期汇总见上方指标。</p></noscript><?php else : ?><p class="sg-overview-chart-empty"><?php echo sg_e(!$sgAnalyticsEnabled ? '访客统计未启用' : (!$sgAnalyticsAvailable ? '暂时无法读取访客统计' : '部署后尚无可展示的访问历史')); ?></p><?php endif; ?></figure>
+      <figure class="sg-overview-figure"><?php if ($sgAnalyticsAvailable && $sgTrafficHasSamples) : ?><div class="sg-overview-chart sg-overview-chart--traffic" role="img" aria-label="每日 PV 与 UV 分轨柱状图，分别使用独立刻度" hidden></div><noscript><p class="sg-overview-empty">启用 JavaScript 后可查看每日访问趋势，周期汇总见上方指标。</p></noscript><?php else : ?><p class="sg-overview-chart-empty"><?php echo sg_e(!$sgAnalyticsEnabled ? '访客统计未启用' : (!$sgAnalyticsAvailable ? '暂时无法读取访客统计' : '部署后尚无可展示的访问历史')); ?></p><?php endif; ?></figure>
 
     </article>
     <article class="sg-overview-card" data-sg-overview-chart="sources">
