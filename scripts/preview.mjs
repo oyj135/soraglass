@@ -405,8 +405,7 @@ const sampleCards = (fallbackCover = '', homeFeatured = false) => [
   featureCard('用 unicode-range 把中文字体切薄', '自托管思源宋体，按需加载，首屏只下拉几片。', '2026.11.29', 'CSS', '字体 · 性能', fallbackCover, null, false, homeFeatured),
   featureCard('给博客加一条会呼吸的歌词栏', '五根声波随播放状态起伏，歌词逐字打出，暂停时全部静止。', '2026.11.22', '设计札记', '交互 · 动效', IMG.cover, null, false, homeFeatured),
   featureCard('春节倒计时卡的轻量实现', '内置未来八年春节公历表，前端只做天数差，不引农历算法。', '2026.11.13', 'Typecho', 'Typecho · 日历', IMG.bg, null, false, homeFeatured),
-];
-const homeCards = sampleCards(IMG.cover, true);
+].join('');
 
 /* 侧栏日历：与 side-calendar.php 同构（左栏 44% 文本 + 右栏表格月历 + 底部虚线附加行） */
 const calNow = new Date();
@@ -542,12 +541,7 @@ const indexPage = `${head('Soraglass · 空璃')}
           <div class="sg-home-section-head">
             <h2 class="sg-home-section-title" id="sg-home-featured-title">${icons.bookOpen}精选文章</h2>
           </div>
-          <div class="sg-home-feature-layout has-support">
-            <div class="sg-home-feature-lead">${homeCards[0]}</div>
-            <div class="sg-home-feature-support has-pair">${homeCards.slice(1, 3).join('')}</div>
-          </div>
-          <h3 class="sg-home-continued-title">继续阅读</h3>
-          <div class="sg-home-grid">${homeCards.slice(3).join('')}</div>
+          <div class="sg-home-grid">${sampleCards(IMG.cover, true)}</div>
         </section>
         <div class="sg-lyric-bar" data-sg-lyric-bar>
           <span class="sg-lyric-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -722,7 +716,7 @@ const archivePage = `${head('归档 - Soraglass')}
     <a class="sg-filter-btn" href="#">Typecho<span class="sg-filter-count">6</span></a>
     <a class="sg-filter-btn" href="#">配色<span class="sg-filter-count">4</span></a>
   </div>
-  <section class="sg-reading-list" aria-label="文章列表">${sampleCards().join('')}</section>
+  <section class="sg-reading-list" aria-label="文章列表">${sampleCards()}</section>
 </main>
 ${foot()}`;
 
@@ -1226,13 +1220,10 @@ const sgExpect = {
     'sg-progress',
     'sg-front-title',
     'sg-profile-name',
-    'sg-home-feature-layout',
-    'sg-home-feature-lead',
-    'sg-home-feature-support',
-    'sg-feature-title sg-feature-cover-title',
-    'sg-feature-published',
-    'sg-home-continued-title',
     'sg-home-grid',
+    'data-sg-home-feature-card',
+    'sg-feature-cover-title',
+    'sg-feature-published',
     'data-sg-search',
     'sg-search-panel',
     'data-sg-search-open',

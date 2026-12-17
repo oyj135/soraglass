@@ -20,7 +20,7 @@
 .sg-main.sg-main--home { --sg-home-gutter: 2rem; width: 100%; max-width: none; padding-top: 0; }
 .sg-home-body, .sg-home-support { width: min(95%, 78rem); margin-inline: auto; }
 @media (min-width: 768px) { .sg-home-body, .sg-home-support { width: min(90%, 78rem); } }
-@media (min-width: 1280px) { .sg-home-body, .sg-home-support { width: min(90%, 92rem); } }
+@media (min-width: 1280px) { .sg-home-body, .sg-home-support { width: min(90%, 84rem); } }
 
 /* 100vh 全屏首屏：不再自备图片层，直接透出身后 fixed 的全站壁纸（同 fomalhaut
    full_page 的 background-attachment:fixed）—— 首屏与正文天然共用同一张图，
@@ -166,6 +166,11 @@ html:not(.dark) .sg-front-title { text-wrap: balance; }
 .sg-home-support { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 .sg-main--home .sg-home-support > .sg-hcard { min-width: 0; }
 @media (min-width: 1024px) {
+  .sg-home-body { flex-direction: row; align-items: flex-start; gap: var(--sg-home-gutter); }
+  /* .sg-main 的通用纵向 gap 是 1.5rem；补足半个 rem，让上下内容区与列距同为 2rem。 */
+  .sg-home-body + .sg-home-support { margin-top: .5rem; }
+  .sg-home-aside { position: sticky; top: calc(5.5rem + env(safe-area-inset-top, 0px)); align-self: flex-start; width: 20rem; flex: 0 0 20rem; }
+  .sg-home-aside { gap: var(--sg-home-gutter); }
   .sg-home-support { gap: var(--sg-home-gutter); }
   .sg-home-support {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 20rem;
@@ -186,23 +191,11 @@ html:not(.dark) .sg-front-title { text-wrap: balance; }
   .sg-home-support:not(:has([data-sg-welcome])) > .sg-hcd { align-self: start; }
 }
 @media (min-width: 1280px) {
+  .sg-home-aside { width: 21rem; flex-basis: 21rem; }
   .sg-home-support { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 21rem; }
 }
-@media (min-width: 1440px) {
-  .sg-home-body { flex-direction: row; align-items: flex-start; gap: var(--sg-home-gutter); }
-  /* .sg-main 的通用纵向 gap 是 1.5rem；补足半个 rem，让上下内容区与列距同为 2rem。 */
-  .sg-home-body + .sg-home-support { margin-top: .5rem; }
-  .sg-home-aside {
-    position: sticky;
-    top: calc(5.5rem + env(safe-area-inset-top, 0px));
-    align-self: flex-start;
-    width: 21rem;
-    flex: 0 0 21rem;
-    gap: var(--sg-home-gutter);
-  }
-}
 
-/* ---------- 首页精选文章区 ---------- */
+/* ---------- 首页文章列表区 ---------- */
 .sg-home-latest { scroll-margin-top: 5rem; container-type: inline-size; }
 .sg-home-section-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
 .sg-home-section-title { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.25rem; font-weight: 700; }
@@ -217,41 +210,18 @@ html:not(.dark) .sg-front-title { text-wrap: balance; }
 .sg-home-section-title svg { width: 1.15rem; height: 1.15rem; color: var(--sg-accent-ink); }
 .sg-home-section-title svg { color: currentColor; }
 
-.sg-home-feature-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-}
-.sg-home-feature-support {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 1.25rem;
-}
-@container (min-width: 38rem) {
-  .sg-home-feature-support.has-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@container (min-width: 56rem) {
-  .sg-home-feature-layout.has-support { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
-  .sg-home-feature-support.has-pair {
-    align-content: stretch;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-}
+/* 首页精选卡按实际主栏宽度排版，至少 23rem 后才启用两列，最多两列。 */
+/* 首页主栏保持现有宽度与侧栏比例，卡片变宽仅由精选文章栅格自身完成。 */
+/* main 本身通栏，内容栅格宽度由 sg-home-body / sg-home-support 约束。 */
+
 .sg-home-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 1.25rem;
 }
-.sg-home-continued-title { margin: 2rem 0 .75rem; font-size: 1.05rem; font-weight: 650; color: var(--sg-muted);
-}
-@container (min-width: 38rem) {
-  .sg-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@container (min-width: 56rem) {
-  .sg-home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container (min-width: 47.25rem) {
+  .sg-home-grid { grid-template-columns: repeat(2, minmax(23rem, 1fr)); }
 }
 
 /* ---------- 分类入口芯片卡（对齐 Fomalhaut 首页分类导航卡） ---------- */

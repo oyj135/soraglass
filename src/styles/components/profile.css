@@ -340,7 +340,7 @@ html.dark .sg-social { background: rgba(46, 43, 52, .50); color: #a8aeb2; }
    源站 fomal.cc 在 1440 视口实测卡片 330×410：.card-widget 内边距 20px、
    顶部没有横幅留白带、块间用 margin 而非 14.4px gap、统计区 64px。
    2026-11-20 第二轮：按用户要求把文章页作者卡同步成首页这套密度 ——
-   原来只覆盖 .sg-home-aside，文章页走 .sg-card-pad 的 32px 内边距与 14.4px gap，
+   原来只覆盖首页侧栏，文章页走 .sg-card-pad 的 32px 内边距与 14.4px gap，
    同一张卡在两个页面上一紧一松。现在两侧栏共用同一组声明。 */
 .sg-home-aside .sg-glass.sg-profile,
 .sg-aside .sg-glass.sg-profile { padding: 1.25rem; gap: .4rem; }

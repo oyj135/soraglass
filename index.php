@@ -33,13 +33,16 @@ $sgNotesLink = sg_page_url('notes');
 // 同样按全站上限收在 3 张。
 $sgSlides = sg_home_slides(5);
 
-// 正文精选文章直接查库（sg_home_articles），碎语隔离写进 SQL 子查询，
-// 绕开 Widget_Archive 列表上下文中的置顶重复和行内过滤问题。按置顶优先取 6 篇，
-// 首篇主推，第二、三篇作为次选，其余进入续读网格。
+// 正文文章列表（2026-11-17 第三轮重写）：直接查库（sg_home_articles），
+// 碎语隔离写进 SQL 子查询，绕开 Widget_Archive —— 线上两个问题（置顶碎语重复、
+// 行内过滤失效）都出在 Archive 列表上下文；2026-11-18 视觉改造取 6 篇：
+// 当前以卡片最小宽度自动排成两列或单列（置顶优先）。
 $sgHomeListLimit = 6;
-$sgHomeArticles = sg_home_articles($sgHomeListLimit);
-$sgHomeFeaturedHtml = sg_home_featured_section_html($sgHomeArticles);
-$sgHomeHasArticles = $sgHomeArticles !== [];
+$sgHomeListHtml = '';
+foreach (sg_home_articles($sgHomeListLimit) as $sgHomeCard) {
+    $sgHomeCard['homeFeatured'] = true;
+    $sgHomeListHtml .= sg_feature_card_html($sgHomeCard);
+}
 ?>
 <main id="sg-main" tabindex="-1" class="sg-main sg-main--home" data-sg-page="index">
   <?php /* 100vh 全屏图片首屏：参考 Fomalhaut #page-header.full_page。命名空间 .sg-front*，与首页主区 .sg-hero* 隔离。 */ ?>
@@ -51,7 +54,7 @@ $sgHomeHasArticles = $sgHomeArticles !== [];
      右侧五卡（作者 / 音乐 / 日历 / 春节倒计时 / 小站资讯），对齐 Fomalhaut 74% : 26%。
      所有既有模块 HTML 全部保留，只是换到新容器里，不删任何内容。 */
   ?>
-  <div class="sg-home-body"<?php echo !$sgHomeHasArticles ? ' id="sg-home-content" tabindex="-1"' : ''; ?>>
+  <div class="sg-home-body"<?php echo $sgHomeListHtml === '' ? ' id="sg-home-content" tabindex="-1"' : ''; ?>>
     <div class="sg-home-main">
       <div class="sg-stack">
         <?php
@@ -88,7 +91,16 @@ $sgHomeHasArticles = $sgHomeArticles !== [];
         <?php
         /* 首页主要阅读入口：精选文章紧随首屏，供首屏 CTA 直接定位；标记仅用于首页卡片变体。 */
         ?>
-        <?php echo $sgHomeFeaturedHtml; ?>
+        <?php if ($sgHomeListHtml !== '') : ?>
+        <section class="sg-home-latest" id="sg-home-content" tabindex="-1" aria-labelledby="sg-home-featured-title">
+          <div class="sg-home-section-head">
+            <h2 class="sg-home-section-title" id="sg-home-featured-title"><?php echo sg_icon_color('book-open'); ?>精选文章</h2>
+          </div>
+          <div class="sg-home-grid">
+            <?php echo $sgHomeListHtml; ?>
+          </div>
+        </section>
+        <?php endif; ?>
 
         <?php /* 歌词条与分类作为阅读入口后的辅助探索内容。 */ ?>
         <?php $this->need('partials/lyric-bar.php'); ?>
