@@ -81,6 +81,15 @@ function loadFreeAi(): void {
     .catch(error => { if (!signal.aborted) console.warn('[soraglass] free-ai 加载失败：', error); });
 }
 
+function loadEffectsLab(): void {
+  const root = document.querySelector<HTMLElement>('[data-sg-page="effects-lab"]');
+  if (!root) return;
+  const signal = pageSignal();
+  void import('./modules/effects-lab')
+    .then(({ initEffectsLab }) => { if (!signal.aborted) safe('effects-lab', () => initEffectsLab(root)); })
+    .catch(error => { if (!signal.aborted) console.warn('[soraglass] effects-lab 加载失败：', error); });
+}
+
 function mountPage(): void {
   // 全局骨架先跑，保证首屏与交互不依赖下面任何可选模块
   safe('core', initCore);
@@ -109,6 +118,7 @@ function mountPage(): void {
   loadTimeModelChart();
   loadOverviewCharts();
   loadFreeAi();
+  loadEffectsLab();
 }
 function boot(): void {
   /* 图片显影/图标占位是 document 级监听：只注册一次，PJAX 换页天然生效 */
