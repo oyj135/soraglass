@@ -4,6 +4,11 @@
   initial-value: 0deg;
 }
 
+html:has(#sg-main.sg-effects-lab),
+body:has(> #sg-main.sg-effects-lab) {
+  background-color: #10121a;
+}
+
 #sg-main.sg-effects-lab {
   --sg-effects-ink: #10121a;
   --sg-effects-surface: #202431;
@@ -16,13 +21,13 @@
   --sg-effects-coral: #ff8072;
   --sg-effects-sun: #f0d76c;
   display: block;
-  width: min(94%, 96rem);
+  width: 100%;
   max-width: none;
-  margin-inline: auto;
+  margin-inline: 0;
   padding: calc(6rem + env(safe-area-inset-top, 0px)) clamp(1rem, 4.5vw, 4.5rem) calc(2.5rem + env(safe-area-inset-bottom, 0px));
   overflow: clip;
-  border: 1px solid rgb(247 246 241 / .09);
-  border-radius: clamp(1.25rem, 3vw, 2.5rem);
+  border: 0;
+  border-radius: 0;
   color: var(--sg-effects-text);
   color-scheme: dark;
   background:
@@ -304,7 +309,7 @@
   .sg-effects-lab__card--ink { grid-column: 1 / -1; }
 }
 @media (max-width: 620px) {
-  #sg-main.sg-effects-lab { width: 96%; padding-inline: 1rem; }
+  #sg-main.sg-effects-lab { padding-inline: 1rem; }
   .sg-effects-lab__intro { gap: 1.5rem; padding-bottom: 4rem; }
   .sg-effects-lab__intro h1 { font-size: clamp(2.55rem, 12vw, 3.8rem); }
   .sg-effects-lab__feature { min-height: 15rem; }

@@ -133,11 +133,38 @@ try {
   await page.evaluate("document.querySelector('" + stage + "').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
   await page.wait("Array.from(document.querySelectorAll('.sg-effects-lab__ink-dot')).some(dot => Number(dot.style.opacity) > 0)");
 
-  for (const width of [320, 390, 768, 1440]) {
+  for (const width of [320, 390, 768, 1440, 1920]) {
     await page.command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
     assert.equal(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), true, width + 'px viewport has horizontal overflow');
+    const layout = await page.evaluate(`(() => {
+      const main = document.querySelector('#sg-main');
+      const bounds = main.getBoundingClientRect();
+      const style = getComputedStyle(main);
+      return {
+        left: bounds.left,
+        right: bounds.right,
+        viewportWidth: document.documentElement.clientWidth,
+        appearance: {
+          marginLeft: style.marginLeft,
+          marginRight: style.marginRight,
+          borderWidth: style.borderWidth,
+          borderRadius: style.borderRadius,
+          rootBackground: getComputedStyle(document.documentElement).backgroundColor,
+          bodyBackground: getComputedStyle(document.body).backgroundColor,
+        },
+      };
+    })()`);
+    assert.equal(layout.left, 0, width + 'px viewport must have no left gutter');
+    assert.equal(layout.right, layout.viewportWidth, width + 'px viewport must have no right gutter');
+    assert.deepEqual(layout.appearance, {
+      marginLeft: '0px', marginRight: '0px', borderWidth: '0px', borderRadius: '0px',
+      rootBackground: 'rgb(16, 18, 26)', bodyBackground: 'rgb(16, 18, 26)',
+    }, width + 'px viewport must use a continuous dark page background');
   }
+  await page.evaluate("window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })");
+  await page.screenshot('effects-lab-footer');
   await page.command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await page.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })");
   await page.screenshot('effects-lab-mobile');
 
   await page.command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -149,12 +176,23 @@ try {
   const remount = await page.evaluate("(async () => {\n    const html = await (await fetch('/')).text();\n    const freshDocument = new DOMParser().parseFromString(html, 'text/html');\n    const replacement = freshDocument.querySelector('[data-sg-page=\"effects-lab\"]');\n    const root = document.querySelector('[data-sg-page=\"effects-lab\"]');\n    const initiallyHidden = replacement.querySelector('[data-effects-filters]').hidden;\n    window.disposeEffectsLab();\n    root.querySelector('[data-effect-filter=\"css\"]').click();\n    const disposedVisibleCount = root.querySelectorAll('[data-effect-card]:not([hidden])').length;\n    root.replaceWith(replacement);\n    window.mountEffectsLab();\n    replacement.querySelector('[data-effect-filter=\"css\"]').click();\n    return { initiallyHidden, disposedVisibleCount, filtersHidden: replacement.querySelector('[data-effects-filters]').hidden, visibleCount: replacement.querySelectorAll('[data-effect-card]:not([hidden])').length, dots: replacement.querySelectorAll('.sg-effects-lab__ink-dot').length };\n  })()");
   assert.deepEqual(remount, { initiallyHidden: true, disposedVisibleCount: 5, filtersHidden: false, visibleCount: 3, dots: 26 }, 'fresh page must initialize after disposal and bind its own filters');
 
+  const pageBackgrounds = await page.evaluate(`(() => {
+    const main = document.querySelector('#sg-main');
+    const original = main.className;
+    main.classList.remove('sg-effects-lab');
+    const ordinaryBackground = getComputedStyle(document.body).backgroundColor;
+    main.className = original;
+    return { ordinaryBackground, effectsBackground: getComputedStyle(document.body).backgroundColor };
+  })()`);
+  assert.deepEqual(pageBackgrounds, { ordinaryBackground: 'rgba(0, 0, 0, 0)', effectsBackground: 'rgb(16, 18, 26)' }, 'page background must follow the current PJAX page root');
+
   await page.command('Emulation.setScriptExecutionDisabled', { value: true });
   await page.navigate('/?javascript=off');
   assert.equal(await page.evaluate("document.querySelector('[data-effects-filters]').hidden"), true);
   assert.equal(await page.evaluate("document.querySelectorAll('[data-effect-card]:not([hidden])').length"), 5);
+  assert.equal(await page.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(16, 18, 26)');
   assert.equal(page.problems.length, 0, 'browser must not report uncaught exceptions');
-  console.log('PASS effects filters, ripple, glass toggle, ink trail, keyboard focus, reduced motion, fresh-DOM remount, no-JavaScript fallback and 320–1440px overflow checks. Screenshots: ' + page.evidence);
+  console.log('PASS effects filters, ripple, glass toggle, ink trail, keyboard focus, reduced motion, fresh-DOM remount, no-JavaScript fallback and 320–1920px full-width background/overflow checks. Screenshots: ' + page.evidence);
 } finally {
   await page.close();
 }

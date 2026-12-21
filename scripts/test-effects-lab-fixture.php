@@ -38,11 +38,13 @@ final class EffectsLabFixturePage
             echo '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">';
             echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
             echo '<title>前端效果展厅 fixture</title><link rel="stylesheet" href="/theme.css">';
-            echo '<script type="module" src="/entry.js"></script></head><body>';
+            echo '<script type="module" src="/entry.js"></script></head><body class="sg-body">';
+            echo '<div class="sg-bg" aria-hidden="true" style="background: #e11d48"></div>';
             return;
         }
 
         if ($template === 'footer.php') {
+            echo '<div class="sg-footer-zone"><footer class="sg-footer-wrap"><div class="sg-footer">页脚预览</div></footer></div>';
             echo '</body></html>';
         }
     }
