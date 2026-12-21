@@ -75,7 +75,7 @@
 .sg-overview-donut-center strong { color: var(--sg-text); font: 700 1.05rem/1.25 var(--font-sans); font-variant-numeric: tabular-nums; }
 .sg-overview-donut-center span { color: var(--sg-muted); font-size: .7rem; }
 .sg-overview-share-list { display: grid; gap: .7rem; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.sg-overview-share-list li { --sg-overview-series-color: var(--sg-accent); min-width: 0; }
+.sg-overview-share-list li { --sg-overview-series-color: var(--sg-accent-deep); min-width: 0; }
 .sg-overview-share-list li:nth-child(6n + 2) { --sg-overview-series-color: var(--sg-warm); }
 .sg-overview-share-list li:nth-child(6n + 3) { --sg-overview-series-color: var(--sg-accent-2); }
 .sg-overview-share-list li:nth-child(6n + 4) { --sg-overview-series-color: #829b81; }

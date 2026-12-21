@@ -91,7 +91,7 @@ export function initOverviewCharts(): void {
     charts.forEach(({ chart }) => chart.dispose());
     delete root.dataset.sgCharted;
   });
-  const colors = (): string[] => [token('--sg-accent', '#648e85'), token('--sg-warm', '#a76455'), token('--sg-accent-2', '#8e8aa3'), '#829b81', '#b8a074', '#7f99ac'];
+  const colors = (): string[] => [token('--sg-accent-deep', '#5f6563'), token('--sg-warm', '#a76455'), token('--sg-accent-2', '#8e8aa3'), '#829b81', '#b8a074', '#7f99ac'];
   const trafficColors = (): string[] => [token('--sg-accent-2', '#919795'), token('--sg-warm', '#9d3b2f')];
   const common = (): EChartsCoreOption => ({
     animation: !motion.matches,
