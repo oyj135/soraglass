@@ -104,7 +104,7 @@ export async function browserFixture({ fixture, entry = '', styles, json }) {
     };
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-    const command = (method, params = {}) => send(method, params, sessionId);
+    const command = (method, params = {}, targetSessionId = sessionId) => send(method, params, targetSessionId);
     await command('Page.enable'); await command('Runtime.enable');
     const evaluate = async expression => {
       const result = await command('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });

@@ -7,6 +7,9 @@ define('SG_ROOT', __DIR__);
 $sgFixtureQuery = [];
 parse_str((string) parse_url($argv[2] ?? '/', PHP_URL_QUERY), $sgFixtureQuery);
 $GLOBALS['sgEffectsFixtureBody'] = (string) ($sgFixtureQuery['body'] ?? '');
+if (isset($sgFixtureQuery['samples'])) {
+    $GLOBALS['sgEffectsFixtureBody'] = (string) file_get_contents(__DIR__ . '/../../docs/usage/effects-lab-samples.txt');
+}
 
 function sg_e(string $value): string
 {
