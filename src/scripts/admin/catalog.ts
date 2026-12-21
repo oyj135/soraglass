@@ -209,22 +209,40 @@ export const groups: Group[] = [
     ]
   },
   {
-    title: '音乐与独立页', summary: '歌单、项目、时光机', icon: 'music',
+    title: '作品集', summary: 'GitHub 仓库、展示顺序与项目内容', icon: 'code',
+    sections: [
+      {
+        title: 'GitHub 来源',
+        hint: '填写 GitHub 账号以启用仓库来源。前台数据使用缓存，账号仓库请求仅获取第一页。',
+        fields: [
+          { key: 'sgGithubUser', label: 'GitHub 账号' },
+          { key: 'sgGithubLimit', label: '仓库上限' }
+        ]
+      },
+      {
+        title: '仓库清单与卡片覆盖',
+        hint: '可拉取并勾选仓库，再在清单 JSON 中调整条目顺序、封面、简介和网站地址。写回后点击「保存设置」生效。',
+        fields: [
+          { key: 'sgProjectList', label: '项目清单' }
+        ]
+      },
+      {
+        title: '手动项目数据',
+        hint: '页面正文数组优先于本栏。本栏有有效项目时优先于 GitHub 来源。',
+        fields: [
+          { key: 'sgProjects', label: '项目数据（兜底）' }
+        ]
+      }
+    ]
+  },
+  {
+    title: '音乐与独立页', summary: '歌单与时光机', icon: 'music',
     sections: [
       {
         title: '音乐盒',
         fields: [
           { key: 'sgPlaylist', label: 'Meting 歌单接口地址' },
           { key: 'sgPlaylistLimit', label: '歌单上限' }
-        ]
-      },
-      {
-        title: '项目',
-        fields: [
-          { key: 'sgGithubUser', label: 'GitHub 账号' },
-          { key: 'sgGithubLimit', label: '仓库上限' },
-          { key: 'sgProjectList', label: '项目清单' },
-          { key: 'sgProjects', label: '项目数据（兜底）' }
         ]
       },
       {

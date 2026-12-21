@@ -7,7 +7,7 @@ if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 <?php if ($sgSettingsReady) : ?>
 <?php echo sg_asset('src/scripts/admin.ts'); ?>
 <div id="sg-settings" hidden>
-  <?php foreach (['home', 'image', 'user', 'calendar', 'sparkles', 'music', 'sliders-h', 'arrow-up-right'] as $icon) : ?>
+  <?php foreach (['home', 'image', 'user', 'calendar', 'sparkles', 'code', 'music', 'sliders-h', 'arrow-up-right'] as $icon) : ?>
     <template data-icon="<?php echo $icon; ?>"><?php echo sg_icon($icon, 'icon'); ?></template>
   <?php endforeach; ?>
   <div class="bar">
