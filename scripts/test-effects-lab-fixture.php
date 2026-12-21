@@ -4,6 +4,10 @@ declare(strict_types=1);
 define('__TYPECHO_ROOT_DIR__', __DIR__);
 define('SG_ROOT', __DIR__);
 
+$sgFixtureQuery = [];
+parse_str((string) parse_url($argv[2] ?? '/', PHP_URL_QUERY), $sgFixtureQuery);
+$GLOBALS['sgEffectsFixtureBody'] = (string) ($sgFixtureQuery['body'] ?? '');
+
 function sg_e(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
@@ -12,6 +16,11 @@ function sg_e(string $value): string
 function sg_page_sub(object $page, string $default): string
 {
     return $default;
+}
+
+function sg_page_raw_text(object $page): string
+{
+    return $GLOBALS['sgEffectsFixtureBody'];
 }
 
 final class EffectsLabFixturePage

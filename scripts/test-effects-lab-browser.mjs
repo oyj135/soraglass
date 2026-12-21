@@ -20,13 +20,73 @@ const page = await browserFixture({
 console.log('Chromium fixture ready.');
 
 try {
+  await page.command('Page.addScriptToEvaluateOnNewDocument', {
+    source: `window.addEventListener("message", event => {
+      if (event.data?.type === "effects-lab-custom-demo") window.customEffectMessage = event.data;
+    });`,
+  });
   await page.command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   await page.navigate();
   console.log('Fixture page loaded.');
   await page.wait("!document.querySelector('[data-effects-filters]').hidden");
   await page.wait("getComputedStyle(document.querySelector('#sg-main')).opacity === '1'");
   assert.equal(await page.evaluate("document.querySelectorAll('[data-effect-card]:not([hidden])').length"), 5);
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 5 个效果');
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-block-message]')"), null);
   await page.screenshot('effects-lab-desktop');
+
+  const customEffectBody = [
+    '<!--markdown-->',
+    ':::effect',
+    'title=光晕按钮 & "明亮" <实验>',
+    'description=移入 & 点击，观察 <光线> 变化。',
+    'tags=css interaction pointer unsupported',
+    '~~~~html',
+    '<style>#custom-demo { color: rgb(17, 34, 51); }</style>',
+    "<div id='custom-demo' data-literal='</script> &amp; &quot;'>等待运行</div>",
+    '<script>',
+    "const demo = document.querySelector('#custom-demo');",
+    "demo.textContent = '已运行 & <安全>';",
+    "let parentAccess = 'blocked';",
+    "try { parent.document.documentElement.dataset.effectLabInjected = 'yes'; parentAccess = 'granted'; } catch {}",
+    "parent.postMessage({ type: 'effects-lab-custom-demo', parentAccess, text: demo.textContent, literal: demo.dataset.literal }, '*');",
+    '</script>',
+    '~~~~',
+    ':::',
+    ':::effect',
+    'title=缺少 HTML 源码',
+    'tags=css',
+    ':::',
+    ':::effect',
+    'title=不支持的分类',
+    'description=只有不支持的标签时跳过此效果',
+    'tags=webgl',
+    '~~~~html',
+    '<div>不会渲染</div>',
+    '~~~~',
+    ':::',
+    ':::effect',
+    'title=未闭合的效果块',
+  ].join('\r\n');
+  const encodedEffectBody = encodeURIComponent(customEffectBody).replace(/'/g, '%27');
+  await page.navigate('/?body=' + encodedEffectBody);
+  await page.wait("!document.querySelector('[data-effects-filters]').hidden");
+  assert.equal(await page.evaluate("document.querySelectorAll('[data-effect-card]').length"), 6);
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 6 个效果');
+  assert.deepEqual(await page.evaluate("(() => { const card = document.querySelector('[data-effect-card]:last-child'); const frame = card.querySelector('iframe'); return { title: card.querySelector('h3').textContent, description: card.querySelector('[data-effect-description]').textContent, tags: card.dataset.effectTags, frameTitle: frame.title, sandbox: frame.getAttribute('sandbox'), frameMarkupEscaped: !frame.outerHTML.includes('<script>') }; })()"), { title: '光晕按钮 & "明亮" <实验>', description: '移入 & 点击，观察 <光线> 变化。', tags: 'css interaction pointer', frameTitle: '光晕按钮 & "明亮" <实验>', sandbox: 'allow-scripts', frameMarkupEscaped: true });
+  await page.evaluate("document.querySelector('[data-effect-card]:last-child iframe').scrollIntoView({ block: 'center' })");
+  await page.wait('!!window.customEffectMessage');
+  assert.deepEqual(await page.evaluate('window.customEffectMessage'), { type: 'effects-lab-custom-demo', parentAccess: 'blocked', text: '已运行 & <安全>', literal: '</script> & "' });
+  assert.equal(await page.evaluate("document.documentElement.dataset.effectLabInjected"), undefined);
+  assert.equal(await page.evaluate("Array.from(document.querySelectorAll('[data-effect-block-message]')).filter(node => node.getAttribute('role') === 'status' && node.getAttribute('aria-live') === 'polite').length"), 1);
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-block-message]').textContent.includes('3')"), true);
+
+  for (const [filter, count] of [['css', 4], ['interaction', 3], ['pointer', 4], ['all', 6]]) {
+    await page.evaluate("document.querySelector('[data-effect-filter=\"" + filter + "\"]').click()");
+    assert.equal(await page.evaluate("document.querySelectorAll('[data-effect-card]:not([hidden])').length"), count);
+    assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 ' + count + ' 个效果');
+  }
+  await page.navigate('/');
 
   const originalRootClasses = await page.evaluate('document.documentElement.className');
   const lightThemeColors = await page.evaluate("(() => { document.documentElement.classList.remove('dark'); const main = document.querySelector('#sg-main'); return { background: getComputedStyle(main).backgroundColor, text: getComputedStyle(main.querySelector('h1')).color }; })()");

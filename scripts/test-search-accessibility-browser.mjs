@@ -64,8 +64,13 @@ export async function browserFixture({ fixture, entry = '', styles, json }) {
     if (child && child.exitCode === null) {
       await Promise.race([stopped, sleep(2000)]);
       if (child.exitCode === null) {
-        if (process.platform === 'win32') await run('taskkill.exe', ['/PID', String(child.pid), '/T', '/F']).catch(() => {});
-        else child.kill('SIGKILL');
+        if (process.platform === 'win32') {
+          await run('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], { timeout: 3000 }).catch(() => {});
+          if (child.exitCode === null) child.kill();
+        } else {
+          child.kill('SIGKILL');
+        }
+        await Promise.race([stopped, sleep(2000)]);
       }
     }
     if (stopped) await Promise.race([stopped, sleep(2000)]);
@@ -85,9 +90,13 @@ export async function browserFixture({ fixture, entry = '', styles, json }) {
       if (Number(lines[0])) { endpoint = `ws://127.0.0.1:${lines[0]}${lines[1]}`; break; }
       await sleep(100);
     }
-    assert.ok(endpoint, 'Browser must start');
+    assert.ok(endpoint, `Chromium did not create DevToolsActivePort in ${profile}`);
     ws = new WebSocket(endpoint);
-    await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Timed out waiting for Chromium DevTools websocket')), 10000);
+      ws.onopen = () => { clearTimeout(timer); resolve(); };
+      ws.onerror = () => { clearTimeout(timer); reject(new Error('Chromium DevTools websocket failed to open')); };
+    });
     ws.onmessage = event => {
       const message = JSON.parse(event.data), request = pending.get(message.id);
       if (request) { clearTimeout(request.timer); pending.delete(message.id); message.error ? request.reject(new Error(message.error.message)) : request.resolve(message.result); }
