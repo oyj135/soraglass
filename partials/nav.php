@@ -265,21 +265,37 @@ $sgGroupHasActive = static function (array $sgSeqEntry) use ($sgActiveKey): bool
       <button class="sg-sheet-close" type="button" data-sg-sheet-close aria-label="关闭导航" autofocus>关闭</button>
     </div>
     <a class="sg-sheet-link<?php echo $sgActive === 'index' ? ' is-active' : ''; ?>"<?php echo $sgActive === 'index' ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgHome); ?>"><span class="sg-nav-ico"><?php echo sg_icon('home'); ?></span>首页</a>
-    <?php foreach ($sgNavSeq as $sgSeqEntry) : ?>
+    <?php foreach ($sgNavSeq as $sgSeqIndex => $sgSeqEntry) : ?>
     <?php if ($sgSeqEntry['type'] === 'link') : $sgPage = $sgSeqEntry['item']; ?>
     <a class="sg-sheet-link<?php echo $sgActiveKey === $sgPage['slug'] ? ' is-active' : ''; ?>"<?php echo $sgActiveKey === $sgPage['slug'] ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgPage['url']); ?>"<?php echo isset($sgNavHints[$sgPage['slug']]) ? ' title="' . sg_e($sgNavHints[$sgPage['slug']]) . '"' : ''; ?>><?php echo $sgNavIcon($sgPage); ?><?php echo sg_e($sgPage['title']); ?></a>
-    <?php else : ?>
-    <p class="sg-sheet-group-name"><?php echo sg_e($sgSeqEntry['name']); ?></p>
-    <?php foreach ($sgSeqEntry['items'] as $sgPage) : ?>
-    <a class="sg-sheet-link sg-sheet-sub<?php echo $sgActiveKey === $sgPage['slug'] ? ' is-active' : ''; ?>"<?php echo $sgActiveKey === $sgPage['slug'] ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgPage['url']); ?>"<?php echo isset($sgNavHints[$sgPage['slug']]) ? ' title="' . sg_e($sgNavHints[$sgPage['slug']]) . '"' : ''; ?>><?php echo $sgNavIcon($sgPage); ?><?php echo sg_e($sgPage['title']); ?></a>
-    <?php endforeach; ?>
+    <?php else : $sgSheetGroupOpen = $sgGroupHasActive($sgSeqEntry); $sgSheetGroupId = 'sg-sheet-group-' . $sgSeqIndex; ?>
+    <div class="sg-sheet-group<?php echo $sgSheetGroupOpen ? ' is-open is-active-group' : ''; ?>" data-sg-sheet-group>
+      <button class="sg-sheet-link sg-sheet-group-toggle" type="button" aria-expanded="<?php echo $sgSheetGroupOpen ? 'true' : 'false'; ?>" aria-controls="<?php echo sg_e($sgSheetGroupId); ?>">
+        <?php echo $sgGroupIcon($sgSeqEntry); ?><span><?php echo sg_e($sgSeqEntry['name']); ?></span><?php echo sg_icon('chevron-down'); ?>
+      </button>
+      <div class="sg-sheet-group-body" id="<?php echo sg_e($sgSheetGroupId); ?>" aria-hidden="<?php echo $sgSheetGroupOpen ? 'false' : 'true'; ?>"<?php echo $sgSheetGroupOpen ? '' : ' inert'; ?>>
+        <div class="sg-sheet-group-items">
+          <?php foreach ($sgSeqEntry['items'] as $sgPage) : ?>
+          <a class="sg-sheet-link sg-sheet-sub<?php echo $sgActiveKey === $sgPage['slug'] ? ' is-active' : ''; ?>"<?php echo $sgActiveKey === $sgPage['slug'] ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgPage['url']); ?>"<?php echo isset($sgNavHints[$sgPage['slug']]) ? ' title="' . sg_e($sgNavHints[$sgPage['slug']]) . '"' : ''; ?>><?php echo $sgNavIcon($sgPage); ?><?php echo sg_e($sgPage['title']); ?></a>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </div>
     <?php endif; ?>
     <?php endforeach; ?>
     <?php if ($sgNavMoreItems) : ?>
-    <p class="sg-sheet-group-name">更多</p>
-    <?php foreach ($sgNavMoreItems as $sgPage) : ?>
-    <a class="sg-sheet-link sg-sheet-sub<?php echo $sgActiveKey === $sgPage['slug'] ? ' is-active' : ''; ?>"<?php echo $sgActiveKey === $sgPage['slug'] ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgPage['url']); ?>"<?php echo isset($sgNavHints[$sgPage['slug']]) ? ' title="' . sg_e($sgNavHints[$sgPage['slug']]) . '"' : ''; ?>><?php echo $sgNavIcon($sgPage); ?><?php echo sg_e($sgPage['title']); ?></a>
-    <?php endforeach; ?>
+    <div class="sg-sheet-group<?php echo $sgMoreActive ? ' is-open is-active-group' : ''; ?>" data-sg-sheet-group>
+      <button class="sg-sheet-link sg-sheet-group-toggle" type="button" aria-expanded="<?php echo $sgMoreActive ? 'true' : 'false'; ?>" aria-controls="sg-sheet-group-more">
+        <span>更多</span><?php echo sg_icon('chevron-down'); ?>
+      </button>
+      <div class="sg-sheet-group-body" id="sg-sheet-group-more" aria-hidden="<?php echo $sgMoreActive ? 'false' : 'true'; ?>"<?php echo $sgMoreActive ? '' : ' inert'; ?>>
+        <div class="sg-sheet-group-items">
+          <?php foreach ($sgNavMoreItems as $sgPage) : ?>
+          <a class="sg-sheet-link sg-sheet-sub<?php echo $sgActiveKey === $sgPage['slug'] ? ' is-active' : ''; ?>"<?php echo $sgActiveKey === $sgPage['slug'] ? ' aria-current="page"' : ''; ?> href="<?php echo sg_e($sgPage['url']); ?>"<?php echo isset($sgNavHints[$sgPage['slug']]) ? ' title="' . sg_e($sgNavHints[$sgPage['slug']]) . '"' : ''; ?>><?php echo $sgNavIcon($sgPage); ?><?php echo sg_e($sgPage['title']); ?></a>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </div>
     <?php endif; ?>
     <hr class="sg-divider">
     <button class="sg-sheet-link" type="button" data-sg-search-open aria-haspopup="dialog" aria-controls="sg-search"><?php echo sg_icon('search'); ?> 搜索</button>

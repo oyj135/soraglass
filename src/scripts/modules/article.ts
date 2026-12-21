@@ -10,11 +10,12 @@ function initTOC(): void {
   const article = document.querySelector<HTMLElement>('[data-sg-article]');
   const toc = document.querySelector<HTMLElement>('[data-sg-toc]');
   const holder = toc?.querySelector<HTMLElement>('[data-sg-toc-list]');
-  if (!article || !toc || !holder) return;
+  if (!article || !toc || !holder || toc.dataset.sgTocReady === 'true') return;
 
   const heads = Array.from(article.querySelectorAll<HTMLElement>('h2, h3'));
   if (heads.length < 2) return;
 
+  toc.dataset.sgTocReady = 'true';
   toc.hidden = false;
   if (!toc.id) toc.id = 'sg-toc-panel';
 
@@ -50,74 +51,116 @@ function initTOC(): void {
   };
   placeTOC();
   pageOn(mobile, 'change', placeTOC);
-  onPageDispose(() => { place.after(toc); place.remove(); });
   pageOn(fab, 'click', () => setOpen(!toc.classList.contains('is-mobile-open')));
   pageOn(document, 'keydown', (event) => {
     if (event.key === 'Escape' && toc.classList.contains('is-mobile-open')) setOpen(false);
   });
 
-  /* 阅读百分比：与左侧阅读轴的算法保持一致，正文不足一屏时按 0/100 处理。 */
-  const percent = toc.querySelector<HTMLElement>('[data-sg-toc-percent]');
-  if (percent) {
-    let raf = 0;
-    const paint = (): void => {
-      raf = 0;
-      const rect = article.getBoundingClientRect();
-      const span = rect.height - window.innerHeight;
-      const p = span < 160 ? (rect.top < 0 ? 1 : 0) : Math.min(1, Math.max(0, -rect.top / span));
-      percent.textContent = `${Math.round(p * 100)}%`;
-    };
-    const schedule = (): void => {
-      if (!raf) raf = pageFrame(paint);
-    };
-    paint();
-    pageOn(window, 'scroll', schedule, { passive: true });
-    pageOn(window, 'resize', schedule, { passive: true });
-  }
-
   const list = document.createElement('ul');
   list.className = 'sg-toc-list';
+  const entries: { head: HTMLElement; item: HTMLLIElement; link: HTMLAnchorElement; group: HTMLLIElement }[] = [];
+  const branches: { group: HTMLLIElement; children: HTMLUListElement; link: HTMLAnchorElement }[] = [];
+  let group: HTMLLIElement | null = null;
+  let children: HTMLUListElement | null = null;
+  let current = -1;
 
   heads.forEach((head, i) => {
     if (!head.id) head.id = `sg-toc-${i}`;
     const item = document.createElement('li');
     if (head.tagName === 'H3') item.className = 'sg-toc-lv3';
     const link = document.createElement('a');
-    link.href = `#${head.id}`;
+    link.href = `#${encodeURIComponent(head.id)}`;
     link.textContent = head.textContent?.trim() ?? '';
-    link.addEventListener('click', (event) => {
+    pageOn(link, 'click', (event) => {
       event.preventDefault();
+      activate(i);
       head.tabIndex = -1;
       head.focus({ preventScroll: true });
       head.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth', block: 'start' });
-      window.history.replaceState(null, '', `#${head.id}`);
+      window.history.replaceState(null, '', `#${encodeURIComponent(head.id)}`);
       if (mobile.matches) setOpen(false, false);
     });
     item.appendChild(link);
-    list.appendChild(item);
+    if (head.tagName === 'H3' && group) {
+      if (!children) {
+        children = document.createElement('ul');
+        children.className = 'sg-toc-children';
+        children.id = `sg-toc-children-${i}`;
+        const parentLink = group.querySelector<HTMLAnchorElement>(':scope > a')!;
+        parentLink.setAttribute('aria-controls', children.id);
+        group.appendChild(children);
+        branches.push({ group, children, link: parentLink });
+      }
+      children.appendChild(item);
+    } else {
+      list.appendChild(item);
+      group = head.tagName === 'H2' ? item : null;
+      children = null;
+    }
+    entries.push({ head, item, link, group: group ?? item });
   });
   holder.appendChild(list);
 
-  const items = Array.from(list.querySelectorAll('li'));
-  const activate = (id: string): void => {
-    items.forEach((item) => {
-      const link = item.querySelector('a');
-      const on = link?.hash === `#${id}`;
-      item.classList.toggle('is-active', on);
-      if (on) link?.setAttribute('aria-current', 'location');
-      else link?.removeAttribute('aria-current');
-    });
+  /* 目录只在自身滚动区域调整位置，避免胶囊/锚点的滚动反向推动正文。 */
+  const keepVisible = (link: HTMLAnchorElement): void => {
+    if (mobile.matches || !holder.clientHeight) return;
+    const bounds = holder.getBoundingClientRect();
+    const activeBounds = link.getBoundingClientRect();
+    if (activeBounds.top < bounds.top) holder.scrollTop -= bounds.top - activeBounds.top;
+    else if (activeBounds.bottom > bounds.bottom) holder.scrollTop += activeBounds.bottom - bounds.bottom;
   };
-  activate(heads[0].id);
-  const observer = new IntersectionObserver((entries) => {
-    const visible = entries.filter((entry) => entry.isIntersecting);
-    if (!visible.length) return;
-    const target = visible[0].target as HTMLElement;
-    activate(target.id);
-  }, { rootMargin: '-88px 0px -70% 0px' });
+  const activate = (index: number): void => {
+    current = index;
+    const active = entries[index];
+    entries.forEach(({ item, link }, i) => {
+      const on = i === index;
+      item.classList.toggle('is-active', on);
+      if (on) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+    branches.forEach((branch) => {
+      const open = mobile.matches || branch.group === active.group || branch.group.contains(document.activeElement);
+      branch.children.hidden = !open;
+      branch.link.setAttribute('aria-expanded', String(open));
+      branch.group.classList.toggle('is-current-branch', branch.group === active.group);
+    });
+    const focused = document.activeElement;
+    keepVisible(focused instanceof HTMLAnchorElement && holder.contains(focused) ? focused : active.link);
+  };
 
-  heads.forEach((head) => observer.observe(head));
-  onPageDispose(() => observer.disconnect());
+  /* 按标题真实位置更新活动分支，跳过标题的快速滚动也能正确定位。 */
+  const percent = toc.querySelector<HTMLElement>('[data-sg-toc-percent]');
+  let raf = 0;
+  const sync = (): void => {
+    raf = 0;
+    const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const margin = parseFloat(getComputedStyle(heads[0]).scrollMarginTop) || 0;
+    const line = Math.max(96, padding + margin + 1);
+    let next = 0;
+    heads.forEach((head, i) => { if (head.getBoundingClientRect().top <= line) next = i; });
+    if (next !== current) activate(next);
+    if (percent) {
+      const rect = article.getBoundingClientRect();
+      const span = rect.height - window.innerHeight;
+      const p = span < 160 ? (rect.top < 0 ? 1 : 0) : Math.min(1, Math.max(0, -rect.top / span));
+      percent.textContent = `${Math.round(p * 100)}%`;
+    }
+  };
+  const schedule = (): void => { if (!raf) raf = pageFrame(sync); };
+  pageOn(window, 'scroll', schedule, { passive: true });
+  pageOn(window, 'resize', schedule, { passive: true });
+  pageOn(mobile, 'change', () => activate(current));
+  pageOn(holder, 'focusin', () => activate(current));
+  pageOn(holder, 'focusout', () => pageFrame(() => activate(current)));
+  sync();
+  onPageDispose(() => {
+    list.remove();
+    delete toc.dataset.sgTocReady;
+    toc.hidden = true;
+    toc.classList.remove('is-mobile-open');
+    place.after(toc);
+    place.remove();
+  });
 }
 
 /** 保留表格节点与作者表头关系；重复挂载只增强尚未包装的表格。 */
@@ -227,10 +270,48 @@ function initCodeBlocks(): void {
     const fold = document.createElement('button');
     fold.type = 'button';
     fold.className = 'sg-code-fold';
+    let preview: HTMLButtonElement | null = null;
+    let previewExpanded = false;
+    let disposed = false;
+    const refreshPreview = (): void => {
+      if (disposed || !code.getClientRects().length || code.clientWidth === 0) return;
+      if (code.scrollHeight <= 260) {
+        preview?.remove();
+        preview = null;
+        previewExpanded = false;
+        pre.classList.remove('has-preview', 'is-preview-expanded');
+        return;
+      }
+      if (preview) return;
+      if (!code.id) code.id = `sg-code-${index}`;
+      preview = document.createElement('button');
+      preview.type = 'button';
+      preview.className = 'sg-code-preview-toggle';
+      preview.setAttribute('aria-controls', code.id);
+      const label = document.createElement('span');
+      const arrow = document.createElement('span');
+      arrow.className = 'sg-code-preview-arrow';
+      arrow.textContent = '⌄';
+      arrow.setAttribute('aria-hidden', 'true');
+      const paint = (): void => {
+        pre.classList.toggle('is-preview-expanded', previewExpanded);
+        preview!.setAttribute('aria-expanded', String(previewExpanded));
+        label.textContent = previewExpanded ? '收起长代码' : '展开全部代码';
+      };
+      preview.append(label, arrow);
+      pageOn(preview, 'click', () => {
+        previewExpanded = !previewExpanded;
+        paint();
+      });
+      pre.classList.add('has-preview');
+      pre.appendChild(preview);
+      paint();
+    };
     const applyFold = (folded: boolean): void => {
       pre.classList.toggle('is-collapsed', folded);
       fold.setAttribute('aria-expanded', folded ? 'false' : 'true');
       fold.textContent = folded ? '展开' : '折叠';
+      if (!folded) pageFrame(refreshPreview);
     };
     applyFold(readFold(index));
     pageOn(fold, 'click', () => {
@@ -242,6 +323,16 @@ function initCodeBlocks(): void {
     actions.append(btn, fold);
     bar.append(dots, lang, actions);
     pre.appendChild(bar);
+    const observer = new ResizeObserver(refreshPreview);
+    observer.observe(code);
+    pageFrame(refreshPreview);
+    onPageDispose(() => {
+      disposed = true;
+      observer.disconnect();
+      preview?.remove();
+      bar.remove();
+      pre.classList.remove('sg-codeblock', 'is-collapsed', 'has-preview', 'is-preview-expanded');
+    });
   });
 }
 

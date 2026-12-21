@@ -110,12 +110,29 @@ function initTypewriter(): void {
     return;
   }
 
-  /* 逐字打出时行数会从 1 行涨到多行，下方的社交图标会被一路顶下去。
-     先用最长一条量出高度锁成 min-height（此处字体已按首屏字号解析），后续打字不再重排。 */
-  const longest = config.lines.reduce((a, b) => (b.length > a.length ? b : a), '');
-  el.textContent = longest;
-  const reserve = el.offsetHeight;
-  el.textContent = '';
+  /* 逐字打出时行数会变化，下方社交图标不能被文案换行推移。
+     按实际字素节点和光标逐行测量，覆盖宽 emoji 与光标独立换行的高度。 */
+  const caret = document.createElement('span');
+  caret.className = 'sg-front-caret';
+  caret.setAttribute('aria-hidden', 'true');
+  const sample = document.createElement('span');
+  sample.className = 'sg-front-type-text';
+  sample.setAttribute('aria-hidden', 'true');
+  let reserve = 0;
+  el.style.minHeight = '';
+  for (const line of config.lines) {
+    sample.replaceChildren();
+    for (const character of splitGraphemes(line)) {
+      const glyph = document.createElement('span');
+      glyph.className = 'sg-front-char';
+      glyph.style.animation = 'none';
+      glyph.textContent = character;
+      sample.appendChild(glyph);
+    }
+    el.replaceChildren(sample, caret);
+    reserve = Math.max(reserve, el.offsetHeight);
+  }
+  el.replaceChildren();
   if (reserve > 0) el.style.minHeight = `${reserve}px`;
 
   const accessibleText = document.createElement('span');
@@ -124,25 +141,37 @@ function initTypewriter(): void {
   const text = document.createElement('span');
   text.className = 'sg-front-type-text';
   text.setAttribute('aria-hidden', 'true');
-  const caret = document.createElement('span');
-  caret.className = 'sg-front-caret';
-  caret.setAttribute('aria-hidden', 'true');
   el.append(accessibleText, text, caret);
 
   let index = 0;
   let chars = splitGraphemes(config.lines[0]);
   let typed = 0;
   let phase: 'typing' | 'hold' | 'erasing' = 'typing';
+  const visibleChars: HTMLSpanElement[] = [];
 
-  const paint = (): void => { text.textContent = chars.slice(0, typed).join(''); };
+  const typeNext = (): void => {
+    const character = document.createElement('span');
+    character.className = 'sg-front-char';
+    character.textContent = chars[typed];
+    text.appendChild(character);
+    visibleChars.push(character);
+    typed += 1;
+  };
+
+  const eraseNext = (): void => {
+    const character = visibleChars.pop();
+    typed = Math.max(0, typed - 1);
+    if (!character) return;
+    character.classList.add('is-leaving');
+    pageTimeout(() => character.remove(), 190);
+  };
 
   const step = (): void => {
     if (!el.isConnected) return;
     if (document.hidden) { pageTimeout(step, 600); return; }   // 后台标签页不烧 CPU
     if (document.documentElement.classList.contains('sg-theme-transition')) { pageTimeout(step, 100); return; }
     if (phase === 'typing') {
-      typed = Math.min(chars.length, typed + 1);
-      paint();
+      typeNext();
       if (typed >= chars.length) {
         phase = 'hold';
         pageTimeout(step, config.hold);
@@ -159,8 +188,7 @@ function initTypewriter(): void {
       pageTimeout(step, Math.max(140, config.erase * 2));
       return;
     }
-    typed = Math.max(0, typed - 1);
-    paint();
+    eraseNext();
     if (typed === 0) {
       index = (index + 1) % config.lines.length;
       chars = splitGraphemes(config.lines[index]);

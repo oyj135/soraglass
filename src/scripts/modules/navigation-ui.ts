@@ -58,6 +58,23 @@ export function initNav(): void {
   const pageName = document.querySelector<HTMLElement>('[data-sg-nav-page]');
   if (pageName) pageName.hidden = true;
   setSheet(false);
+  document.querySelectorAll<HTMLElement>('.sg-sheet-panel > :not(.sg-divider)').forEach((item, index) => {
+    item.style.setProperty('--sg-sheet-order', String(Math.min(index, 6)));
+  });
+  document.querySelectorAll<HTMLElement>('[data-sg-sheet-group]').forEach(group => {
+    const button = group.querySelector<HTMLButtonElement>('.sg-sheet-group-toggle');
+    const body = group.querySelector<HTMLElement>('.sg-sheet-group-body');
+    if (!button || !body) return;
+    const setOpen = (open: boolean): void => {
+      if (!open && body.contains(document.activeElement)) button.focus({ preventScroll: true });
+      group.classList.toggle('is-open', open);
+      button.setAttribute('aria-expanded', String(open));
+      body.inert = !open;
+      body.setAttribute('aria-hidden', String(!open));
+    };
+    setOpen(button.getAttribute('aria-expanded') === 'true');
+    pageOn(button, 'click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+  });
   document.querySelectorAll<HTMLElement>('[data-sg-sheet-open]').forEach(button => {
     pageOn(button, 'click', () => setSheet(!sheet?.open));
   });

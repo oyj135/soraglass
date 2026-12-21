@@ -27,6 +27,13 @@ $sgSearchAllUrl = sg_search_page_url('__SGKW__');
         role="combobox" aria-expanded="false" aria-controls="sg-search-list" aria-autocomplete="list" autofocus>
       <button class="sg-search-close" type="button" data-sg-search-close aria-label="关闭搜索">Esc</button>
     </form>
+    <section class="sg-search-history" data-sg-search-history aria-labelledby="sg-search-history-title" hidden>
+      <div class="sg-search-history-head">
+        <h2 id="sg-search-history-title">最近搜索</h2>
+        <button type="button" data-sg-search-history-clear>清空</button>
+      </div>
+      <ul class="sg-search-history-list" data-sg-search-history-list></ul>
+    </section>
     <ul class="sg-search-list" id="sg-search-list" data-sg-search-list role="listbox" aria-label="搜索结果" hidden></ul>
     <p class="sg-search-status" data-sg-search-status role="status" aria-live="polite">输入关键词开始搜索</p>
     <div class="sg-search-foot">

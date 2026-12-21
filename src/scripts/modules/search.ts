@@ -21,6 +21,8 @@ export function initSearch(): void {
   const status = dialog.querySelector<HTMLElement>('[data-sg-search-status]');
   const all = dialog.querySelector<HTMLAnchorElement>('[data-sg-search-all]');
   if (!input || !form || !list || !status || !all) return;
+  const historyPanel = dialog.querySelector<HTMLElement>('[data-sg-search-history]');
+  const historyList = dialog.querySelector<HTMLUListElement>('[data-sg-search-history-list]');
   bound = true;
 
   let controller: AbortController | null = null;
@@ -28,6 +30,71 @@ export function initSearch(): void {
   let items: SearchItem[] = [];
   let active = -1;
   let opener: HTMLElement | null = null;
+  let resultKeyword = '';
+  let history: string[] = [];
+  let historyStorageFailed = false;
+  const historyKey = 'sg-search-history';
+  const cleanKeyword = (value: string): string => Array.from(
+    value.replace(/[\uD800-\uDFFF]/gu, '').trim().replace(/\s+/g, ' '),
+  ).slice(0, 40).join('');
+
+  const readHistory = (): string[] => {
+    if (historyStorageFailed) return history;
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(historyKey) || '[]');
+      if (!Array.isArray(stored)) return [];
+      const keywords = stored.filter((value): value is string => typeof value === 'string').map(cleanKeyword).filter(Boolean);
+      return [...new Set(keywords)].slice(0, 8);
+    } catch {
+      return history;
+    }
+  };
+
+  const saveHistory = (keywords: string[]): void => {
+    history = keywords;
+    try { localStorage.setItem(historyKey, JSON.stringify(history)); }
+    catch { historyStorageFailed = true; }
+  };
+
+  const remember = (keyword: string): void => {
+    keyword = cleanKeyword(keyword);
+    if (keyword) saveHistory([keyword, ...readHistory().filter(value => value !== keyword)].slice(0, 8));
+  };
+
+  const renderHistory = (): void => {
+    if (!historyPanel || !historyList) return;
+    history = readHistory();
+    historyList.replaceChildren();
+    historyPanel.hidden = Boolean(input.value.trim()) || history.length === 0;
+    if (!input.value.trim()) status.hidden = !historyPanel.hidden;
+    history.forEach((keyword, index) => {
+      const item = document.createElement('li');
+      const term = document.createElement('button');
+      term.type = 'button';
+      term.className = 'sg-search-history-term';
+      term.dataset.sgSearchHistoryTerm = keyword;
+      term.textContent = keyword;
+      term.addEventListener('click', () => {
+        input.value = keyword;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'sg-search-history-remove';
+      remove.dataset.sgSearchHistoryRemove = keyword;
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', `删除搜索记录「${keyword}」`);
+      remove.addEventListener('click', () => {
+        saveHistory(readHistory().filter(value => value !== keyword));
+        renderHistory();
+        const remaining = historyList.querySelectorAll<HTMLButtonElement>('[data-sg-search-history-term]');
+        (remaining[Math.min(index, remaining.length - 1)] || input).focus();
+      });
+      item.append(term, remove);
+      historyList.append(item);
+    });
+  };
 
   const pageUrl = (kw: string): string => {
     const template = dialog.dataset.sgSearchUrl || '';
@@ -54,6 +121,7 @@ export function initSearch(): void {
 
   const clearResults = (message: string): void => {
     items = [];
+    resultKeyword = '';
     list.replaceChildren();
     list.hidden = true;
     all.hidden = true;
@@ -62,6 +130,7 @@ export function initSearch(): void {
     active = -1;
     status.textContent = message;
     status.hidden = false;
+    renderHistory();
   };
 
   /* 只将单个实体交给离屏 textarea 解码，绝不解析整段数据库文本。
@@ -106,10 +175,12 @@ export function initSearch(): void {
     input.removeAttribute('aria-activedescendant');
     if (!items.length) {
       clearResults(`没有匹配「${kw}」的内容，回车可到结果页再试`);
+      resultKeyword = kw;
       all.hidden = false;
       all.href = pageUrl(kw);
       return;
     }
+    resultKeyword = kw;
     items.forEach((item, index) => {
       const option = document.createElement('li');
       option.id = `sg-search-opt-${index}`;
@@ -171,6 +242,7 @@ export function initSearch(): void {
     } catch {
       if (current.signal.aborted) return;
       clearResults('搜索暂时不可用，回车可到结果页再试');
+      resultKeyword = kw;
       all.hidden = false;
       all.href = pageUrl(kw);
     }
@@ -180,6 +252,7 @@ export function initSearch(): void {
     if (dialog.open) return;
     closeNavigationUI();
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    renderHistory();
     dialog.classList.add('is-open');
     dialog.showModal();
     input.focus();
@@ -211,15 +284,19 @@ export function initSearch(): void {
   dialog.addEventListener('click', event => {
     if (event.target === dialog) { close(); return; }
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-    if (link && !event.defaultPrevented) close();
+    if (link && !event.defaultPrevented) {
+      if (link.matches('.sg-search-item, [data-sg-search-all]')) remember(resultKeyword);
+      close();
+    }
   });
 
   input.addEventListener('input', () => {
     window.clearTimeout(debounce);
     controller?.abort();
-    const kw = input.value.trim().replace(/\s+/g, ' ');
+    const kw = cleanKeyword(input.value);
     if (!kw) { clearResults('输入关键词开始搜索'); return; }
-    /* 状态文案只在防抖落地后更新，避免读屏每键一字地播报 */
+    clearResults('搜索中…');
+    /* 输入变化先清理过期结果，再防抖发起搜索。 */
     debounce = window.setTimeout(() => { void search(kw); }, 250);
   });
 
@@ -239,6 +316,7 @@ export function initSearch(): void {
     } else if (event.key === 'Enter' && active >= 0 && items[active]) {
       event.preventDefault();
       const target = items[active].url;
+      remember(resultKeyword);
       close();
       void navigate(target);
     }
@@ -247,13 +325,19 @@ export function initSearch(): void {
   /* 无选中项时回车 = 去完整结果页（原生 GET 表单在无 JS 时同样可达） */
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const kw = input.value.trim().replace(/\s+/g, ' ');
+    const kw = cleanKeyword(input.value);
     if (!kw) return;
+    remember(kw);
     close();
     void navigate(pageUrl(kw));
   });
 
   dialog.querySelector('[data-sg-search-close]')?.addEventListener('click', close);
+  dialog.querySelector('[data-sg-search-history-clear]')?.addEventListener('click', () => {
+    saveHistory([]);
+    renderHistory();
+    input.focus();
+  });
 
   /* 入口按钮在 nav/sheet 里、随 PJAX 更换 —— document 级委托，不逐个绑定 */
   document.addEventListener('click', event => {

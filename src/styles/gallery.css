@@ -12,6 +12,28 @@
 /* 相册说明保留为无底文字，不再包卡片。 */
 .sg-curated-meta{margin-top:.55rem;padding:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border:0;border-radius:0;color:#fff;text-align:center;text-shadow:none}
 .sg-curated-meta h2{font-size:1.25rem;font-weight:700;line-height:1.4;margin:.15rem 0 0;color:#fff;overflow-wrap:anywhere}
+.sg-curated-meta h2 { position: relative; padding-bottom: .4rem; }
+.sg-curated-meta h2::after {
+  content: '';
+  position: absolute;
+  right: 25%;
+  bottom: 0;
+  left: 25%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform .35s var(--sg-ease);
+}
+.sg-curated-album:is(:hover, :focus-within) .sg-curated-meta h2::after { transform: scaleX(1); }
+@media (hover: hover) and (pointer: fine) {
+  .sg-curated-meta p { opacity: .72; transform: translateY(3px); transition: opacity .3s var(--sg-ease), transform .35s var(--sg-ease); }
+  .sg-curated-album:is(:hover, :focus-within) .sg-curated-meta p { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-curated-meta h2::after { transition: none; }
+  .sg-curated-meta p { opacity: 1; transform: none; transition: none; }
+}
 .sg-curated-date{font:600 13px/1.6 var(--font-sans);letter-spacing:.03em;color:rgba(255,255,255,.88)}
 .sg-curated-meta p{font-size:.875rem;line-height:1.55;color:rgba(255,255,255,.88);margin:.2rem auto 0;max-width:34ch;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sg-curated-count{font:12px/1.5 var(--font-sans);color:rgba(255,255,255,.78);white-space:nowrap}.sg-curated-count>span{font-size:1.2rem;margin-left:.6rem;color:var(--sg-accent-soft)}

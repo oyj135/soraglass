@@ -502,6 +502,15 @@ html.dark .sg-music-controls .sg-music-mute.is-active { color: var(--sg-accent-s
 /* 仅音乐侧栏：作者 display:flex 会盖掉 UA 的 hidden，面板/筛选/空态必须真正隐藏。 */
 [data-sg-music-side] [hidden] { display: none; }
 
+[data-sg-music-panel]:not([hidden]) { animation: sg-music-panel-in .3s var(--sg-ease) both; }
+@keyframes sg-music-panel-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sg-music-panel]:not([hidden]) { animation: none; }
+}
+
 .sg-music-lyrics {
   position: relative;
   flex: 1;

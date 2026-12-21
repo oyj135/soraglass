@@ -1663,14 +1663,19 @@ html.dark [data-sg-gallery] .sg-gallery-masonry .sg-photo {
 .sg-time-stats b { color: var(--sg-text); font-weight: 800; }
 .sg-time-yearpills {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: .7rem;
   margin-top: 1.15rem;
+  padding: .2rem .15rem .4rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 }
 .sg-time-yearpill {
   position: relative;
   overflow: hidden;
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: baseline;
   gap: .5rem;
   padding: .5rem .95rem .66rem;
@@ -1832,6 +1837,11 @@ html.dark [data-sg-gallery] .sg-gallery-masonry .sg-photo {
   border-radius: 50%;
   background: var(--sg-accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--sg-accent) 16%, transparent);
+  transition: background-color .25s var(--sg-ease), box-shadow .25s var(--sg-ease);
+}
+.sg-time-item:is(:hover, :focus-within)::before {
+  background: var(--sg-accent-ink);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--sg-accent) 25%, transparent);
 }
 .sg-time-when {
   margin: 0 0 .65rem;
@@ -1857,10 +1867,34 @@ html.dark [data-sg-gallery] .sg-gallery-masonry .sg-photo {
   letter-spacing: .08em;
 }
 .sg-time-card {
+  position: relative;
   background: var(--sg-chip);
   border: 1px solid var(--sg-line);
   border-radius: var(--sg-radius-inner);
   padding: 1.15rem 1.35rem;
+  transition: border-color .25s var(--sg-ease), box-shadow .25s var(--sg-ease);
+}
+.sg-time-card::before {
+  content: '';
+  position: absolute;
+  top: .9rem;
+  bottom: .9rem;
+  left: -1px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--sg-accent);
+  opacity: .25;
+  pointer-events: none;
+  transition: opacity .25s var(--sg-ease), top .25s var(--sg-ease), bottom .25s var(--sg-ease);
+}
+.sg-time-item:is(:hover, :focus-within) .sg-time-card {
+  border-color: color-mix(in srgb, var(--sg-accent) 45%, transparent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--sg-accent) 8%, transparent);
+}
+.sg-time-item:is(:hover, :focus-within) .sg-time-card::before {
+  top: .55rem;
+  bottom: .55rem;
+  opacity: .9;
 }
 .sg-time-rounds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.05rem; }
 .sg-time-round { display: flex; gap: .8rem; }
@@ -1929,7 +1963,13 @@ html.dark [data-sg-gallery] .sg-gallery-masonry .sg-photo {
   .sg-time-model-bar { grid-column: 1 / -1; grid-row: 2; }
   .sg-time-year-head { margin: 2.25rem 0 1rem; }
 }
-@media (prefers-reduced-motion: reduce) { .sg-time-yearpill { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sg-time-yearpill,
+  .sg-time-item::before,
+  .sg-time-card,
+  .sg-time-card::before { transition: none; }
+  .sg-time-yearpill:hover { transform: none; }
+}
 /* 时光机纸面内标题与统计保持静态纸墨色，不使用夜间霓虹。 */
 .sg-time-title,
 .sg-time-stats { text-shadow: none; animation: none; }
