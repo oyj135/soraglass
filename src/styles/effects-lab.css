@@ -1,3 +1,9 @@
+@property --sg-effects-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
 html:has(#sg-main.sg-effects-lab),
 body:has(> #sg-main.sg-effects-lab) {
   background-color: #10121a;
@@ -5,10 +11,14 @@ body:has(> #sg-main.sg-effects-lab) {
 
 #sg-main.sg-effects-lab {
   --sg-effects-ink: #10121a;
+  --sg-effects-surface: #202431;
   --sg-effects-text: #f7f6f1;
   --sg-effects-muted: #aeb2bc;
   --sg-effects-line: rgb(247 246 241 / .14);
   --sg-effects-mint: #8ff2d0;
+  --sg-effects-lilac: #a995ff;
+  --sg-effects-coral: #ff8072;
+  --sg-effects-sun: #f0d76c;
   display: block;
   width: 100%;
   max-width: none;
@@ -30,6 +40,9 @@ body:has(> #sg-main.sg-effects-lab) {
 #sg-main.sg-effects-lab * { box-sizing: border-box; }
 
 .sg-effects-lab__intro {
+  display: grid;
+  align-items: center;
+  gap: clamp(2.5rem, 7vw, 7rem);
   padding-block: clamp(1rem, 4vw, 3rem) clamp(5rem, 10vw, 9rem);
 }
 .sg-effects-lab__intro-copy { max-width: 39rem; }
@@ -67,6 +80,27 @@ body:has(> #sg-main.sg-effects-lab) {
   transition: transform .2s ease, background-color .2s ease;
 }
 .sg-effects-lab__start:hover { transform: translateY(-2px); background: #b4ffe7; }
+.sg-effects-lab__feature { display: grid; min-height: 19rem; place-items: center; perspective: 60rem; }
+.sg-effects-lab__conic {
+  display: grid;
+  width: min(100%, 25rem);
+  aspect-ratio: 1.08;
+  place-items: center;
+  border: .55rem solid transparent;
+  border-radius: 2rem;
+  background:
+    linear-gradient(var(--sg-effects-surface), var(--sg-effects-surface)) padding-box,
+    conic-gradient(from var(--sg-effects-angle), var(--sg-effects-mint), var(--sg-effects-lilac) 27%, var(--sg-effects-coral) 55%, var(--sg-effects-sun) 78%, var(--sg-effects-mint)) border-box;
+  animation: sg-effects-border-turn 5s linear infinite;
+}
+.sg-effects-lab__conic--feature {
+  width: min(100%, 28rem);
+  box-shadow: 0 1.5rem 5rem rgb(143 242 208 / .08), 0 0 5rem rgb(169 149 255 / .08);
+  transform: rotate(-2deg);
+}
+.sg-effects-lab__conic span { color: var(--sg-effects-text); font: 700 2rem/1 var(--font-mono); }
+@keyframes sg-effects-border-turn { to { --sg-effects-angle: 360deg; } }
+
 .sg-effects-lab__gallery { scroll-margin-top: 2rem; }
 .sg-effects-lab__gallery-head {
   display: flex;
@@ -122,7 +156,18 @@ body:has(> #sg-main.sg-effects-lab) {
 .sg-effects-lab__card--custom { min-width: 0; }
 .sg-effects-lab__card-head { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
 .sg-effects-lab__card-head h3 { margin: 0; color: var(--sg-effects-text); font-size: clamp(1.15rem, 1.7vw, 1.45rem); line-height: 1.35; }
-.sg-effects-lab__card-head > span { flex: 0 0 auto; padding-top: .25rem; color: var(--sg-effects-muted); font: .66rem/1.4 var(--font-mono); text-align: right; }
+.sg-effects-lab__card-head > span {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: .25rem .65rem;
+  border: 1px solid rgb(143 242 208 / .24);
+  border-radius: 999px;
+  color: var(--sg-effects-mint);
+  background: rgb(143 242 208 / .12);
+  font: 1rem/1.4 var(--font-mono);
+  text-align: right;
+}
 .sg-effects-lab__description { min-height: 3.2em; margin: .65rem 0 1rem; color: var(--sg-effects-muted); font-size: .88rem; line-height: 1.7; }
 .sg-effects-lab__demo {
   display: grid;
@@ -162,6 +207,7 @@ body:has(> #sg-main.sg-effects-lab) {
 
 @media (min-width: 760px) {
   #sg-main.sg-effects-lab { padding-top: calc(7rem + env(safe-area-inset-top, 0px)); }
+  .sg-effects-lab__intro { grid-template-columns: minmax(0, 1.05fr) minmax(17rem, .95fr); }
   .sg-effects-lab__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sg-effects-lab__card { grid-column: span 2; }
 }
@@ -171,12 +217,14 @@ body:has(> #sg-main.sg-effects-lab) {
 }
 @media (max-width: 620px) {
   #sg-main.sg-effects-lab { padding-inline: 1rem; }
-  .sg-effects-lab__intro { padding-bottom: 4rem; }
+  .sg-effects-lab__intro { gap: 1.5rem; padding-bottom: 4rem; }
   .sg-effects-lab__intro h1 { font-size: clamp(2.55rem, 12vw, 3.8rem); }
+  .sg-effects-lab__feature { min-height: 15rem; }
+  .sg-effects-lab__conic--feature { width: min(78%, 20rem); }
   .sg-effects-lab__gallery-head { display: block; }
   .sg-effects-lab__filters { margin-top: 1.1rem; }
   .sg-effects-lab__card-head { display: block; }
-  .sg-effects-lab__card-head > span { display: block; margin-top: .35rem; text-align: left; }
+  .sg-effects-lab__card-head > span { margin-top: .35rem; text-align: left; }
   .sg-effects-lab__demo { min-height: 13rem; }
 }
 @media (prefers-reduced-motion: reduce) {

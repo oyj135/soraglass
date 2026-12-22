@@ -108,6 +108,9 @@ $sgEffectTagLabels = ['css' => 'CSS', 'interaction' => '交互', 'pointer' => '�
       <p><?php echo sg_e($sgEffectsSubtitle); ?></p>
       <a class="sg-effects-lab__start" href="#effects-gallery">浏览效果</a>
     </div>
+    <div class="sg-effects-lab__feature" role="img" aria-label="圆锥渐变边框动画示例">
+      <div class="sg-effects-lab__conic sg-effects-lab__conic--feature" aria-hidden="true"><span>CSS</span></div>
+    </div>
   </section>
   <section id="effects-gallery" class="sg-effects-lab__gallery" aria-labelledby="effects-gallery-title">
     <header class="sg-effects-lab__gallery-head">
