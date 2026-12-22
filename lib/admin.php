@@ -767,6 +767,10 @@ function themeConfig($form): void
     $form->addInput(new Select('sgBgBlur', $blurOptions, 'none', _t('背景模糊（只糊壁纸）'), _t(
         '只糊壁纸层，卡片与文字不受影响。照片壁纸建议轻度，渐变无需模糊。'
     )));
+    $paletteOptions = array_map('_t', sg_palettes());
+    $form->addInput(new Select('sgPalette', $paletteOptions, 'paper', _t('默认配色'), _t(
+        '访客首次进站看到的配色；访客在右下角「配色」里选过后，以访客自己的选择为准。'
+    )));
     $form->addInput(new Text('sgThemeColors', null, '#252229,#919795,#d5d2c6,#f9f2e0', _t('呼吸渐变色（壁纸之上的光晕）'), _t(
         '壁纸上层流动光晕；英文逗号分隔十六进制色值，至少两个。'
     )));

@@ -13,6 +13,7 @@ import { initNavBox } from './modules/nav-box';
 import { initNavigation } from './modules/navigation';
 import { initHome } from './modules/home';
 import { initRightside } from './modules/rightside';
+import { initPalette } from './modules/palette';
 import { initNeko } from './modules/neko';
 import { initScrollbar } from './modules/scrollbar';
 import { initLazyload } from './modules/lazyload';
@@ -109,6 +110,7 @@ function mountPage(): void {
   safe('home', initHome);
   safe('sidebar-data', initSidebarData);
   safe('rightside', initRightside);
+  safe('palette', initPalette);
   safe('neko', initNeko);
   safe('scrollbar', initScrollbar);
   safe('lazyload', initLazyload);

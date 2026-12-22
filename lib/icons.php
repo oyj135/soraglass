@@ -27,6 +27,7 @@ function sg_icon(string $name, string $class = ''): string
         'moon'        => '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
         'music'       => '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
         'sliders'     => '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+        'palette'     => '<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4.4-4.6 4.4h-1.9a1.7 1.7 0 0 0-1.3 2.8c.3.4.5.8.5 1.3 0 .9-.8 1.5-2.7 1.5z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/>',
         'clock'       => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         /* 文章头图元信息：日历（发表于）与眼睛（阅读量），同套 24×24 线性风格 */
         'calendar'    => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',

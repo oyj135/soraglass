@@ -62,6 +62,7 @@ export const groups: Group[] = [
         related: ['sgBgLight', 'sgBgDark'],
         fields: [
           { key: 'sgBgBlur', label: '背景模糊' },
+          { key: 'sgPalette', label: '默认配色' },
           { key: 'sgThemeColors', label: '呼吸渐变色' }
         ]
       },

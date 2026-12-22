@@ -1,0 +1,438 @@
+/**
+ * 前台配色（2026-12-22，参考 Fomalhaut 预设配色）。
+ * <html data-sg-palette> 由 header.php 首帧脚本写入，键名见 lib/config.php sg_palettes()。
+ * paper = 原纸墨，不写任何覆盖，tokens.css 原样生效。
+ * 另外三套沿 Miraii 的清新做法：冷白卡面、轻描边、壁纸降饱和加浅色纱，强调色随配色换色。
+ *
+ * 层叠约定：日间块必须写成 html:not(.dark)[…]，夜间块写成 html.dark[…]。
+ * 若日间块只写 html[…]，特异性与 tokens.css 的 html.dark 相同且本文件更靠后，夜间会被日间值盖掉。
+ * 对比度底线：正文、次要、三级文字在卡面与页面底 ≥4.5:1；--sg-accent / --sg-warm-fill 压白字 ≥4.5:1。
+ * --sg-pal-tint 是该配色的深色调（rgb 三元组），供首屏遮罩、顶栏保护渐变、页脚暗纱使用。
+ */
+
+/* ---------- 配色小组件（partials/rightside.php · palette.ts） ---------- */
+.sg-palette { position: relative; display: flex; }
+.sg-palette [data-sg-palette-toggle].is-active { background: var(--sg-accent); color: var(--sg-wall-white-ink); }
+.sg-palette-panel {
+  position: absolute;
+  right: calc(100% + .75rem);
+  bottom: 0;
+  width: 13.5rem;
+  padding: .75rem;
+  border: 1px solid var(--sg-border);
+  border-radius: .875rem;
+  background: var(--sg-card-strong);
+  box-shadow: var(--sg-shadow-strong);
+  color: var(--sg-text);
+  text-align: left;
+  animation: sg-palette-in .2s var(--sg-ease);
+}
+.sg-palette-panel[hidden] { display: none; }
+@keyframes sg-palette-in { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+.sg-palette-title { margin: 0 0 .55rem; font: 700 .8125rem/1.4 var(--font-sans); letter-spacing: .08em; color: var(--sg-muted); }
+.sg-palette-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.sg-palette-option {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  min-height: 2.75rem;
+  padding: .4rem;
+  border: 1px solid var(--sg-border);
+  border-radius: var(--sg-radius-inner);
+  background: transparent;
+  color: var(--sg-text);
+  transition: border-color .2s var(--sg-ease), background-color .2s var(--sg-ease);
+}
+.sg-palette-option:hover { border-color: var(--sg-accent-ink); background: var(--sg-chip); }
+.sg-palette-option[aria-pressed="true"] { border-color: var(--sg-accent-ink); box-shadow: inset 0 0 0 1px var(--sg-accent-ink); }
+.sg-palette-option:focus-visible { outline: 2px solid var(--sg-accent-ink); outline-offset: 2px; }
+.sg-palette-swatch {
+  display: flex;
+  height: 1.6rem;
+  overflow: hidden;
+  border: 1px solid var(--sg-border);
+  border-radius: 5px;
+}
+.sg-palette-swatch i { flex: 1; background: var(--sg-sw-page); }
+.sg-palette-swatch i:nth-child(2) { background: var(--sg-sw-card); }
+.sg-palette-swatch i:nth-child(3) { flex: .7; background: var(--sg-sw-accent); }
+.sg-palette-name { display: flex; align-items: center; justify-content: space-between; font-size: .875rem; font-weight: 700; line-height: 1.3; }
+.sg-palette-option[aria-pressed="true"] .sg-palette-name::after { content: '✓'; color: var(--sg-accent-ink); }
+
+/* 色卡：每个选项展示自己的页面底 / 卡面 / 强调色，随当前昼夜切档 */
+.sg-palette-option[data-sg-palette-option="paper"] { --sg-sw-page: #f9f2e0; --sg-sw-card: #fdfbf4; --sg-sw-accent: #9d3b2f; }
+.sg-palette-option[data-sg-palette-option="celadon"] { --sg-sw-page: #edf5f3; --sg-sw-card: #fcfefd; --sg-sw-accent: #1f7a73; }
+.sg-palette-option[data-sg-palette-option="sky"] { --sg-sw-page: #edf2f8; --sg-sw-card: #fcfdfe; --sg-sw-accent: #2f75a8; }
+.sg-palette-option[data-sg-palette-option="sakura"] { --sg-sw-page: #f9eff3; --sg-sw-card: #fefcfd; --sg-sw-accent: #b24d74; }
+html.dark .sg-palette-option[data-sg-palette-option="paper"] { --sg-sw-page: #252229; --sg-sw-card: #2e2b34; --sg-sw-accent: #d8a79e; }
+html.dark .sg-palette-option[data-sg-palette-option="celadon"] { --sg-sw-page: #0f1918; --sg-sw-card: #152120; --sg-sw-accent: #5fd0c6; }
+html.dark .sg-palette-option[data-sg-palette-option="sky"] { --sg-sw-page: #0e1520; --sg-sw-card: #141d29; --sg-sw-accent: #7fb8e0; }
+html.dark .sg-palette-option[data-sg-palette-option="sakura"] { --sg-sw-page: #191115; --sg-sw-card: #24181e; --sg-sw-accent: #eea0bc; }
+
+@media (max-width: 767.98px) {
+  .sg-palette-panel { width: min(13.5rem, calc(100vw - 5.5rem)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-palette-panel { animation: none; }
+  .sg-palette-option { transition: none; }
+}
+
+/* ---------- 青瓷 · 日间 ---------- */
+html:not(.dark)[data-sg-palette="celadon"] {
+  --sg-pal-tint: 14 44 41;
+  --sg-page: #edf5f3;
+  --sg-card: rgba(252, 254, 253, .97);
+  --sg-card-strong: rgba(252, 254, 253, .97);
+  --sg-panel: #fbfdfc;
+  --sg-reading-surface: rgba(252, 254, 253, .97);
+  --sg-wall-surface: #edf5f3;
+  --sg-shadow-reading: 0 10px 36px -18px rgba(18, 58, 54, .22);
+  --sg-card-border: rgba(22, 64, 60, .11);
+  --sg-border-strong: rgba(22, 64, 60, .2);
+  --sg-border: rgba(22, 64, 60, .1);
+  --sg-chip: rgba(31, 122, 115, .07);
+  --sg-text: #1b2a28;
+  --sg-muted: #4f625f;
+  --sg-faint: #556865;
+  --sg-wall-ink: #1b2a28;
+  --sg-wall-white-ink: #fbfefd;
+  --sg-loading-bg: rgba(250, 253, 252, .92);
+  --sg-nav-scrim: rgb(14 44 41 / .74);
+  --sg-overlay: rgb(14 44 41 / .58);
+  --sg-line: rgba(31, 122, 115, .18);
+  --sg-shadow: 0 6px 22px -8px rgba(18, 58, 54, .16), 0 2px 6px rgba(18, 58, 54, .05);
+  --sg-shadow-strong: 0 14px 34px -10px rgba(18, 58, 54, .22), 0 3px 8px rgba(18, 58, 54, .08);
+  --sg-accent: #1f7a73;
+  --sg-accent-deep: #35524e;
+  --sg-accent-soft: #8fc9c1;
+  --sg-accent-2: #6fb2a9;
+  --sg-accent-pale: #d8eeea;
+  --sg-accent-ink: #1f7a73;
+  --sg-warm: #1f7a73;
+  --sg-warm-bright: #86d6cb;
+  --sg-warm-fill: #1f7a73;
+  --sg-filter-active: #1f7a73;
+  --sg-icon-time: #4f625f;
+  --sg-icon-cate: #2b7d76;
+  --sg-icon-tag: #2b7d76;
+  --sg-icon-data: #4f625f;
+  --sg-icon-mark: #1f7a73;
+  --sg-sakura: #d8eeea;
+  --sg-sakura-ink: #4f625f;
+  --sg-wave-a: #6fb2a9;
+  --sg-wave-b: #1f7a73;
+  --sg-heat-1: #cde8e3;
+  --sg-heat-2: #8fc9c1;
+  --sg-heat-3: #3e958c;
+  --sg-heat-4: #1f6b65;
+  --sg-placeholder: rgba(31, 122, 115, .1);
+  --sg-placeholder-strong: rgba(111, 178, 169, .9);
+  --sg-shimmer: rgba(31, 122, 115, .14);
+}
+
+/* ---------- 晴空 · 日间 ---------- */
+html:not(.dark)[data-sg-palette="sky"] {
+  --sg-pal-tint: 17 38 62;
+  --sg-page: #edf2f8;
+  --sg-card: rgba(252, 253, 254, .97);
+  --sg-card-strong: rgba(252, 253, 254, .97);
+  --sg-panel: #fbfcfe;
+  --sg-reading-surface: rgba(252, 253, 254, .97);
+  --sg-wall-surface: #edf2f8;
+  --sg-shadow-reading: 0 10px 36px -18px rgba(20, 44, 74, .22);
+  --sg-card-border: rgba(24, 48, 78, .11);
+  --sg-border-strong: rgba(24, 48, 78, .2);
+  --sg-border: rgba(24, 48, 78, .1);
+  --sg-chip: rgba(43, 106, 153, .07);
+  --sg-text: #1b2735;
+  --sg-muted: #4e5e70;
+  --sg-faint: #536375;
+  --sg-wall-ink: #1b2735;
+  --sg-wall-white-ink: #fbfcfe;
+  --sg-loading-bg: rgba(250, 252, 254, .92);
+  --sg-nav-scrim: rgb(17 38 62 / .74);
+  --sg-overlay: rgb(17 38 62 / .58);
+  --sg-line: rgba(43, 106, 153, .18);
+  --sg-shadow: 0 6px 22px -8px rgba(20, 44, 74, .16), 0 2px 6px rgba(20, 44, 74, .05);
+  --sg-shadow-strong: 0 14px 34px -10px rgba(20, 44, 74, .22), 0 3px 8px rgba(20, 44, 74, .08);
+  --sg-accent: #2f75a8;
+  --sg-accent-deep: #34495f;
+  --sg-accent-soft: #9cc2e2;
+  --sg-accent-2: #77a6cf;
+  --sg-accent-pale: #dce8f4;
+  --sg-accent-ink: #2b6a99;
+  --sg-warm: #2b6a99;
+  --sg-warm-bright: #8fc6ee;
+  --sg-warm-fill: #2f75a8;
+  --sg-filter-active: #2f75a8;
+  --sg-icon-time: #4e5e70;
+  --sg-icon-cate: #2f6f9f;
+  --sg-icon-tag: #2f6f9f;
+  --sg-icon-data: #4e5e70;
+  --sg-icon-mark: #2b6a99;
+  --sg-sakura: #dce8f4;
+  --sg-sakura-ink: #4e5e70;
+  --sg-wave-a: #77a6cf;
+  --sg-wave-b: #2b6a99;
+  --sg-heat-1: #d3e3f2;
+  --sg-heat-2: #9cc2e2;
+  --sg-heat-3: #4f8bbf;
+  --sg-heat-4: #22598a;
+  --sg-placeholder: rgba(43, 106, 153, .1);
+  --sg-placeholder-strong: rgba(119, 166, 207, .9);
+  --sg-shimmer: rgba(43, 106, 153, .14);
+}
+
+/* ---------- 樱粉 · 日间 ---------- */
+html:not(.dark)[data-sg-palette="sakura"] {
+  --sg-pal-tint: 58 24 40;
+  --sg-page: #f9eff3;
+  --sg-card: rgba(254, 252, 253, .97);
+  --sg-card-strong: rgba(254, 252, 253, .97);
+  --sg-panel: #fefbfc;
+  --sg-reading-surface: rgba(254, 252, 253, .97);
+  --sg-wall-surface: #f9eff3;
+  --sg-shadow-reading: 0 10px 36px -18px rgba(76, 30, 50, .2);
+  --sg-card-border: rgba(80, 34, 52, .11);
+  --sg-border-strong: rgba(80, 34, 52, .2);
+  --sg-border: rgba(80, 34, 52, .1);
+  --sg-chip: rgba(168, 69, 106, .07);
+  --sg-text: #32232a;
+  --sg-muted: #6a545e;
+  --sg-faint: #6c5761;
+  --sg-wall-ink: #32232a;
+  --sg-wall-white-ink: #fefbfc;
+  --sg-loading-bg: rgba(254, 251, 252, .92);
+  --sg-nav-scrim: rgb(58 24 40 / .72);
+  --sg-overlay: rgb(58 24 40 / .58);
+  --sg-line: rgba(168, 69, 106, .18);
+  --sg-shadow: 0 6px 22px -8px rgba(76, 30, 50, .15), 0 2px 6px rgba(76, 30, 50, .05);
+  --sg-shadow-strong: 0 14px 34px -10px rgba(76, 30, 50, .2), 0 3px 8px rgba(76, 30, 50, .08);
+  --sg-accent: #b24d74;
+  --sg-accent-deep: #5a3e4b;
+  --sg-accent-soft: #e8aac1;
+  --sg-accent-2: #d98aa8;
+  --sg-accent-pale: #f6e0e8;
+  --sg-accent-ink: #a8456a;
+  --sg-warm: #a8456a;
+  --sg-warm-bright: #f4a9c4;
+  --sg-warm-fill: #b24d74;
+  --sg-filter-active: #b24d74;
+  --sg-icon-time: #6a545e;
+  --sg-icon-cate: #a8456a;
+  --sg-icon-tag: #a8456a;
+  --sg-icon-data: #6a545e;
+  --sg-icon-mark: #a8456a;
+  --sg-sakura: #f6e0e8;
+  --sg-sakura-ink: #6a545e;
+  --sg-wave-a: #d98aa8;
+  --sg-wave-b: #a8456a;
+  --sg-heat-1: #f5d9e3;
+  --sg-heat-2: #e8aac1;
+  --sg-heat-3: #c76890;
+  --sg-heat-4: #94375b;
+  --sg-placeholder: rgba(168, 69, 106, .09);
+  --sg-placeholder-strong: rgba(217, 138, 168, .9);
+  --sg-shimmer: rgba(168, 69, 106, .13);
+}
+
+/* ---------- 青瓷 · 夜间 ---------- */
+html.dark[data-sg-palette="celadon"] {
+  --sg-pal-tint: 8 18 17;
+  --sg-page: #0f1918;
+  --sg-card: rgba(21, 33, 32, .98);
+  --sg-card-strong: rgba(26, 40, 39, .98);
+  --sg-card-image: linear-gradient(180deg, rgba(29, 44, 43, .99) 0%, rgba(23, 36, 35, .98) 36%, rgba(18, 29, 28, .99) 100%);
+  --sg-card-sheen: inset 0 1px 0 rgba(214, 240, 235, .07);
+  --sg-panel: rgba(18, 29, 28, .98);
+  --sg-reading-surface: rgba(21, 33, 32, .98);
+  --sg-card-border: rgba(214, 240, 235, .16);
+  --sg-border-strong: rgba(214, 240, 235, .3);
+  --sg-border: rgba(214, 240, 235, .12);
+  --sg-chip: rgba(214, 240, 235, .07);
+  --sg-line: rgba(214, 240, 235, .13);
+  --sg-text: #e4efed;
+  --sg-muted: #a1b5b1;
+  --sg-faint: #9aafab;
+  --sg-wall-white-ink: #f4fbfa;
+  --sg-nav-scrim: rgb(8 18 17 / .76);
+  --sg-overlay: rgb(8 18 17 / .62);
+  --sg-loading-bg: rgba(15, 25, 24, .92);
+  --sg-accent: #1d6e67;
+  --sg-accent-ink: #5fd0c6;
+  --sg-accent-deep: #c9ebe5;
+  --sg-accent-soft: #7a9f9a;
+  --sg-accent-2: #9ad8cf;
+  --sg-accent-pale: #d8eeea;
+  --sg-warm: #5fd0c6;
+  --sg-warm-bright: #8fe1d6;
+  --sg-warm-fill: #1d6e67;
+  --sg-filter-active: #1d6e67;
+  --sg-icon-time: #a9cbc5;
+  --sg-icon-cate: #5fd0c6;
+  --sg-icon-tag: #5fd0c6;
+  --sg-icon-data: #a1b5b1;
+  --sg-icon-mark: #5fd0c6;
+  --sg-sakura-ink: #a1b5b1;
+  --sg-wave-a: #5fd0c6;
+  --sg-wave-b: #9ad8cf;
+  --sg-ring: #0f1918;
+  --sg-cal-ink: #0f1918;
+  --sg-heat-1: #1b3532;
+  --sg-heat-2: #24544f;
+  --sg-heat-3: #328077;
+  --sg-heat-4: #5fd0c6;
+  --sg-placeholder: rgba(160, 200, 194, .12);
+  --sg-placeholder-strong: rgba(160, 200, 194, .82);
+  --sg-shimmer: rgba(160, 200, 194, .13);
+}
+
+/* ---------- 晴空 · 夜间 ---------- */
+html.dark[data-sg-palette="sky"] {
+  --sg-pal-tint: 8 14 24;
+  --sg-page: #0e1520;
+  --sg-card: rgba(20, 29, 41, .98);
+  --sg-card-strong: rgba(25, 36, 50, .98);
+  --sg-card-image: linear-gradient(180deg, rgba(28, 40, 56, .99) 0%, rgba(22, 32, 45, .98) 36%, rgba(17, 26, 37, .99) 100%);
+  --sg-card-sheen: inset 0 1px 0 rgba(214, 228, 245, .07);
+  --sg-panel: rgba(17, 26, 37, .98);
+  --sg-reading-surface: rgba(20, 29, 41, .98);
+  --sg-card-border: rgba(214, 228, 245, .16);
+  --sg-border-strong: rgba(214, 228, 245, .3);
+  --sg-border: rgba(214, 228, 245, .12);
+  --sg-chip: rgba(214, 228, 245, .07);
+  --sg-line: rgba(214, 228, 245, .13);
+  --sg-text: #e3ebf4;
+  --sg-muted: #a0b1c3;
+  --sg-faint: #9aabbe;
+  --sg-wall-white-ink: #f5f9fd;
+  --sg-nav-scrim: rgb(8 14 24 / .76);
+  --sg-overlay: rgb(8 14 24 / .62);
+  --sg-loading-bg: rgba(14, 21, 32, .92);
+  --sg-accent: #2a6595;
+  --sg-accent-ink: #7fb8e0;
+  --sg-accent-deep: #cfe1f2;
+  --sg-accent-soft: #7d93ab;
+  --sg-accent-2: #a6cbe9;
+  --sg-accent-pale: #dce8f4;
+  --sg-warm: #7fb8e0;
+  --sg-warm-bright: #a8d1f1;
+  --sg-warm-fill: #2a6595;
+  --sg-filter-active: #2a6595;
+  --sg-icon-time: #b0c6dc;
+  --sg-icon-cate: #7fb8e0;
+  --sg-icon-tag: #7fb8e0;
+  --sg-icon-data: #a0b1c3;
+  --sg-icon-mark: #7fb8e0;
+  --sg-sakura-ink: #a0b1c3;
+  --sg-wave-a: #7fb8e0;
+  --sg-wave-b: #a6cbe9;
+  --sg-ring: #0e1520;
+  --sg-cal-ink: #0e1520;
+  --sg-heat-1: #182b40;
+  --sg-heat-2: #20456a;
+  --sg-heat-3: #2f6aa0;
+  --sg-heat-4: #7fb8e0;
+  --sg-placeholder: rgba(166, 190, 216, .12);
+  --sg-placeholder-strong: rgba(166, 190, 216, .82);
+  --sg-shimmer: rgba(166, 190, 216, .13);
+}
+
+/* ---------- 樱粉 · 夜间 ---------- */
+html.dark[data-sg-palette="sakura"] {
+  --sg-pal-tint: 20 10 15;
+  --sg-page: #191115;
+  --sg-card: rgba(36, 24, 30, .98);
+  --sg-card-strong: rgba(43, 29, 36, .98);
+  --sg-card-image: linear-gradient(180deg, rgba(47, 32, 40, .99) 0%, rgba(38, 26, 32, .98) 36%, rgba(30, 20, 25, .99) 100%);
+  --sg-card-sheen: inset 0 1px 0 rgba(245, 222, 232, .07);
+  --sg-panel: rgba(30, 20, 25, .98);
+  --sg-reading-surface: rgba(36, 24, 30, .98);
+  --sg-card-border: rgba(245, 222, 232, .16);
+  --sg-border-strong: rgba(245, 222, 232, .3);
+  --sg-border: rgba(245, 222, 232, .12);
+  --sg-chip: rgba(245, 222, 232, .07);
+  --sg-line: rgba(245, 222, 232, .13);
+  --sg-text: #f4e8ed;
+  --sg-muted: #c0a8b2;
+  --sg-faint: #b9a1ab;
+  --sg-wall-white-ink: #fdf7f9;
+  --sg-nav-scrim: rgb(20 10 15 / .76);
+  --sg-overlay: rgb(20 10 15 / .62);
+  --sg-loading-bg: rgba(25, 17, 21, .92);
+  --sg-accent: #a3426a;
+  --sg-accent-ink: #eea0bc;
+  --sg-accent-deep: #f5d9e4;
+  --sg-accent-soft: #a88997;
+  --sg-accent-2: #f0bdd0;
+  --sg-accent-pale: #f6e0e8;
+  --sg-warm: #eea0bc;
+  --sg-warm-bright: #f6bfd2;
+  --sg-warm-fill: #a3426a;
+  --sg-filter-active: #a3426a;
+  --sg-icon-time: #d6bcc7;
+  --sg-icon-cate: #eea0bc;
+  --sg-icon-tag: #eea0bc;
+  --sg-icon-data: #c0a8b2;
+  --sg-icon-mark: #eea0bc;
+  --sg-sakura-ink: #c0a8b2;
+  --sg-wave-a: #eea0bc;
+  --sg-wave-b: #f0bdd0;
+  --sg-ring: #191115;
+  --sg-cal-ink: #191115;
+  --sg-heat-1: #3a2230;
+  --sg-heat-2: #5e3149;
+  --sg-heat-3: #93466c;
+  --sg-heat-4: #eea0bc;
+  --sg-placeholder: rgba(216, 180, 196, .12);
+  --sg-placeholder-strong: rgba(216, 180, 196, .82);
+  --sg-shimmer: rgba(216, 180, 196, .13);
+}
+
+/* ---------- 三套清新配色的共用处理 ---------- */
+html:is([data-sg-palette="celadon"], [data-sg-palette="sky"], [data-sg-palette="sakura"]) {
+  --sg-brand-rss: var(--sg-muted);
+  --sg-brand-github: var(--sg-text);
+  --sg-brand-mail: var(--sg-muted);
+  --sg-brand-bilibili: var(--sg-muted);
+  --sg-brand-twitter: var(--sg-muted);
+  --sg-brand-wechat: var(--sg-muted);
+  --sg-brand-qq: var(--sg-muted);
+  --sg-brand-leetcode: var(--sg-accent-2);
+  --sg-brand-link: var(--sg-muted);
+}
+
+/* 壁纸降饱和（Miraii：saturate .82 / contrast .94 / brightness .98），保留后台模糊档 */
+html:is([data-sg-palette="celadon"], [data-sg-palette="sky"], [data-sg-palette="sakura"]) .sg-bg-frame img {
+  filter: blur(var(--sg-bg-blur, 0px)) saturate(.82) contrast(.94) brightness(.98);
+}
+/* 日间壁纸纱：比纸墨更早、更实地铺页面底色，卡片之间露出的壁纸偏浅偏冷 */
+html:not(.dark):is([data-sg-palette="celadon"], [data-sg-palette="sky"], [data-sg-palette="sakura"]) body .sg-bg::after {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--sg-page) 16%, transparent),
+    color-mix(in srgb, var(--sg-page) 46%, transparent) 45%,
+    color-mix(in srgb, var(--sg-page) 58%, transparent));
+}
+/* 首屏遮罩、页脚暗纱换成该配色的深色调，透明度沿用原档位，白字对比不降 */
+html:is([data-sg-palette="celadon"], [data-sg-palette="sky"], [data-sg-palette="sakura"]) .sg-front::before {
+  background: rgb(var(--sg-pal-tint) / calc(var(--sg-front-veil, .52) + var(--sg-front-veil-extra, 0)));
+}
+html:not(.dark):is([data-sg-palette="celadon"], [data-sg-palette="sky"], [data-sg-palette="sakura"]) .sg-footer-zone::before {
+  background: rgb(var(--sg-pal-tint) / .46);
+}
+html.dark:is([data-sg-palette="celadon"], [data-sg-palette="sky"], [data-sg-palette="sakura"]) .sg-footer-zone::before {
+  background: linear-gradient(to top, color-mix(in srgb, var(--sg-page) 58%, transparent), transparent 62%);
+}
+
+/* 作者卡底色跟随页面底（日间提白一档），场景图的纱同步换色 */
+html:not(.dark):is([data-sg-palette="celadon"], [data-sg-palette="sky"], [data-sg-palette="sakura"]) .sg-profile {
+  --sg-profile-surface: color-mix(in srgb, var(--sg-page) 70%, #fff);
+}
+html.dark:is([data-sg-palette="celadon"], [data-sg-palette="sky"], [data-sg-palette="sakura"]) .sg-profile {
+  --sg-profile-surface: var(--sg-page);
+}
+
+/* 墨龙吊绳：原写死朱红，清新配色下改用强调实底 */
+html:is([data-sg-palette="celadon"], [data-sg-palette="sky"], [data-sg-palette="sakura"]) .sg-neko-rope {
+  background-color: var(--sg-warm-fill);
+}

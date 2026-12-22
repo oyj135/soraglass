@@ -7,6 +7,7 @@
  *           [data-sg-go-up] [data-sg-go-up-percent] [data-sg-go-down] [data-sg-assistant-open]
  * 昼夜 / 阅读模式按钮复用 core.ts 的 data-sg-theme-toggle / data-sg-readmode-toggle 挂点。
  * 2026-11-21：原左下角音乐馆圆钮（partials/toolbox.php）并入这里展开组的第一项。
+ * 2026-12-22：昼夜按钮下方加「配色」按钮与浮层（palette.ts），选项来自 sg_palettes()。
  *
  * 找「音乐」独立页的 permalink；找不到就不渲染这个按钮（与旧 toolbox.php 同逻辑）。 */
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
@@ -43,6 +44,22 @@ try {
       <?php echo sg_icon('sun', 'sg-i-sun'); ?>
       <?php echo sg_icon('moon', 'sg-i-moon'); ?>
     </button>
+    <div class="sg-palette" data-sg-palette-picker>
+      <button class="sg-rightside-btn" type="button" data-sg-palette-toggle aria-label="选择配色" title="配色" aria-expanded="false" aria-controls="sg-palette-panel">
+        <?php echo sg_icon('palette'); ?>
+      </button>
+      <div class="sg-palette-panel" id="sg-palette-panel" data-sg-palette-panel role="group" aria-label="主题配色" hidden>
+        <p class="sg-palette-title" aria-hidden="true">配色</p>
+        <div class="sg-palette-grid">
+          <?php foreach (sg_palettes() as $sgPaletteKey => $sgPaletteName) : ?>
+          <button class="sg-palette-option" type="button" data-sg-palette-option="<?php echo sg_e($sgPaletteKey); ?>" aria-pressed="false">
+            <span class="sg-palette-swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="sg-palette-name"><?php echo sg_e($sgPaletteName); ?></span>
+          </button>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </div>
     <?php if (sg_is_reading_page($this)) : ?>
     <button class="sg-rightside-btn" type="button" data-sg-readmode-toggle aria-label="切换阅读模式" aria-pressed="false">
       <?php echo sg_icon('book-open'); ?>

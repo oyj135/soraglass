@@ -84,6 +84,22 @@ function sg_opt(string $key, string $default = ''): string
 }
 
 /**
+ * 前台配色（2026-12-22）：键名同时用于后台下拉、<html data-sg-palette>、
+ * 首帧脚本白名单与 palettes.css 选择器，四处必须一致。paper 为原纸墨配色。
+ */
+function sg_palettes(): array
+{
+    return ['paper' => '纸墨', 'celadon' => '青瓷', 'sky' => '晴空', 'sakura' => '樱粉'];
+}
+
+/** 后台「默认配色」经白名单校验后的值，非法或未设置回落纸墨。 */
+function sg_palette_default(): string
+{
+    $palette = sg_opt('sgPalette', 'paper');
+    return array_key_exists($palette, sg_palettes()) ? $palette : 'paper';
+}
+
+/**
  * 占位图地址。
  *
  * 2026-11-13 第十六轮：**改成主题内置图**，不再引用 https://picsum.photos。

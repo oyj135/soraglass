@@ -17,6 +17,7 @@
     "test:analytics-client": "node scripts/test-analytics-client.mjs",
     "test:bar-chart-style": "node scripts/test-bar-chart-style.mjs",
     "test:overview": "node scripts/test-overview-browser.mjs",
+    "test:palette": "node scripts/test-palette.mjs",
     "release": "node scripts/release.mjs",
     "verify:browser": "node scripts/verify-browser.mjs"
   },

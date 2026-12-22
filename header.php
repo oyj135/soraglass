@@ -17,6 +17,10 @@ if (!in_array($sgBlur, ['none', 'soft', 'strong'], true)) {
     $sgBlur = 'none';
 }
 
+/* 前台配色（2026-12-22）：<html> 先带后台默认值，首帧脚本再换成访客存过的合法值。
+   PJAX 不覆盖这个属性，换页后保留访客当前选择。 */
+$sgPalette = sg_palette_default();
+
 /* 换页加载遮罩（2026-11-21，对齐源站 heo preloader）：圆头像 + 绿点，
    只在软换页（PJAX）时由 loading.ts 揭开/盖上，首屏不参与避免与开屏叠加。 */
 $sgLoadingAvatar = sg_media((string) sg_opt('sgAvatarUrl', ''), sg_theme_url('dist/img/avatar.svg'));
@@ -30,7 +34,7 @@ if ($sgFavicon === '') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="zh-CN" data-sg-blur="<?php echo sg_e($sgBlur); ?>">
+<html lang="zh-CN" data-sg-blur="<?php echo sg_e($sgBlur); ?>" data-sg-palette="<?php echo sg_e($sgPalette); ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -98,6 +102,11 @@ $sgOGTitle = $sgDocTitle !== '' ? $sgDocTitle : (string) $this->options->title;
   } catch (e) {
     if (!window.matchMedia('(prefers-color-scheme: light)').matches) { d.classList.add('dark'); }
   }
+  /* 配色只接受白名单里的键，非法值或存储不可用时保留后台默认 */
+  try {
+    var palette = localStorage.getItem('sg-palette');
+    if (<?php echo json_encode(array_keys(sg_palettes())); ?>.indexOf(palette) > -1) { d.setAttribute('data-sg-palette', palette); }
+  } catch (e) {}
   /* 对齐源站 SplashScreen：只在会话首次进入时挂开屏，站内切页立刻显形。
      这段必须同步执行——放到异步 JS 里就会先黑一帧。 */
   try {

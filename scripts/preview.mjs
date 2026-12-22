@@ -58,6 +58,7 @@ const icons = {
   music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7" cy="17" r="3"/><circle cx="18" cy="15" r="3"/><path d="M10 17V6l11-2v11"/></svg>',
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>',
   moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14a8 8 0 1 1-10-10 7 7 0 0 0 10 10z"/></svg>',
+  palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4.4-4.6 4.4h-1.9a1.7 1.7 0 0 0-1.3 2.8c.3.4.5.8.5 1.3 0 .9-.8 1.5-2.7 1.5z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
   prev: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h2v14H7zM19 5l-10 7 10 7z"/></svg>',
@@ -100,10 +101,12 @@ const NAV = [
   { name: '画廊', icon: icons.image, items: [['光影画廊', 'photowall']] },
   { name: '关于', icon: icons.user, items: [['自述', 'about'], ['友链', 'friends']] },
 ];
+/* 与 lib/config.php sg_palettes() 同序同键 */
+const PALETTES = [['paper', '纸墨'], ['celadon', '青瓷'], ['sky', '晴空'], ['sakura', '樱粉']];
 
 const navLink = (kind, slug, current) => `class="sg-${kind}-link${slug === current ? ' is-active' : ''}"${slug === current ? ' aria-current="page"' : ''} href="/preview-${slug}.html"`;
 const head = (title, current = 'index') => `<!DOCTYPE html>
-<html lang="zh-CN" class="dark sg-ready">
+<html lang="zh-CN" class="dark sg-ready" data-sg-palette="paper">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -206,6 +209,15 @@ const foot = (readmode = false) => `
   <div class="sg-rightside-hidden" id="sg-rightside-hidden" data-sg-rightside-hidden>
     <a class="sg-rightside-btn" data-sg-music-entry href="#" aria-label="音乐馆">${icons.music}</a>
     <button class="sg-rightside-btn" type="button" data-sg-theme-toggle aria-label="切换昼夜模式">${icons.sun.replace('<svg', '<svg class="sg-i-sun"')}${icons.moon.replace('<svg', '<svg class="sg-i-moon"')}</button>
+    <div class="sg-palette" data-sg-palette-picker>
+      <button class="sg-rightside-btn" type="button" data-sg-palette-toggle aria-label="选择配色" title="配色" aria-expanded="false" aria-controls="sg-palette-panel">${icons.palette}</button>
+      <div class="sg-palette-panel" id="sg-palette-panel" data-sg-palette-panel role="group" aria-label="主题配色" hidden>
+        <p class="sg-palette-title" aria-hidden="true">配色</p>
+        <div class="sg-palette-grid">
+          ${PALETTES.map(([key, name]) => `<button class="sg-palette-option" type="button" data-sg-palette-option="${key}" aria-pressed="false"><span class="sg-palette-swatch" aria-hidden="true"><i></i><i></i><i></i></span><span class="sg-palette-name">${name}</span></button>`).join('')}
+        </div>
+      </div>
+    </div>
     ${readmode ? `<button class="sg-rightside-btn" type="button" data-sg-readmode-toggle aria-label="切换阅读模式" aria-pressed="false">${icons.bookOpen}</button>` : ''}
     <button class="sg-rightside-btn sg-rightside-down" type="button" data-sg-go-down aria-label="直达底部">${icons.arrowDown}</button>
   </div>
