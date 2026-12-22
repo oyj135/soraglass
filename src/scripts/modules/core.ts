@@ -41,7 +41,7 @@ function initReadMode(): void {
 }
 
 /**
- * 分段控件（关于页「自我介绍 / 研究动态」、知识档案「中枢链路 / 矩阵网格」）。
+ * 分段控件（用于仍保留分段面板的页面）。
  *
  * DOM 契约：
  *   <div class="sg-seg" data-sg-seg="<组名>">
@@ -179,11 +179,7 @@ function initSplash(): void {
  * 热力图默认滚到最右侧（最近的日子）。
  *
  * 一年 53 列 × 14px 在窄屏放不下，源站也是直接 scrollLeft = scrollWidth。
- *
- * 坑：关于页把热力图放在「研究动态」面板里，首次加载时该面板是 hidden，
- * display:none 的子树没有布局，scrollWidth 恒为 0 —— 单靠 rAF 会滚不动，
- * 面板一显示就停在一年前那一端。所以这里用 ResizeObserver 监听容器，
- * 等它真正拿到宽度（面板被切出来）再滚一次；再不济还有标签按钮点击兜底。
+ * ResizeObserver 用来覆盖字体、容器和响应式布局完成后的宽度变化。
  */
 function initHeat(): void {
   document.querySelectorAll<HTMLElement>('[data-sg-heat]').forEach((el) => {
@@ -206,34 +202,8 @@ function initHeat(): void {
       ro.observe(el); onPageDispose(() => ro.disconnect());
     }
 
-    document.querySelectorAll<HTMLElement>('[data-sg-seg-btn]').forEach((btn) => {
-      pageOn(btn, 'click', () => pageTimeout(toEnd, 80));
-    });
-
     // 兜底：不支持 ResizeObserver 的老浏览器，滚动容器一旦能滚就补一次
     pageOn(el, 'scroll', () => { done = true; }, { passive: true, once: true });
-  });
-}
-
-
-function initAboutFlip(): void {
-  document.querySelectorAll<HTMLElement>('.sg-about-flip').forEach((card) => {
-    const toggle = (): void => {
-      const flipped = card.classList.toggle('is-flipped');
-      card.setAttribute('aria-label', flipped
-        ? '作者名片，已翻面；点击查看作者身份'
-        : '作者名片，点击翻面查看联系方式');
-    };
-    pageOn(card, 'click', (event) => {
-      if ((event.target as HTMLElement).closest('a')) return;
-      toggle();
-    });
-    pageOn(card, 'keydown', (event) => {
-      const key = (event as KeyboardEvent).key;
-      if (key !== 'Enter' && key !== ' ') return;
-      event.preventDefault();
-      toggle();
-    });
   });
 }
 
@@ -246,6 +216,5 @@ export function initCore(): void {
   initSplash();
   initSegments();
   initHeat();
-  initAboutFlip();
   initImageFallback();
 }

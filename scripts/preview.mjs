@@ -820,125 +820,7 @@ const photowallPage = `${head('光影画廊 - Soraglass')}
 </main>
 ${foot()}`;
 
-const aboutPage = `${head('关于 - Soraglass')}
-<main class="sg-main sg-main--narrow" data-sg-page="about" data-sg-grid>
-  <article class="sg-glass sg-about">
-    <div class="sg-about-banner">
-      <img src="${IMG.bg}" alt="关于">
-      <div class="sg-about-veil"></div>
-      <a class="sg-about-back" href="#">${icons.arrowLeft}返回首页</a>
-    </div>
-    <div class="sg-about-inner">
-      <div class="sg-about-avatar"><img src="${IMG.avatar}" alt="Xinghuisama"></div>
-      <div class="sg-about-head">
-        <div class="sg-about-title">
-          <h1>关于我</h1>
-          <p class="sg-about-eyebrow">Hello World, I'm Xinghuisama</p>
-          <p class="sg-about-signature">在空璃里写代码、拍照片、记碎碎念。白天做工程，夜里调颜色。</p>
-          <ul class="sg-about-status" aria-label="当前状态"><li>写代码</li><li>调颜色</li><li>记录日常</li></ul>
-        </div>
-        <div class="sg-seg" data-sg-seg="tab" role="tablist" aria-label="关于页分区">
-          <button class="sg-seg-btn is-active" type="button" role="tab" data-sg-seg-btn="intro" aria-selected="true">自我介绍</button>
-          <button class="sg-seg-btn" type="button" role="tab" data-sg-seg-btn="activity" aria-selected="false">研究动态</button>
-        </div>
-      </div>
-      <hr class="sg-about-rule">
-      <div class="sg-about-panel" data-sg-seg-panel="tab:intro">
-        <section class="sg-about-intro">
-          <h2 class="sg-about-block-title"><span class="sg-about-seal" aria-hidden="true">璃</span>关于我</h2>
-          <div class="sg-prose sg-about-prose" data-sg-article>
-            <h2>个人简介</h2>
-            <p>在空璃里写代码、拍照片、记碎碎念。白天做工程，夜里调颜色。</p>
-            <h2>研究方向</h2>
-            <p>前端渲染性能、毛玻璃层级、中文自托管字体分片。</p>
-            <ul><li>Typecho 主题工程化</li><li>Vite 构建与资源哈希</li><li>无障碍与 reduced-motion</li></ul>
-          </div>
-        </section>
-        <section class="sg-about-motto" aria-label="座右铭">
-          <span class="sg-about-motto-note" aria-hidden="true">座右铭</span>
-          <p class="sg-about-motto-text">把毛玻璃调成呼吸的频率</p>
-          <span class="sg-about-motto-seal" aria-hidden="true">印</span>
-        </section>
-        <div class="sg-about-bento">
-          <article class="sg-about-tile sg-about-tile--doing">
-            <span class="sg-about-tile-mark" aria-hidden="true">${icons.code}</span>
-            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.code}</span>正在做<span class="sg-about-now" aria-hidden="true"></span></h2>
-            <p>打磨 Soraglass 主题，偶尔写点关于前端与设计的小实验。</p>
-          </article>
-          <article class="sg-about-tile sg-about-tile--likes">
-            <span class="sg-about-tile-mark" aria-hidden="true">${icons.heart}</span>
-            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.heart}</span>喜欢的事</h2>
-            <p>摄影、夜景、雨声，以及所有让界面更安静的小细节。</p>
-          </article>
-          <article class="sg-about-tile sg-about-tile--reading">
-            <span class="sg-about-tile-mark" aria-hidden="true">${icons.bookOpen}</span>
-            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.bookOpen}</span>在读</h2>
-            <p>《玻璃的呼吸》</p>
-          </article>
-          <article class="sg-about-tile sg-about-tile--listening">
-            <span class="sg-about-tile-mark" aria-hidden="true">${icons.music}</span>
-            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.music}</span>在听</h2>
-            <p>坂本龙一 - Aqua</p>
-          </article>
-          <article class="sg-about-tile sg-about-tile--place">
-            <span class="sg-about-tile-mark" aria-hidden="true">${icons.mapPin}</span>
-            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.mapPin}</span>坐标</h2>
-            <p>杭州 · 中国</p>
-          </article>
-          <article class="sg-about-tile sg-about-tile--tools">
-            <span class="sg-about-tile-mark" aria-hidden="true">${icons.settings}</span>
-            <h2 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.settings}</span>工具箱</h2>
-            <p>Typecho / Vite / Tailwind</p>
-          </article>
-        </div>
-        <section class="sg-about-flip" tabindex="0" aria-label="作者名片，悬停或聚焦翻面查看联系方式">
-          <div class="sg-about-flip-inner">
-            <div class="sg-about-flip-face sg-about-flip-face--front">
-              <h2 class="sg-about-flip-name"><span class="sg-about-seal" aria-hidden="true">信</span>Xinghuisama</h2>
-              <p class="sg-about-flip-hint">悬停 / 点按翻面 · 联系方式</p>
-            </div>
-            <div class="sg-about-flip-face sg-about-flip-face--back">
-              <div class="sg-about-contact-copy">
-                <h2 class="sg-about-block-title"><span class="sg-about-seal sg-about-seal--quiet" aria-hidden="true">信</span>联系方式</h2>
-                <p>欢迎通过下面的方式找到我。</p>
-              </div>
-              <div class="sg-about-pills">
-                <a class="sg-about-pill sg-social--github" href="#" aria-label="GitHub">${icons.github}<span>GitHub</span></a>
-                <a class="sg-about-pill sg-social--bilibili" href="#" aria-label="B站">${icons.bilibili}<span>B站</span></a>
-                <a class="sg-about-pill sg-social--rss" href="#" aria-label="RSS">${icons.rss}<span>RSS</span></a>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section class="sg-about-projects">
-          <div class="sg-about-projects-head"><h2 class="sg-about-projects-title">精选项目</h2><a class="sg-about-projects-more" href="#">全部项目 →</a></div>
-          <div class="sg-about-projects-grid">
-            <a class="sg-about-project" href="#"><b>soraglass</b><span>Typecho 主题：东方纸墨配色与实色卡面。</span></a>
-            <a class="sg-about-project" href="#"><b>SoraglassGallery</b><span>配套相册插件：画廊、灯箱与原图直链。</span></a>
-            <a class="sg-about-project" href="#"><b>sg-stats</b><span>站点统计小工具：字数、热力图与年度产出。</span></a>
-          </div>
-        </section>
-      </div>
-      <div class="sg-about-panel" data-sg-seg-panel="tab:activity" hidden>
-        <section class="sg-heat">
-          <h3 class="sg-heat-title">${icons.clock}15 次更新 <span>· 近一年</span></h3>
-          <div class="sg-heat-scroll">
-            <div class="sg-heat-grid">
-              ${Array.from({ length: 371 }, (_, i) => `<i class="sg-heat-cell" data-level="${i % 37 === 0 ? 3 : i % 11 === 0 ? 2 : i % 5 === 0 ? 1 : 0}"></i>`).join('')}
-            </div>
-          </div>
-          <div class="sg-heat-legend"><span>少</span><i class="sg-heat-cell" data-level="0"></i><i class="sg-heat-cell" data-level="1"></i><i class="sg-heat-cell" data-level="2"></i><i class="sg-heat-cell" data-level="3"></i><i class="sg-heat-cell" data-level="4"></i><span>多</span></div>
-        </section>
-        <ul class="sg-about-feed">
-          <li class="sg-about-feed-item"><time>2026-01-12 21:40</time><a href="#">把毛玻璃调成呼吸的频率</a><p>背景渐变 15 秒一轮，卡片模糊固定在 12px。</p></li>
-          <li class="sg-about-feed-item"><time>2026-01-10 18:02</time><a href="#">Typecho 主题里那些会踩的坑</a><p>自定义模板必须写 @package custom。</p></li>
-        </ul>
-      </div>
-    </div>
-  </article>
-</main>
-${foot()}`;
-
+const aboutPage = `${head('关于 - Soraglass')}\n<main class="sg-main sg-main--narrow" data-sg-page="about" data-sg-grid>\n  <article class="sg-glass sg-about">\n    <div class="sg-about-banner">\n      <img src="${IMG.bg}" alt="关于">\n      <div class="sg-about-veil"></div>\n      <div class="sg-about-banner-copy"><span class="sg-about-banner-label">ABOUT / 自述</span><a class="sg-about-back" href="#">${icons.arrowLeft}返回首页</a></div>\n    </div>\n    <div class="sg-about-inner">\n      <header class="sg-about-hero">\n        <div class="sg-about-avatar"><img src="${IMG.avatar}" alt="Xinghuisama"><span class="sg-about-avatar-dot" aria-hidden="true"></span></div>\n        <div class="sg-about-head">\n          <div class="sg-about-title">\n            <p class="sg-about-eyebrow">Hello World, I'm Xinghuisama</p>\n            <h1>关于我</h1>\n            <p class="sg-about-signature">在空璃里写代码、拍照片、记碎碎念。白天做工程，夜里调颜色。</p>\n            <ul class="sg-about-status" aria-label="当前状态"><li>写代码</li><li>调颜色</li><li>记录日常</li></ul>\n          </div>\n          <nav class="sg-about-actions" aria-label="关于页快捷入口"><a class="sg-about-action" href="#">回到首页 ${icons.chevronRight}</a><a class="sg-about-action sg-about-action--quiet" href="#about-projects">查看项目 ${icons.arrowUpRight}</a></nav>\n        </div>\n      </header>\n      <dl class="sg-about-stats" aria-label="关于页统计"><div class="sg-about-stat"><dt>过去一年文章</dt><dd>42</dd></div><div class="sg-about-stat"><dt>精选项目</dt><dd>3</dd></div><div class="sg-about-stat"><dt>公开链接</dt><dd>5</dd></div></dl>\n      <div class="sg-about-rule" aria-hidden="true"></div>\n      <div class="sg-about-sections">\n        <section id="about-profile" class="sg-about-section sg-about-intro">\n          <div class="sg-about-section-heading"><p class="sg-about-kicker">01 / PROFILE</p><h2 class="sg-about-section-title">关于我</h2><p class="sg-about-section-desc">这里记录正在学习的东西，也保留日常生活留下的光。</p></div>\n          <div class="sg-about-intro-grid"><div class="sg-prose sg-about-prose" data-sg-article><p>在空璃里写代码、拍照片、记碎碎念。白天做工程，夜里调颜色。</p><h2>正在关注</h2><p>前端渲染性能、毛玻璃层级、中文自托管字体分片。</p><ul><li>Typecho 主题工程化</li><li>Vite 构建与资源哈希</li><li>无障碍与 reduced-motion</li></ul></div><aside class="sg-about-motto" aria-label="座右铭"><span class="sg-about-motto-note">座右铭</span><p class="sg-about-motto-text">把毛玻璃调成呼吸的频率</p><span class="sg-about-motto-seal" aria-hidden="true">印</span></aside></div>\n        </section>\n        <section id="about-now" class="sg-about-section"><div class="sg-about-section-heading"><p class="sg-about-kicker">02 / NOW</p><h2 class="sg-about-section-title">现在的我</h2><p class="sg-about-section-desc">一些正在发生的小事，组成了这段时间的生活。</p></div><div class="sg-about-bento"><article class="sg-about-tile sg-about-tile--doing"><span class="sg-about-tile-mark" aria-hidden="true">${icons.code}</span><h3 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.code}</span>正在做<span class="sg-about-now" aria-hidden="true"></span></h3><p>打磨 Soraglass 主题，偶尔写点关于前端与设计的小实验。</p></article><article class="sg-about-tile sg-about-tile--likes"><span class="sg-about-tile-mark" aria-hidden="true">${icons.heart}</span><h3 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.heart}</span>喜欢的事</h3><p>摄影、夜景、雨声，以及所有让界面更安静的小细节。</p></article><article class="sg-about-tile sg-about-tile--reading"><span class="sg-about-tile-mark" aria-hidden="true">${icons.bookOpen}</span><h3 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.bookOpen}</span>在读</h3><p>《玻璃的呼吸》</p></article><article class="sg-about-tile sg-about-tile--listening"><span class="sg-about-tile-mark" aria-hidden="true">${icons.music}</span><h3 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.music}</span>在听</h3><p>坂本龙一 - Aqua</p></article><article class="sg-about-tile sg-about-tile--place"><span class="sg-about-tile-mark" aria-hidden="true">${icons.mapPin}</span><h3 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.mapPin}</span>坐标</h3><p>杭州 · 中国</p></article><article class="sg-about-tile sg-about-tile--tools"><span class="sg-about-tile-mark" aria-hidden="true">${icons.settings}</span><h3 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true">${icons.settings}</span>工具箱</h3><p>Typecho / Vite / Tailwind</p></article></div></section>\n        <section id="about-contact" class="sg-about-contact" aria-label="联系方式"><div><p class="sg-about-kicker">LET'S CONNECT</p><h2 class="sg-about-section-title">保持联系</h2><p class="sg-about-contact-copy">欢迎通过下面的公开链接找到我。</p></div><div class="sg-about-pills"><a class="sg-about-pill" href="#" aria-label="GitHub">${icons.github}<span>GitHub</span></a><a class="sg-about-pill" href="#" aria-label="B站">${icons.bilibili}<span>B站</span></a><a class="sg-about-pill" href="#" aria-label="RSS">${icons.rss}<span>RSS</span></a></div></section>\n        <section id="about-projects" class="sg-about-section sg-about-projects"><div class="sg-about-section-heading sg-about-section-heading--row"><div><p class="sg-about-kicker">03 / SELECTED WORK</p><h2 class="sg-about-section-title">精选项目</h2><p class="sg-about-section-desc">把长期维护的东西放在这里，方便从一个入口继续往下看。</p></div><a class="sg-about-projects-more" href="#">全部项目 ${icons.arrowUpRight}</a></div><div class="sg-about-projects-grid"><a class="sg-about-project" href="#"><span class="sg-about-project-index">01</span><h3>soraglass</h3><span>Typecho 主题：东方纸墨配色与实色卡面。</span><span class="sg-about-project-arrow" aria-hidden="true">${icons.arrowUpRight}</span></a><a class="sg-about-project" href="#"><span class="sg-about-project-index">02</span><h3>SoraglassGallery</h3><span>配套相册插件：画廊、灯箱与原图直链。</span><span class="sg-about-project-arrow" aria-hidden="true">${icons.arrowUpRight}</span></a><a class="sg-about-project" href="#"><span class="sg-about-project-index">03</span><h3>sg-stats</h3><span>站点统计小工具：字数、热力图与年度产出。</span><span class="sg-about-project-arrow" aria-hidden="true">${icons.arrowUpRight}</span></a></div></section>\n        <section id="about-activity" class="sg-about-section sg-about-activity"><div class="sg-about-section-heading sg-about-section-heading--row"><div><p class="sg-about-kicker">04 / ACTIVITY</p><h2 class="sg-about-section-title">创作轨迹</h2><p class="sg-about-section-desc">近一年发布的文章与碎语，按时间留下足迹。</p></div><a class="sg-about-projects-more" href="#">查看全部动态 ${icons.arrowUpRight}</a></div><section class="sg-heat" aria-label="近一年文章热力图"><h3 class="sg-heat-title">${icons.clock}<span class="sg-heat-count">42</span> 篇文章 <span class="sg-heat-caption">· 近一年</span></h3><div class="sg-heat-scroll" data-sg-heat><div class="sg-heat-inner"><div class="sg-heat-months" aria-hidden="true"><span>1月</span><span></span><span>2月</span><span></span><span>3月</span></div><div class="sg-heat-body"><div class="sg-heat-weekdays" aria-hidden="true"><span></span><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span></div><div class="sg-heat-grid" role="img" aria-label="按日统计的年度文章热力图">${Array.from({ length: 196 }, (_, i) => `<i class="sg-heat-cell" data-level="${i % 37 === 0 ? 3 : i % 11 === 0 ? 2 : i % 5 === 0 ? 1 : 0}"></i>`).join('')}</div></div></div></div><div class="sg-heat-legend" aria-hidden="true"><span>少</span><i class="sg-heat-cell" data-level="0"></i><i class="sg-heat-cell" data-level="1"></i><i class="sg-heat-cell" data-level="2"></i><i class="sg-heat-cell" data-level="3"></i><i class="sg-heat-cell" data-level="4"></i><span>多</span></div></section><div class="sg-timeline" aria-label="最近更新"><a class="sg-timeline-node" href="#"><span class="sg-timeline-dot" aria-hidden="true"></span><span class="sg-timeline-card"><span class="sg-timeline-who"><img class="sg-timeline-avatar" src="${IMG.avatar}" alt=""><span class="sg-timeline-names"><b>Xinghuisama</b><em class="is-indigo">更新了 文章</em></span></span><span class="sg-timeline-sep" aria-hidden="true"></span><span class="sg-timeline-title">《把毛玻璃调成呼吸的频率》</span><time class="sg-timeline-time" datetime="2026-01-12">2026-01-12</time></span></a><a class="sg-timeline-node" href="#"><span class="sg-timeline-dot" aria-hidden="true"></span><span class="sg-timeline-card"><span class="sg-timeline-who"><img class="sg-timeline-avatar" src="${IMG.avatar}" alt=""><span class="sg-timeline-names"><b>Xinghuisama</b><em class="is-pink">记录了 碎语</em></span></span><span class="sg-timeline-title is-empty"></span><time class="sg-timeline-time" datetime="2026-01-10">2026-01-10</time></span></a></div></section>\n      </div>\n    </div>\n  </article>\n</main>\n${foot()}`;
 const timelinePage = `${head('知识档案 - Soraglass')}
 <main id="sg-main" tabindex="-1" class="sg-main sg-main--wide sg-main--pad sg-archive" data-sg-page="timeline" data-sg-archive data-sg-grid>
   ${pageHead('知识档案', '总计 4 篇研究记录')}
@@ -1237,7 +1119,7 @@ const sgExpect = {
   'preview-time.html': ['sg-time-ms-tag'],
   'preview-post.html': ['sg-prose'],
   'preview-search.html': ['sg-search-page-form', 'data-sg-page="search"', 'sg-reading-list'],
-  'preview-about.html': ['sg-about-signature', 'sg-about-status', 'sg-about-intro', 'sg-about-seal', 'sg-about-motto', 'sg-about-bento', 'sg-about-tile--doing', 'sg-about-flip-face--back', 'sg-about-pill', 'sg-about-project" href'],
+  'preview-about.html': ['sg-about-signature', 'sg-about-status', 'sg-about-stats', 'sg-about-intro-grid', 'sg-about-bento', 'sg-about-tile--doing', 'sg-about-contact', 'sg-about-pill', 'sg-about-project-index', 'sg-about-activity', 'data-sg-heat', '创作轨迹'],
   'preview-friends.html': ['sg-flink-list', 'sg-flink-shot', 'sg-flink-icon', 'data-lazy-src'],
 };
 for (const [sgFile, sgSelectors] of Object.entries(sgExpect)) {

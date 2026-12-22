@@ -15,7 +15,7 @@ if (!isset($sgWeeks, $sgHeat) || !is_array($sgWeeks) || !is_array($sgHeat)) retu
     </div>
     <div class="sg-heat-body">
       <div class="sg-heat-weekdays" aria-hidden="true"><span></span><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span></div>
-      <div class="sg-heat-grid" role="img" aria-label="按日统计的年度创作热力图">
+      <div class="sg-heat-grid" role="img" aria-label="按日统计的年度文章热力图">
         <?php foreach ($sgWeeks as $sgWeekDays) : ?>
           <?php foreach ($sgWeekDays as $sgTs) : ?>
             <?php if ($sgTs === null) : ?>
