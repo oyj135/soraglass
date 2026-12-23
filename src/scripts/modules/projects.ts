@@ -30,6 +30,7 @@ const clamp = (n: number, min: number, max: number): number => Math.max(min, Mat
 const hash = (value: string): number => Array.from(value).reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % 1000 / 1000;
 const count = (value: unknown): number => typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
 const text = (value: unknown): string => typeof value === 'string' ? value : '';
+const languageKey = (value: string): string => value.trim().toLocaleLowerCase();
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', value = ''): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   element.className = className;
@@ -52,6 +53,11 @@ function recentUpdate(value: unknown): boolean {
   return age >= 0 && age <= 30 * 86400000;
 }
 
+function projectColor(value: unknown): string {
+  const color = text(value);
+  return /^(?:#[0-9a-f]{6}|var\(--sg-[a-z0-9-]+\))$/i.test(color) ? color : '#b9a8f5';
+}
+
 export function initProjects(root: HTMLElement): void {
   if (root.classList.contains('is-ready') || typeof HTMLDialogElement === 'undefined') return;
   const query = <T extends HTMLElement>(name: string): T | null => root.querySelector<T>('[data-sg-projects-' + name + ']');
@@ -68,17 +74,17 @@ export function initProjects(root: HTMLElement): void {
   const list = query<HTMLElement>('list');
   const result = query<HTMLElement>('result');
   const noMatch = query<HTMLElement>('no-match');
-  if (!data || !atlas || !sky || !layer || !lines || !workspace || !directory || !detail || !toggle || !search || !list || !result || !noMatch) return;
+  const heading = root.querySelector<HTMLElement>('.sg-projects-heading');
+  if (!data || !atlas || !sky || !layer || !lines || !workspace || !directory || !detail || !toggle || !search || !list || !result || !noMatch || !heading) return;
   const raw: unknown = JSON.parse(data.textContent || '[]');
   if (!Array.isArray(raw)) return;
   const projects: Project[] = raw.filter((item): item is ProjectData => !!item && typeof item === 'object' && typeof item.name === 'string' && !!item.name.trim()).map((item, id) => ({
     ...item, id, name: item.name.trim(), language: text(item.language).trim() || '其他作品',
-    color: /^(?:#[0-9a-f]{6}|var\(--sg-[a-z0-9-]+\))$/i.test(text(item.color)) ? text(item.color) : '#b9a8f5',
+    color: projectColor(item.color),
     stars: count(item.stars), tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === 'string') : [],
     recent: !item.archived && recentUpdate(item.updated),
   }));
   const featured = projects.filter(project => project.featured);
-  const labeled = new Set(featured.slice(0, 4).map(project => project.id));
   const grouped = new Map<string, Project[]>();
   projects.forEach(project => {
     const key = project.language.toLocaleLowerCase();
@@ -87,16 +93,45 @@ export function initProjects(root: HTMLElement): void {
   });
   const groups = Array.from(grouped.values()).map(items => ({ language: items[0].language, color: items[0].color, items: items.slice().sort((a, b) => b.stars - a.stars) }));
   const clusters: Constellation[] = [];
-  // 大量同语言项目分成小星团，避免一个圆周堆叠几十个点击区域。
+  // 每个星团有独立的文字占位；同语言项目较多时分段，避免无限拉长单列。
   groups.forEach(group => { for (let i = 0; i < group.items.length; i += 4) clusters.push({ ...group, items: group.items.slice(i, i + 4) }); });
+
+  const languageNav = node('nav', 'sg-projects-language-nav');
+  languageNav.setAttribute('aria-label', '按语言聚焦星座');
+  const languageButtons = new Map<string, HTMLButtonElement>();
+  const makeLanguageButton = (key: string, label: string, total: number): HTMLButtonElement => {
+    const button = node('button', '', label + ' ' + total);
+    button.type = 'button'; button.dataset.sgProjectsLanguage = key;
+    button.setAttribute('aria-pressed', String(key === 'all'));
+    languageButtons.set(key, button); languageNav.append(button); return button;
+  };
+  makeLanguageButton('all', '全部星座', projects.length);
+  groups.forEach(group => makeLanguageButton(languageKey(group.language), group.language, group.items.length));
+  heading.append(languageNav);
+  const intro = node('div', 'sg-projects-intro');
+  heading.replaceWith(intro); intro.append(heading);
+  const observation = node('aside', 'sg-projects-observation');
+  const observationKicker = node('p', 'sg-projects-observation-kicker', '当前主星');
+  const observationName = node('h2', 'sg-projects-observation-name'); observationName.dataset.sgProjectsObservationName = '';
+  const observationDescription = node('p', 'sg-projects-observation-description'); observationDescription.dataset.sgProjectsObservationDescription = '';
+  const totalStars = projects.reduce((sum, project) => sum + project.stars, 0);
+  const observationMeta = node('p', 'sg-projects-observation-meta', projects.length + ' 个项目 · ' + groups.length + ' 种语言 · ' + totalStars + ' 星标');
+  const observationOpen = node('button', 'sg-projects-observation-open', '查看项目详情');
+  observationOpen.type = 'button'; observationOpen.dataset.sgProjectsObservationOpen = '';
+  observation.append(observationKicker, observationName, observationDescription, observationMeta, observationOpen);
+  intro.append(observation);
   const stars = new Map<number, HTMLButtonElement>();
   const rows = new Map<number, HTMLButtonElement>();
-  const labels: HTMLElement[] = [];
+  const fields: HTMLElement[] = [];
   const positions = new Map<number, [number, number]>();
   const compact = window.matchMedia('(max-width: 900px)');
   let compactState = compact.matches;
   let selected: number | null = null;
   let opener: HTMLElement | null = null;
+  let previewId: number | null = featured[0]?.id ?? projects[0]?.id ?? null;
+  let pointerLanguage = '';
+  let focusLanguage = '';
+  let lockedLanguage = '';
   let filter = 'all';
   let roving = projects[0]?.id ?? 0;
   let framePending = false;
@@ -106,10 +141,51 @@ export function initProjects(root: HTMLElement): void {
     roving = id;
     stars.forEach((star, key) => { star.tabIndex = key === id ? 0 : -1; });
   }
+  function updatePreview(id: number): void {
+    const project = projects[id];
+    if (!project) return;
+    previewId = id;
+    observationName.textContent = project.name;
+    observationDescription.textContent = text(project.description) || '这个项目暂时没有简介，点开后可以查看完整资料。';
+    observationMeta.textContent = project.language + ' · ★ ' + project.stars + (project.recent ? ' · 近期更新' : '');
+    observation.style.setProperty('--sg-lang', project.color);
+    observationOpen.setAttribute('aria-label', '查看 ' + project.name + ' 详情');
+  }
+  function restoreFocusedPreview(): void {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLButtonElement) || !active.matches('.sg-projects-star')) return;
+    const id = Number(active.dataset.sgProjectId);
+    if (Number.isInteger(id)) updatePreview(id);
+  }
+  function focusedLanguage(): string {
+    if (lockedLanguage) return lockedLanguage;
+    if (pointerLanguage) return pointerLanguage;
+    if (focusLanguage) return focusLanguage;
+    return selected === null ? '' : languageKey(projects[selected].language);
+  }
+  function syncFocusState(): void {
+    const activeLanguage = focusedLanguage();
+    // The root data attribute and aria-pressed describe only the persistent lock;
+    // pointer and keyboard focus are transient visual emphasis.
+    root.dataset.sgProjectsLanguage = lockedLanguage || 'all';
+    stars.forEach((star, id) => {
+      const outside = !!activeLanguage && languageKey(projects[id].language) !== activeLanguage;
+      star.classList.toggle('is-outside-language', outside);
+    });
+    root.querySelectorAll<HTMLElement>('.sg-projects-cluster').forEach(cluster => {
+      cluster.classList.toggle('is-outside-language', !!activeLanguage && cluster.dataset.sgProjectsLanguage !== activeLanguage);
+    });
+    lines!.querySelectorAll<SVGLineElement>('line').forEach(line => {
+      const same = !!activeLanguage && line.dataset.language === activeLanguage;
+      line.classList.toggle('is-active', same);
+      line.classList.toggle('is-outside-language', !!activeLanguage && !same);
+    });
+    languageButtons.forEach((button, key) => button.setAttribute('aria-pressed', String(lockedLanguage ? key === lockedLanguage : key === 'all')));
+  }
   function markSelected(): void {
     stars.forEach((star, id) => star.setAttribute('aria-pressed', String(id === selected)));
     rows.forEach((row, id) => row.setAttribute('aria-pressed', String(id === selected)));
-    lines!.querySelectorAll<SVGLineElement>('line').forEach(line => line.classList.toggle('is-active', selected !== null && line.dataset.language === projects[selected].language));
+    syncFocusState();
   }
   function updateLock(): void {
     root.classList.toggle('has-modal', compact.matches && (directory!.open || detail!.open));
@@ -133,8 +209,9 @@ export function initProjects(root: HTMLElement): void {
     if (!detail!.open || compact.matches || selected === null) return;
     const button = stars.get(selected);
     if (!button) return;
-    const starRect = button.getBoundingClientRect(), workRect = workspace!.getBoundingClientRect();
-    const x = starRect.left - workRect.left + 22, y = starRect.top - workRect.top + 22;
+    const starRect = button.querySelector<HTMLElement>('.sg-projects-star-core')!.getBoundingClientRect();
+    const workRect = workspace!.getBoundingClientRect();
+    const x = starRect.left - workRect.left + starRect.width / 2, y = starRect.top - workRect.top + starRect.height / 2;
     const width = detail!.offsetWidth, height = detail!.offsetHeight;
     const left = x + 28 + width <= sky!.clientWidth - 14 ? x + 28 : x - 28 - width;
     detail!.style.left = clamp(left, 14, sky!.clientWidth - width - 14) + 'px';
@@ -144,47 +221,43 @@ export function initProjects(root: HTMLElement): void {
   function layout(): void {
     const width = sky!.clientWidth;
     if (!width) return;
-    const wide = width >= 1000, narrow = width < 600;
-    const cols = wide ? 4 : width >= 680 ? 3 : 2;
-    const totalRows = Math.max(3, Math.ceil(clusters.length / cols));
-    const maxItems = Math.max(1, ...clusters.map(group => group.items.length));
-    const minCell = narrow ? Math.max(150, maxItems * 62 + 20) : 180;
-    const headingHeight = narrow ? 220 : 230;
-    const minHeight = Math.max(narrow ? 780 : 720, headingHeight + totalRows * minCell + 72);
-    sky!.style.minHeight = minHeight + 'px';
-    const height = sky!.clientHeight;
-    const padX = Math.max(28, width * .055), top = headingHeight, bottom = 85;
-    const cellW = (width - 2 * padX) / cols, cellH = (height - top - bottom) / totalRows;
-    const preferred = wide ? [5, 2, 9, 7, 0, 10, 4, 3, 11, 1, 6, 8] : [4, 0, 8, 2, 6, 1, 7, 3, 5];
-    const cells = preferred.filter(cell => cell < cols * totalRows);
-    for (let i = 0; i < cols * totalRows; i++) if (!cells.includes(i)) cells.push(i);
+    const narrow = width < 600;
+    // 按星图实际可用宽度分栏，目录展开时也会重新分区。
+    layer!.style.gridTemplateColumns = 'repeat(' + Math.max(1, Math.min(3, Math.floor((width - 24 + 56) / 356))) + ', minmax(0, 1fr))';
+    clusters.forEach((cluster, index) => {
+      const field = fields[index], fieldWidth = field.clientWidth;
+      const buttonWidth = Math.min(320, fieldWidth * (fieldWidth < 360 ? .92 : .84));
+      const spare = Math.max(0, fieldWidth - buttonWidth);
+      const gap = narrow ? 28 : 34;
+      let y = 16;
+      cluster.items.forEach((project, i) => {
+        const star = stars.get(project.id)!;
+        const left = i % 2 === 1;
+        const inset = hash(project.name) * Math.min(18, spare * .3);
+        star.classList.toggle('label-left', left);
+        star.style.width = buttonWidth + 'px';
+        star.style.left = (left ? spare - inset : inset) + 'px';
+        star.style.top = y + 'px';
+        // 名称与星点是同一个按钮。长标题换行后的实际高度参与排布。
+        y += star.offsetHeight + gap;
+      });
+      field.style.height = Math.max(124, y - gap + 20) + 'px';
+    });
+    // 所有星团高度进入正常文档流后，再测量星点和绘制语言连线。
+    const skyRect = sky!.getBoundingClientRect(), height = sky!.clientHeight;
     const fragment = document.createDocumentFragment();
     positions.clear();
-    clusters.forEach((cluster, index) => {
-      const slot = cells[index], col = slot % cols, row = Math.floor(slot / cols);
-      const cx = padX + (col + .5) * cellW + (hash(cluster.language) - .5) * cellW * .12;
-      const cy = top + (row + .5) * cellH;
-      const shapes: [number, number][][] = [[], [[0, 0]], [[.55, -.42], [-.55, .42]], [[0, -.62], [-.78, .36], [.78, .25]], [[-.14, -.68], [-.82, .34], [.52, -.05], [.86, .72]]];
-      const shape = shapes[cluster.items.length];
-      let lowest = 0;
-      cluster.items.forEach((project, i) => {
-        const x = clamp(cx + (narrow ? (i % 2 ? -.16 : .16) : shape[i][0] * .36) * cellW, 26, width - 26);
-        const y = narrow ? cy + (i - (cluster.items.length - 1) / 2) * 62 : cy + shape[i][1] * cellH * .34;
-        positions.set(project.id, [x, y]); lowest = Math.max(lowest, y);
-        const star = stars.get(project.id)!;
-        star.style.left = x + 'px'; star.style.top = y + 'px';
-        // 标签朝向剩余空间较多的一侧，所有标题均限制行数，全文在详情中可读。
-        const left = x > width * .62;
-        star.classList.toggle('label-left', left);
-        star.style.setProperty('--sg-project-label-width', Math.max(90, Math.min(narrow ? 136 : 205, (left ? x : width - x) - 36)) + 'px');
-      });
-      labels[index].style.left = cx + 'px'; labels[index].style.top = lowest + 28 + 'px';
+    stars.forEach((star, id) => {
+      const core = star.querySelector<HTMLElement>('.sg-projects-star-core')!.getBoundingClientRect();
+      positions.set(id, [core.left + core.width / 2 - skyRect.left, core.top + core.height / 2 - skyRect.top]);
+    });
+    clusters.forEach(cluster => {
       cluster.items.slice(1).forEach((project, i) => {
         const a = positions.get(cluster.items[i].id)!, b = positions.get(project.id)!;
         const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
         line.setAttribute('x1', String(a[0] / width * 100)); line.setAttribute('y1', String(a[1] / height * 100));
         line.setAttribute('x2', String(b[0] / width * 100)); line.setAttribute('y2', String(b[1] / height * 100));
-        line.style.setProperty('--sg-lang', cluster.color); line.dataset.language = cluster.language; fragment.append(line);
+        line.style.setProperty('--sg-lang', cluster.color); line.dataset.language = languageKey(cluster.language); fragment.append(line);
       });
     });
     lines!.replaceChildren(fragment); markSelected(); positionDetail();
@@ -236,7 +309,7 @@ export function initProjects(root: HTMLElement): void {
     const project = projects[id];
     if (!project) return;
     if (compact.matches && directory!.open) { closeDirectory(false); source = stars.get(id)!; }
-    selected = id; opener = source; setRoving(id); fillDetail(project); markSelected();
+    selected = id; opener = source; setRoving(id); updatePreview(id); fillDetail(project); markSelected();
     if (!detail!.open) { if (compact.matches) detail!.showModal(); else detail!.show(); }
     updateLock(); positionDetail();
     detail!.querySelector<HTMLButtonElement>('[data-sg-projects-detail-close]')!.focus({ preventScroll: true });
@@ -260,22 +333,28 @@ export function initProjects(root: HTMLElement): void {
   }
 
   clusters.forEach((cluster, index) => {
-    const label = node('span', 'sg-projects-constellation', cluster.language + ' · ' + cluster.items.length);
-    label.style.setProperty('--sg-lang', cluster.color); labels.push(label); layer.append(label);
+    const section = node('section', 'sg-projects-cluster');
+    const label = node('h2', 'sg-projects-constellation', cluster.language);
+    label.id = 'sg-projects-constellation-' + index;
+    label.append(node('small', '', String(cluster.items.length)));
+    section.setAttribute('aria-labelledby', label.id); section.dataset.sgProjectsLanguage = languageKey(cluster.language); section.style.setProperty('--sg-lang', cluster.color);
+    const field = node('div', 'sg-projects-cluster-field');
+    fields.push(field); section.append(label, field); layer.append(section);
     cluster.items.forEach(project => {
       const button = node('button', 'sg-projects-star'); button.type = 'button'; button.dataset.sgProjectId = String(project.id);
+      button.dataset.sgProjectsLanguage = languageKey(project.language);
       button.setAttribute('aria-label', project.name + '，' + project.language + '，' + project.stars + ' 星标' + (project.featured ? '，精选作品' : '') + (project.archived ? '，已归档' : ''));
       button.setAttribute('aria-pressed', 'false'); button.setAttribute('aria-haspopup', 'dialog');
-      button.classList.toggle('is-featured', labeled.has(project.id)); button.classList.toggle('is-recent', project.recent);
+      button.classList.toggle('is-featured', !!project.featured); button.classList.toggle('is-recent', project.recent);
       button.classList.toggle('is-fork', !!project.fork); button.classList.toggle('is-archived', !!project.archived);
       button.style.setProperty('--sg-lang', project.color); button.style.setProperty('--sg-star-size', Math.min(16, 5 + Math.sqrt(project.stars) * 1.15) + 'px');
       button.style.setProperty('--sg-star-delay', (index * .53).toFixed(2) + 's');
       const core = node('span', 'sg-projects-star-core'); core.setAttribute('aria-hidden', 'true');
       const label = node('span', 'sg-projects-star-label'); label.setAttribute('aria-hidden', 'true');
-      if (labeled.has(project.id)) label.append(node('span', 'sg-projects-star-category', project.tags[0] || project.language));
       label.append(node('span', 'sg-projects-star-name', project.name));
-      if (labeled.has(project.id) && project.description) label.append(node('span', 'sg-projects-star-summary', text(project.description)));
-      button.append(core, label); stars.set(project.id, button); layer.append(button);
+      const note = [project.featured ? '精选作品' : '', project.archived ? '已归档' : project.fork ? 'Fork' : '', project.stars ? '★ ' + project.stars : ''].filter(Boolean).join(' · ');
+      if (note) label.append(node('span', 'sg-projects-star-note', note));
+      button.append(core, label); stars.set(project.id, button); field.append(button);
     });
   });
   groups.forEach(group => {
@@ -287,6 +366,41 @@ export function initProjects(root: HTMLElement): void {
       row.append(node('span', '', project.name), node('small', '', '★ ' + project.stars)); rows.set(project.id, row); section.append(row);
     });
     list.append(section);
+  });
+  pageOn(observationOpen, 'click', () => { if (previewId !== null) openDetail(previewId, observationOpen); });
+  pageOn(languageNav, 'click', event => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-sg-projects-language]') : null;
+    if (!button) return;
+    const key = button.dataset.sgProjectsLanguage || 'all';
+    lockedLanguage = key === 'all' || lockedLanguage === key ? '' : key;
+    pointerLanguage = '';
+    syncFocusState();
+  });
+  pageOn(languageNav, 'pointerover', event => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-sg-projects-language]') : null;
+    if (!button) return;
+    pointerLanguage = button.dataset.sgProjectsLanguage === 'all' ? '' : button.dataset.sgProjectsLanguage || '';
+    syncFocusState();
+  });
+  pageOn(languageNav, 'pointerout', event => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-sg-projects-language]') : null;
+    const related = event.relatedTarget;
+    if (!button || (related instanceof Node && button.contains(related))) return;
+    pointerLanguage = '';
+    syncFocusState();
+  });
+  pageOn(languageNav, 'focusin', event => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-sg-projects-language]') : null;
+    if (!button) return;
+    focusLanguage = button.dataset.sgProjectsLanguage === 'all' ? '' : button.dataset.sgProjectsLanguage || '';
+    syncFocusState();
+  });
+  pageOn(languageNav, 'focusout', event => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-sg-projects-language]') : null;
+    const related = event.relatedTarget;
+    if (!button || (related instanceof Node && languageNav.contains(related))) return;
+    focusLanguage = '';
+    syncFocusState();
   });
   function showDirectory(): void {
     if (directory!.open) { closeDirectory(); return; }
@@ -308,6 +422,18 @@ export function initProjects(root: HTMLElement): void {
   pageOn(layer, 'click', event => {
     const star = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('.sg-projects-star') : null;
     if (star) openDetail(Number(star.dataset.sgProjectId), star);
+  });
+  pageOn(layer, 'pointerover', event => {
+    const star = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('.sg-projects-star') : null;
+    if (!star) return;
+    pointerLanguage = star.dataset.sgProjectsLanguage || '';
+    updatePreview(Number(star.dataset.sgProjectId)); syncFocusState();
+  });
+  pageOn(layer, 'pointerout', event => {
+    const star = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('.sg-projects-star') : null;
+    const related = event.relatedTarget;
+    if (!star || (related instanceof Node && star.contains(related))) return;
+    pointerLanguage = ''; restoreFocusedPreview(); syncFocusState();
   });
   pageOn(list, 'click', event => {
     const row = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('.sg-projects-list-row') : null;
@@ -333,6 +459,9 @@ export function initProjects(root: HTMLElement): void {
       if (detail!.open) closeDetail(); else closeDirectory();
       return;
     }
+    if (event.key === 'Escape' && lockedLanguage) {
+      event.preventDefault(); lockedLanguage = ''; pointerLanguage = ''; focusLanguage = ''; syncFocusState(); return;
+    }
     if (!(event.target instanceof HTMLButtonElement) || !event.target.matches('.sg-projects-star') || event.altKey || event.ctrlKey || event.metaKey) return;
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
@@ -350,14 +479,21 @@ export function initProjects(root: HTMLElement): void {
         if (id !== roving && primary > 1 && score < best) { best = score; next = id; }
       });
     }
-    setRoving(next); stars.get(next)?.focus({ preventScroll: true });
+    setRoving(next);
+    const nextStar = stars.get(next);
+    if (nextStar) { nextStar.focus({ preventScroll: true }); nextStar.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   });
   pageOn(layer, 'focusin', event => {
     const star = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('.sg-projects-star') : null;
-    if (star) setRoving(Number(star.dataset.sgProjectId));
+    if (star) { setRoving(Number(star.dataset.sgProjectId)); focusLanguage = star.dataset.sgProjectsLanguage || ''; updatePreview(Number(star.dataset.sgProjectId)); syncFocusState(); }
+  });
+  pageOn(layer, 'focusout', event => {
+    const star = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('.sg-projects-star') : null;
+    const related = event.relatedTarget;
+    if (star && !(related instanceof Node && star.contains(related))) { focusLanguage = ''; syncFocusState(); }
   });
   pageOn(sky, 'click', event => {
-    if (detail!.open && event.target instanceof Element && !event.target.closest('.sg-projects-star')) closeDetail(false);
+    if (detail!.open && event.target instanceof Element && !event.target.closest('.sg-projects-star, .sg-projects-observation, .sg-projects-language-nav')) closeDetail(false);
   });
   pageOn(compact, 'change', () => {
     if (resizing || compactState === compact.matches) return;
@@ -385,10 +521,13 @@ export function initProjects(root: HTMLElement): void {
   const allCount = query<HTMLElement>('all-count'); if (allCount) allCount.textContent = String(projects.length);
   const featuredCount = query<HTMLElement>('featured-count'); if (featuredCount) featuredCount.textContent = String(featured.length);
   const empty = query<HTMLElement>('empty'); if (empty) empty.hidden = projects.length > 0;
-  const guide = query<HTMLElement>('guide'); if (guide && labeled.size) guide.textContent = '从 ' + labeled.size + ' 颗主星开始，逛逛我做过的东西。';
+  const guide = query<HTMLElement>('guide'); if (guide) guide.textContent = '循着连线探索，点选项目名查看详情。';
   setRoving(roving); updateDirectory();
+  if (previewId !== null) updatePreview(previewId);
+  syncFocusState();
   atlas.hidden = false;
   root.classList.add('is-ready');
   root.querySelectorAll<HTMLElement>('[data-sg-projects-fallback]').forEach(element => { element.hidden = true; });
   layout();
+  void document.fonts.ready.then(() => { if (root.isConnected) scheduleLayout(); });
 }

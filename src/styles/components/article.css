@@ -520,117 +520,103 @@ html.dark .sg-filter-btn.is-active {
 .sg-filtered-out { display: none !important; }
 .sg-filter-empty { padding: 2.5rem 1rem; text-align: center; font-size: .9rem; color: var(--sg-muted); }
 
-/* ---------- 项目卡（2026-11-21 第四十二轮：形态对齐源站友链卡） ----------
-   源站没有项目页（主题只带 flink.pug），所以照友链卡那套「圆角细边框卡 + 截图 + 文字」归一：
-     .sg-project     18px 圆角、1px 描边、5px 内距、半透明卡面（源站 .site-card）
-     封面 16:10 固定比例、内层同 18px 圆角、静止一层轻影（源站 .site-card .img）
-     简介常显两行不展开 —— 第三十八至四十一轮的弯曲几何（圆肩胶囊 / 右肩内凹 / 静止模糊 / 浮层抽屉）整套下线
-   悬停保留本站观感：整卡上浮 4px + 主色光晕 + 封面微放大（源站 .site-card:hover .img scale 1.02）。
-   卡片高度由内容决定，同排等高靠网格 stretch（layout.css），页面下方不会位移。 */
+/* ---------- 项目卡：作品封面与项目资料 ----------
+   首项由展示顺序承担主项目，其余项目保持标准封面卡；封面没有配置时，
+   仍以语言色和首字母构成完整画面。 */
 .sg-project {
   --sg-proj-radius: var(--sg-radius-outer);
-  --sg-proj-zoom: 1.03;         /* 源站 1.02，略强一点 */
+  --sg-proj-zoom: 1.035;
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 5px;                 /* 源站 .site-card padding: 5px */
-  overflow: hidden;             /* 兜底：封面放大不越出圆角 */
+  min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--sg-card-border);
   border-radius: var(--sg-proj-radius);
   background: var(--sg-card);
-  box-shadow: 0 1px 2px rgba(37, 34, 41, .04);
+  box-shadow: 0 8px 24px -20px rgba(37, 34, 41, .42);
   transition:
     transform var(--sg-dur-card) var(--sg-ease),
-    box-shadow var(--sg-dur-card) var(--sg-ease),
-    border-color var(--sg-dur-card) var(--sg-ease);
+    box-shadow var(--sg-dur-card) var(--sg-ease);
 }
 
-/* 封面区（源站 .site-card .img）：2026-11-21 第五十轮由 16:10 压到 16:9，
-   与列表文章卡 .sg-thumb 的封面比例统一，图片视觉高度下降；没有封面时是语言色淡渐变 + 首字母水印 */
+/* 封面是卡片里最先读取的项目视觉，比例比文章缩略图稍高。 */
 .sg-project-shot {
   position: relative;
   flex: none;
   overflow: hidden;
-  aspect-ratio: 16 / 9;
-  border-radius: var(--sg-proj-radius);
+  aspect-ratio: 8 / 5;
+  border-radius: var(--sg-proj-radius) var(--sg-proj-radius) 0 0;
   background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--sg-lang, var(--sg-accent)) 14%, var(--sg-card)),
-    color-mix(in srgb, var(--sg-lang, var(--sg-accent)) 5%, var(--sg-card))
+    145deg,
+    color-mix(in srgb, var(--sg-lang, var(--sg-accent)) 28%, var(--sg-card)),
+    color-mix(in srgb, var(--sg-lang, var(--sg-accent)) 7%, var(--sg-card))
   );
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
-  transition: box-shadow var(--sg-dur-card) var(--sg-ease);
 }
 html.dark .sg-project-shot {
   background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--sg-lang, var(--sg-accent)) 24%, var(--sg-card)),
-    color-mix(in srgb, var(--sg-lang, var(--sg-accent)) 9%, var(--sg-card))
+    145deg,
+    color-mix(in srgb, var(--sg-lang, var(--sg-accent)) 36%, var(--sg-card)),
+    color-mix(in srgb, var(--sg-lang, var(--sg-accent)) 12%, var(--sg-card))
   );
 }
+.sg-project-shot::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(145deg, rgba(37, 34, 41, .08), transparent 58%);
+  content: '';
+  pointer-events: none;
+}
 
-/* 封面图单独一层：缩放只作用在图上；加载失败（onerror 摘掉节点）时语言色渐变与水印顶上来 */
+/* 封面图单独一层，图片加载失败时显示语言色画面。 */
 .sg-project-photo { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
 .sg-project-photo img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* 与友链卡同节奏（源站 2s，这里 1.2s） */
-  transition: transform 1.2s var(--sg-ease);
+  transition: transform .7s var(--sg-ease);
 }
 
-/* 首字母水印：只在没有封面时露出来 */
+/* 没有封面时，首字母作为画面主体。 */
 .sg-project-mark {
   position: absolute;
-  top: .5rem;
-  right: 1rem;
+  right: .8rem;
+  bottom: -.12em;
   z-index: 0;
-  font-size: 2.4rem;
+  font-size: clamp(5rem, 9vw, 8rem);
   font-weight: 800;
-  line-height: 1;
-  letter-spacing: -.04em;
-  color: color-mix(in srgb, var(--sg-lang, var(--sg-accent)) 68%, transparent);
+  line-height: .8;
+  letter-spacing: -.06em;
+  color: color-mix(in srgb, var(--sg-lang, var(--sg-accent)) 52%, transparent);
   pointer-events: none;
 }
 
-/* 内容面板：与截图左右对齐（源站 .info 也不额外缩进）；
-   flex:1 + 技术栈的 margin-top:auto 让同排卡片底边对齐 */
+/* 资料区留出清楚的内边距，让标题、简介和数据之间有稳定间隔。 */
 .sg-project-body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: .8125rem;
-  padding: .6875rem 0 .375rem;
-}
-@media (min-width: 768px) {
-  .sg-project-body { gap: .9375rem; }
+  min-width: 0;
+  gap: .8rem;
+  padding: 1rem 1rem 1.125rem;
 }
 
-/* 悬停：整卡上浮 + 抬影 + 主色光晕（源站只给图片换阴影，上浮与光晕是本站保留的观感） */
+/* 卡片悬停只提升层次，封面缩放保持在封面裁切范围内。 */
 .sg-project:is(:hover, :focus-within) {
-  transform: translateY(-4px);
-  border-color: color-mix(in srgb, var(--sg-accent) 34%, var(--sg-card-border));
+  transform: translateY(-3px);
   box-shadow:
-    0 18px 38px -14px rgba(37, 34, 41, .34),
-    0 8px 18px -10px rgba(37, 34, 41, .20),
-    0 0 28px -4px color-mix(in srgb, var(--sg-accent) 28%, transparent);
+    0 20px 38px -24px rgba(37, 34, 41, .48),
+    0 0 0 1px color-mix(in srgb, var(--sg-accent) 24%, transparent);
 }
-/* 夜间：黑底吃掉暗影，靠冷光晕交代浮起 */
 html.dark .sg-project:is(:hover, :focus-within) {
   box-shadow:
-    0 24px 46px -16px rgba(0, 0, 0, .85),
-    0 0 34px -6px color-mix(in srgb, var(--sg-accent-soft) 40%, transparent);
+    0 22px 42px -24px rgba(0, 0, 0, .86),
+    0 0 0 1px color-mix(in srgb, var(--sg-accent-soft) 32%, transparent);
 }
 
 @media (hover: hover) {
-  /* 源站 hover 把截图换成面积更大、更淡的多层影 */
-  .sg-project:is(:hover, :focus-within) .sg-project-shot {
-    box-shadow:
-      0 4px 8px rgba(0, 0, 0, .10),
-      0 2px 4px rgba(0, 0, 0, .10),
-      0 8px 16px rgba(0, 0, 0, .10);
-  }
   .sg-project:is(:hover, :focus-within) .sg-project-photo img { transform: scale(var(--sg-proj-zoom)); }
 }
 
@@ -644,12 +630,12 @@ html.dark .sg-project:is(:hover, :focus-within) {
   .sg-project:is(:hover, :focus-within) .sg-project-photo img { transition: none; transform: none; }
 }
 
-/* 身份行：头像 + 项目名 + 徽章。名字用 h3，和卡片的字号层级绑在一起 */
+/* 项目身份：头像、名称和可选状态徽章。 */
 .sg-project-top {
   display: flex;
   align-items: center;
-  gap: .625rem;
-  min-height: 2rem;
+  gap: .75rem;
+  min-height: 2.375rem;
 }
 
 /* 头像自己当渐变环：border 用透明占位，背景铺环色，img 用 border-box 缩进去 2px。
@@ -657,8 +643,8 @@ html.dark .sg-project:is(:hover, :focus-within) {
 .sg-project-avatar {
   display: block;
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: 2.375rem;
+  height: 2.375rem;
   padding: 1px;
   overflow: hidden;
   border-radius: 50%;
@@ -679,26 +665,28 @@ html.dark .sg-project:is(:hover, :focus-within) {
 
 .sg-project-badge {
   flex: none;
+  max-width: 40%;
+  overflow: hidden;
   margin-left: auto;
-  padding: .12rem .5rem;
+  padding: .25rem .55rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--sg-accent) 16%, transparent);
   font-size: .75rem;
   font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  letter-spacing: .01em;
   color: var(--sg-indigo-deep);
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 html.dark .sg-project-badge { color: var(--sg-indigo-soft); }
 
 /* 项目名：卡里最大的一档字，允许长仓库名折行（GitHub 上带连字符的名字很常见） */
 .sg-project h3 {
   min-width: 0;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: -.01em;
+  line-height: 1.4;
+  letter-spacing: -.015em;
   overflow-wrap: anywhere;
   transition: color .3s var(--sg-ease);
 }
@@ -706,29 +694,29 @@ html.dark .sg-project-badge { color: var(--sg-indigo-soft); }
    指针落在卡上等同 hover 那条链接，标题随全站链接一起转朱砂。 */
 .sg-project:is(:hover, :focus-within) h3 { color: var(--sg-link-hot); }
 
-/* 描述：源站 .info .desc —— 常显两行、#888，悬停不变高只换色 */
+/* 描述最多三行，为作品内容留出呼吸空间。 */
 .sg-project-desc {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
   margin: 0;
-  font-size: .8125rem;
-  line-height: 1.7;
+  font-size: .875rem;
+  line-height: 1.75;
   color: var(--sg-muted);
 }
 .sg-project:is(:hover, :focus-within) .sg-project-desc { color: var(--sg-text); }
 
-/* 语言 / 星数 / 分支数：一行等宽小字，用图标和色点代替文字前缀 */
+/* 语言、星数和分支数使用易读的无衬线数字行。 */
 .sg-project-facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .75rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: .75rem;
-  letter-spacing: .02em;
+  gap: .5rem 1rem;
+  font-family: var(--font-sans);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
   color: var(--sg-muted);
 }
 
@@ -756,27 +744,26 @@ html.dark .sg-project-lang i { filter: brightness(1.55) saturate(1.15); }
 .sg-project-star svg,
 .sg-project-fork svg { width: .78rem; height: .78rem; }
 
-/* 技术栈：描边胶囊（全局 .sg-tags 是实底，这里只覆盖项目卡内的，别动友链 / 文章卡） */
+/* 技术栈标签沿用项目专用色值，继续与文章标签区分。 */
 .sg-project .sg-tags {
-  gap: .375rem;
+  gap: .45rem;
   margin-top: auto;
-  padding-top: .25rem;
+  padding-top: .35rem;
 }
 
 .sg-project .sg-tags span {
-  padding: .16rem .5rem;
+  padding: .22rem .62rem;
   border: 1px solid var(--sg-proj-tag-border);
-  border-radius: 999px;
+  border-radius: var(--sg-radius-inner);
   background: var(--sg-proj-tag-bg);
-  font-size: .75rem; /* 2026-11-28 P1-3：中文项目标签，.68rem → .72rem */
+  font-size: .75rem;
   font-weight: 600;
-  letter-spacing: .01em;
   color: var(--sg-proj-tag-fg);
 }
 
-/* 整卡可点：链接铺满卡片，文字仍然可读但不可选中（和原站一致） */
+/* 主要链接铺满卡片，键盘焦点在卡片内部也能清楚看到。 */
 .sg-project-link { position: absolute; inset: 0; z-index: 3; border-radius: inherit; }
-.sg-project-link:focus-visible { outline: 2px solid var(--sg-accent-ink); outline-offset: 3px; }
+.sg-project-link:focus-visible { outline: 2px solid var(--sg-accent-ink); outline-offset: -4px; }
 
 .sg-project-foot {
   display: flex;
@@ -784,24 +771,21 @@ html.dark .sg-project-lang i { filter: brightness(1.55) saturate(1.15); }
   justify-content: space-between;
   gap: .5rem;
   margin-top: .25rem;
-  padding-top: .6875rem;
+  padding-top: .75rem;
   border-top: 1px solid var(--sg-line);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: .75rem;
-  letter-spacing: .02em;
+  font-family: var(--font-sans);
+  font-size: .8125rem;
   color: var(--sg-muted);
 }
 
 .sg-project-meta { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
-/* 脚部链接组（2026-11-29 第八十轮：「网站」+「源码」并列）。
-   整卡主链接是 z-index:3 的全尺寸遮罩，脚部这两枚必须各自提一层，
-   否则点上去命中的仍是遮罩、永远走仓库页。 */
+/* 网站与源码高于整卡链接层，分别保留各自的目标地址。 */
 .sg-project-acts {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: .75rem;
+  gap: 1rem;
 }
 
 .sg-project-src,
@@ -811,9 +795,9 @@ html.dark .sg-project-lang i { filter: brightness(1.55) saturate(1.15); }
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: .15rem;
+  gap: .25rem;
   font-family: var(--font-serif);
-  font-size: .75rem;
+  font-size: .8125rem;
   font-weight: 700;
   letter-spacing: 0;
   color: var(--sg-indigo-deep);
@@ -822,13 +806,10 @@ html.dark .sg-project-lang i { filter: brightness(1.55) saturate(1.15); }
 html.dark .sg-project-src,
 html.dark .sg-project-site { color: var(--sg-indigo-soft); }
 
-/* 两枚同色、同字号：靠文字与图标（↗ / ›）分辨去向，不再叠第三种强调色
-   —— 印朱是全站稀缺档（≤3 处），不该花在这里。 */
-
 .sg-project-src svg,
 .sg-project-site svg {
-  width: .85rem;
-  height: .85rem;
+  width: .9rem;
+  height: .9rem;
   transition: transform var(--sg-dur-fast) var(--sg-ease);
 }
 .sg-project:hover .sg-project-src svg { transform: translateX(3px); }

@@ -153,8 +153,7 @@ $sgHead = [
                 : count($sgStarProjects) < 4,
         ];
         ?>
-    <?php /* 第四十二轮回到源站形态：整卡一个 article，内部只有「16:10 封面 + 内容面板」，
-               简介常显两行；不再有壳层、浮层抽屉与整卡长高。 */ ?>
+    <?php /* 项目卡由封面与资料区组成；首个展示项目在较宽视口中采用横向重点布局。 */ ?>
     <article class="sg-project<?php echo $sgCover !== '' ? ' sg-project--cover' : ''; ?>"<?php if ($sgLang !== '') : ?> style="--sg-lang: <?php echo sg_e(sg_lang_color($sgLang)); ?>"<?php endif; ?>>
       <?php /* 整卡主链接：优先源码仓库；没有仓库地址（纯作品）时退到项目网站。 */ ?>
       <?php $sgMainUrl = $sgUrl !== '' ? $sgUrl : $sgSite; ?>
@@ -162,7 +161,7 @@ $sgHead = [
       <a class="sg-project-link" href="<?php echo sg_e($sgMainUrl); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo sg_e($sgName); ?>"></a>
       <?php endif; ?>
       <?php /* 封面区：有 cover 就放图，没有就用语言色渐变 + 首字母水印；
-               16:10 比例由 CSS 撑住，图加载失败时 onerror 摘掉节点，水印与渐变顶上来。 */ ?>
+               默认 8:5 比例由 CSS 撑住，图加载失败时 onerror 摘掉节点，水印与渐变顶上来。 */ ?>
       <div class="sg-project-shot">
         <?php /* 首字母水印垫在封面图下面：图加载成功被盖住，失败时它顶上来 */ ?>
         <span class="sg-project-mark" aria-hidden="true"><?php echo sg_e(mb_substr($sgName, 0, 1, 'UTF-8')); ?></span>

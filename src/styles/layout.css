@@ -134,15 +134,29 @@ html.dark body .sg-bg::after { background: linear-gradient(180deg, transparent, 
 .sg-card-grid { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 768px) { .sg-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* 项目页专用网格（2026-11-13 第三十一轮）。
-   原来沿用 .sg-card-grid：容器上限 72rem，1440px 屏下每张卡被拉到 560px 宽，
-   描述行长达 100+ 字符，读起来很累。这里单列 → 两列 → 三列，每列稳定在 320–360px。
-   不动 .sg-card-grid 本身：友链 / 说说 / 杂谈仍是两列。 */
-/* `align-items: start` 是给悬停展开用的：默认 stretch 会让同排每张卡都跟着被撑高，
-   只有 start 才能让「被悬停的那张自己长高、其它卡原样不动」。 */
-/* 默认 stretch：同排卡片等高（源站 .site-card-group 也是 stretch） */
+/* 项目页首项按当前展示顺序作为宽幅主项目，其他卡片按网格陈列。 */
 .sg-project-grid { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 640px) { .sg-project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 640px) {
+  .sg-project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sg-project-grid > .sg-project:first-of-type { grid-column: span 2; }
+}
+@media (min-width: 960px) {
+  .sg-project-grid > .sg-project:first-of-type {
+    display: grid;
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  }
+  .sg-project-grid > .sg-project:first-of-type .sg-project-shot {
+    min-height: 18rem;
+    aspect-ratio: auto;
+    border-radius: var(--sg-radius-outer) 0 0 var(--sg-radius-outer);
+  }
+  .sg-project-grid > .sg-project:first-of-type .sg-project-body {
+    padding: clamp(1.25rem, 2vw, 2rem);
+  }
+  .sg-project-grid > .sg-project:first-of-type .sg-project-name {
+    font-size: clamp(1.375rem, 2vw, 1.75rem);
+  }
+}
 @media (min-width: 1200px) { .sg-project-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; } }
 
 .sg-photo-grid { display: grid; gap: .875rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
