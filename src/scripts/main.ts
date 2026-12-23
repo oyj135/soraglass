@@ -91,6 +91,15 @@ function loadEffectsLab(): void {
     .catch(error => { if (!signal.aborted) console.warn('[soraglass] effects-lab 加载失败：', error); });
 }
 
+function loadProjects(): void {
+  const root = document.querySelector<HTMLElement>('[data-sg-page="projects"]');
+  if (!root) return;
+  const signal = pageSignal();
+  void import('./modules/projects')
+    .then(({ initProjects }) => { if (!signal.aborted) safe('projects', () => initProjects(root)); })
+    .catch(error => { if (!signal.aborted) console.warn('[soraglass] projects 加载失败：', error); });
+}
+
 function mountPage(): void {
   // 全局骨架先跑，保证首屏与交互不依赖下面任何可选模块
   safe('core', initCore);
@@ -121,6 +130,7 @@ function mountPage(): void {
   loadOverviewCharts();
   loadFreeAi();
   loadEffectsLab();
+  loadProjects();
 }
 function boot(): void {
   /* 图片显影/图标占位是 document 级监听：只注册一次，PJAX 换页天然生效 */

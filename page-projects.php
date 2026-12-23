@@ -25,24 +25,34 @@ $sgSourceLine = $sgFromBody ? '' : sg_github_source_line(count($sgProjects));
 $sgFallbackAvatar = sg_theme_url('dist/img/avatar.svg');
 $sgDefAvatar = sg_opt('sgAvatarUrl', $sgFallbackAvatar);
 
+/* 星图复用下方卡片的归一化结果，卡片同时作为渐进增强的后备内容。 */
+$sgStarProjects = [];
+$sgHasFeatured = false;
+foreach ($sgProjects as $sgProject) {
+    if (is_array($sgProject) && array_key_exists('featured', $sgProject)) {
+        $sgHasFeatured = true;
+        break;
+    }
+}
+
 $sgHead = [
     'title'  => (string) $this->title,
     'sub'    => sg_page_sub($this, '写过的代码、跑过的实验与还没做完的想法。'),
     'center' => true,
 ];
 ?>
-<main id="sg-main" tabindex="-1" class="sg-main sg-main--pad" data-sg-page="projects">
-  <?php sg_page_head($sgHead); ?>
+<main id="sg-main" tabindex="-1" class="sg-main sg-main--pad sg-projects-map" data-sg-page="projects">
+  <div data-sg-projects-fallback><?php sg_page_head($sgHead); ?></div>
 
   <?php if ($sgProjProse !== '') : ?>
   <div class="sg-glass sg-card-pad sg-page-prose"><div class="sg-prose"><?php $this->content(); ?></div></div>
   <?php endif; ?>
 
   <?php if ($sgSourceLine !== '') : ?>
-  <p class="sg-projects-source"><?php echo sg_icon_color('github'); ?><?php echo sg_e($sgSourceLine); ?></p>
+  <p class="sg-projects-source" data-sg-projects-fallback><?php echo sg_icon_color('github'); ?><?php echo sg_e($sgSourceLine); ?></p>
   <?php endif; ?>
 
-  <div class="sg-project-grid">
+  <div class="sg-project-grid" data-sg-projects-fallback>
     <?php foreach ($sgProjects as $sgProject) : ?>
     <?php if (!is_array($sgProject)) { continue; } ?>
     <?php
@@ -123,6 +133,25 @@ $sgHead = [
                 return strcasecmp(trim((string) $tag), $sgLang) !== 0;
             }));
         }
+        $sgStarProjects[] = [
+            'name' => $sgName,
+            'description' => $sgDesc,
+            'githubUrl' => $sgUrl,
+            'homepage' => $sgSite,
+            'cover' => $sgCover,
+            'language' => $sgLang,
+            'color' => sg_lang_color($sgLang),
+            'stars' => max(0, $sgStars),
+            'forks' => max(0, $sgForks),
+            'updated' => $sgUpdated,
+            'tags' => array_values(array_filter($sgTags, 'is_scalar')),
+            'badges' => $sgBadge,
+            'archived' => !empty($sgProject['archived']) || in_array('已归档', $sgBadge, true),
+            'fork' => !empty($sgProject['fork']) || in_array('Fork', $sgBadge, true),
+            'featured' => $sgHasFeatured
+                ? filter_var($sgProject['featured'] ?? false, FILTER_VALIDATE_BOOLEAN)
+                : count($sgStarProjects) < 4,
+        ];
         ?>
     <?php /* 第四十二轮回到源站形态：整卡一个 article，内部只有「16:10 封面 + 内容面板」，
                简介常显两行；不再有壳层、浮层抽屉与整卡长高。 */ ?>
@@ -194,8 +223,47 @@ $sgHead = [
     <?php endforeach; ?>
   </div>
 
+  <section class="sg-projects-atlas" data-sg-projects-atlas aria-label="作品星图" hidden>
+    <header class="sg-projects-top">
+      <div class="sg-projects-brand"><span aria-hidden="true">✧</span><?php echo sg_e((string) $this->title); ?><small>作品星图</small></div>
+      <div class="sg-projects-actions">
+        <span class="sg-projects-count" data-sg-projects-count></span>
+        <button class="sg-projects-button" type="button" data-sg-projects-toggle aria-expanded="false" aria-controls="sg-projects-directory">☰ <span>项目目录</span></button>
+      </div>
+    </header>
+    <div class="sg-projects-workspace" data-sg-projects-workspace>
+      <div class="sg-projects-sky" data-sg-projects-sky>
+        <div class="sg-projects-dust" aria-hidden="true"></div>
+        <div class="sg-projects-heading">
+          <h1>把想法，<br>写成一片星空。</h1>
+          <p><?php echo sg_e($sgHead['sub']); ?><br><span data-sg-projects-guide>点亮一颗星，看看它的故事。</span></p>
+        </div>
+        <svg class="sg-projects-lines" data-sg-projects-lines viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+        <div class="sg-projects-stars" data-sg-projects-stars role="group" aria-label="项目星图，使用方向键探索，回车查看详情"></div>
+        <p class="sg-projects-empty-map" data-sg-projects-empty hidden>还没有项目。新的想法，会在这里点亮。</p>
+        <footer class="sg-projects-sky-foot">
+          <ul aria-label="星图图例"><li><i class="is-featured" aria-hidden="true">✧</i>精选作品</li><li><i class="is-recent" aria-hidden="true"></i>近期更新</li><li><i class="is-line" aria-hidden="true"></i>同语言星座</li></ul>
+          <span>点选查看 · 方向键探索 · Esc 返回</span>
+        </footer>
+      </div>
+      <dialog class="sg-projects-directory" id="sg-projects-directory" aria-labelledby="sg-projects-directory-title">
+        <span class="sg-projects-grip" aria-hidden="true"></span>
+        <div class="sg-projects-directory-head"><h2 id="sg-projects-directory-title">项目目录</h2><button class="sg-projects-close" type="button" data-sg-projects-directory-close aria-label="收起项目目录">×</button></div>
+        <label class="sg-projects-search"><span class="sg-projects-sr">搜索项目、语言或标签</span><input type="search" data-sg-projects-search placeholder="搜索项目、语言或标签" autocomplete="off"></label>
+        <div class="sg-projects-filters" role="group" aria-label="项目范围"><button type="button" data-sg-projects-filter="all" aria-pressed="true">全部 <span data-sg-projects-all-count></span></button><button type="button" data-sg-projects-filter="featured" aria-pressed="false">精选 <span data-sg-projects-featured-count></span></button></div>
+        <div class="sg-projects-list" data-sg-projects-list></div>
+        <p class="sg-projects-no-match" data-sg-projects-no-match hidden>没有找到项目。试试其他名称、语言，或清空搜索。</p>
+        <p class="sg-projects-result" data-sg-projects-result role="status" aria-live="polite"></p>
+      </dialog>
+      <dialog class="sg-projects-detail" data-sg-projects-detail aria-labelledby="sg-projects-detail-title" aria-describedby="sg-projects-detail-description"></dialog>
+    </div>
+    <?php if ($sgSourceLine !== '') : ?><p class="sg-projects-data-source"><?php echo sg_e($sgSourceLine); ?></p><?php endif; ?>
+    <p class="sg-projects-sr" data-sg-projects-status role="status" aria-live="polite"></p>
+  </section>
+  <script type="application/json" data-sg-projects-data><?php echo json_encode($sgStarProjects, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE); ?></script>
+
   <?php if (!$sgProjects) : ?>
-  <div class="sg-glass sg-notfound">
+  <div class="sg-glass sg-notfound" data-sg-projects-fallback>
     <span class="sg-notfound-code">空</span>
     <h1>还没有项目</h1>
     <p>两种填法任选：① 编辑本页，正文直接粘贴 JSON（以 <code>[</code> 开头的项目数组，字段：name / description / githubUrl / cover / tags）；② 后台 → 外观 → 主题设置 →「项目 JSON（兜底）」，或填写 GitHub 账号自动列仓库。</p>
