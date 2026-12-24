@@ -42,6 +42,7 @@ function createThemeMeteor(): HTMLDivElement {
         <use href="#sg-meteor-path" stroke-width="1" opacity=".62"/>
       </g>
     </svg>
+    <div class="sg-theme-glow"></div>
     <div class="sg-theme-meteor">
       <svg class="sg-theme-meteor-tail" viewBox="0 -22 360 44" preserveAspectRatio="none" focusable="false">
         <defs><linearGradient id="sg-meteor-tail">

@@ -328,11 +328,18 @@ async function main() {
     const bounds = document.querySelector('.sg-front-title').getBoundingClientRect();
     return [bounds.x, bounds.y, bounds.width, bounds.height, scrollX, scrollY];
   })()`;
-  const checkMeteor = async (to, selector) => {
+  const checkMeteor = async (to, selector, whileErasing = false) => {
     const before = await evalJs(meteorLayout);
     const direction = await evalJs(`(async () => {
       const root = document.documentElement;
       const button = document.querySelector(${JSON.stringify(selector)});
+      if (${whileErasing}) {
+        const deadline = performance.now() + 10000;
+        while (!document.querySelector('.sg-front-char.is-leaving') && performance.now() < deadline) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+      }
+      const pendingErasure = !!document.querySelector('.sg-front-char.is-leaving');
       const caption = document.querySelector('.sg-front-type-text').textContent;
       const start = document.startViewTransition;
       let transition, calls = 0;
@@ -344,7 +351,8 @@ async function main() {
         button.click();
         button.click();
         await transition.ready;
-        const names = ['sg-meteor-flight', 'sg-meteor-trail', 'sg-meteor-reveal', 'sg-meteor-exposure', 'sg-meteor-companion'];
+        const names = ['sg-meteor-progress', 'sg-meteor-flight', 'sg-meteor-trail', 'sg-meteor-reveal',
+          'sg-meteor-exposure', 'sg-meteor-bloom', 'sg-meteor-companion'];
         const animations = document.getAnimations().filter(a => names.includes(a.animationName));
         const mainAnimations = animations.filter(a => a.animationName !== 'sg-meteor-companion');
         const companionAnimations = animations.filter(a => a.animationName === 'sg-meteor-companion');
@@ -422,7 +430,9 @@ async function main() {
           sample(progress);
           const snapshot = getComputedStyle(root, '::view-transition-new(root)');
           const mask = snapshot.maskImage;
-          const [radiusX, radiusY, centerX = 50, centerY = 50] = mask.split(',')[0].match(/[0-9.]+%/g)?.map(parseFloat) ?? [];
+          const geometry = mask.split(',')[0].match(/-?[0-9.]+(?:%|px)/g) ?? [];
+          const [radiusX, radiusY, centerX = 50, centerY = 50] = geometry.map((value, index) => value.endsWith('%')
+            ? parseFloat(value) : parseFloat(value) / (index % 2 ? innerHeight : innerWidth) * 100);
           const covers = Math.hypot(Math.max(centerX, 100 - centerX) / radiusX,
             Math.max(centerY, 100 - centerY) / radiusY) <= .4;
           return { radiusX, radiusY, centerX, centerY, covers, opacity: Number(snapshot.opacity),
@@ -433,6 +443,30 @@ async function main() {
             trail: Number(getComputedStyle(root, '::view-transition-new(sg-theme-trail)').opacity),
             meteor: Number(getComputedStyle(root, '::view-transition-new(sg-theme-meteor)').opacity) };
         };
+        const revealRoutes = [.2, .35, .5, .7].map(progress => {
+          const point = sample(progress);
+          const sky = reveal(progress);
+          return Math.hypot(point.centerX - sky.centerX / 100 * innerWidth,
+            point.centerY - sky.centerY / 100 * innerHeight);
+        });
+        const bloomAt = progress => {
+          if (!document.querySelector('.sg-theme-glow')) return null;
+          const point = sample(progress);
+          const style = getComputedStyle(root, '::view-transition-new(sg-theme-glow)');
+          const matrix = new DOMMatrixReadOnly(style.transform);
+          const [originX, originY] = style.transformOrigin.split(' ').map(Number.parseFloat);
+          const width = parseFloat(style.width), height = parseFloat(style.height);
+          const centerX = parseFloat(style.left) + originX + matrix.m11 * (width / 2 - originX)
+            + matrix.m21 * (height / 2 - originY) + matrix.m41;
+          const centerY = parseFloat(style.top) + originY + matrix.m12 * (width / 2 - originX)
+            + matrix.m22 * (height / 2 - originY) + matrix.m42;
+          return { opacity: Number(style.opacity),
+            scaleX: Math.hypot(matrix.m11, matrix.m12), scaleY: Math.hypot(matrix.m21, matrix.m22),
+            centerDistance: Math.hypot(centerX - point.centerX, centerY - point.centerY) };
+        };
+        const firstLight = reveal(.1);
+        const crossingBloom = bloomAt(.55), lateBloom = bloomAt(.7);
+        const lateCore = sample(.7).opacity;
         const earlyCompanions = companionsAt(.15), crossingCompanions = companionsAt(.5), lateCompanions = companionsAt(.875);
         const initial = reveal(0), startSky = reveal(.35), crossing = reveal(.50), opening = reveal(.70);
         const opened = reveal(.85), ended = reveal(1);
@@ -441,19 +475,19 @@ async function main() {
         button.click();
         const overlay = document.querySelector('.sg-theme-flight');
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        return { available: true, calls, count: animations.length, companionCount: companions.length, caption,
+        return { available: true, calls, count: animations.length, companionCount: companions.length, caption, pendingErasure,
           titleClearance,
           dx: middle.centerX - from.centerX, dy: middle.centerY - from.centerY,
           earlyDistance: Math.hypot(early.centerX - from.centerX, early.centerY - from.centerY),
           lateDistance: Math.hypot(middle.centerX - approach.centerX, middle.centerY - approach.centerY),
-          scaleGain: middle.scale / from.scale, routes,
+          scaleGain: middle.scale / from.scale, routes, revealRoutes, crossingBloom, lateBloom, lateCore,
           opacity: middle.opacity, angle: middle.angle, sourceRatio, captureRatio, coreSize: coreRect.width,
           companionSizes: companions.map(el => ({ width: el.getBoundingClientRect().width,
             core: el.querySelector('.sg-theme-meteor-core').getBoundingClientRect().width })),
           tailSize: tailLength,
           glow: getComputedStyle(root).getPropertyValue('--sg-flight-glow').trim(),
           durations, delays, startTimes, companionTimings,
-          earlyCompanions, crossingCompanions, lateCompanions, endingCompanions, initial, startSky, crossing, opening, opened, ended,
+          earlyCompanions, crossingCompanions, lateCompanions, endingCompanions, initial, firstLight, startSky, crossing, opening, opened, ended,
           ariaHidden: overlay.getAttribute('aria-hidden'), pointerEvents: getComputedStyle(overlay).pointerEvents,
           transitionPointerEvents: getComputedStyle(root, '::view-transition').pointerEvents,
           viewport: { width: innerWidth, height: innerHeight, clientWidth: root.clientWidth,
@@ -462,15 +496,16 @@ async function main() {
       } finally { delete document.startViewTransition; }
     })()`);
     const during = await evalJs(meteorLayout);
-    check('主流星加速向左下贴近镜头，忽略连点', direction.available && direction.calls === 1 && direction.count === 8
+    if (whileErasing) check('逐字退场中的副标题确实进入昼夜转场', direction.available && direction.pendingErasure, JSON.stringify(direction.caption));
+    check('主流星加速向左下贴近镜头，忽略连点', direction.available && direction.calls === 1 && direction.count === 10
       && direction.companionCount === 4
       && direction.dx < 0 && direction.dy > 0 && direction.lateDistance > direction.earlyDistance * 1.25
-      && direction.scaleGain > 1.5 && direction.crossing.trail > .5 && direction.opacity === 1, JSON.stringify(direction));
+      && direction.scaleGain > 1.5 && direction.crossing.trail > .5 && direction.opacity > .6, JSON.stringify(direction));
     check('主星整条航线与首页站名保留间距', direction.available && direction.titleClearance >= 8,
       JSON.stringify({ clearance: direction.titleClearance }));
     check('四颗伴星依次入画，主星淡出后仍有一颗伴星收尾', direction.available
-      && direction.companionTimings.map(timing => timing.delay).join() === '60,360,620,840'
-      && direction.companionTimings.map(timing => timing.duration).join() === '1120,1020,1000,1060'
+      && direction.companionTimings.map(timing => timing.delay).join() === '60,280,520,780'
+      && direction.companionTimings.map(timing => timing.duration).join() === '1280,1160,1080,1120'
       && direction.companionTimings.every(timing => timing.delay + timing.duration < 2000)
       && direction.earlyCompanions.filter(star => star.opacity > .2).length === 1
       && direction.lateCompanions.filter(star => star.opacity > .2).length === 1
@@ -482,6 +517,9 @@ async function main() {
         && stars.slice(0, index).every(other => Math.hypot(star.left - other.left, star.top - other.top) > 24))
       && direction.companionSizes.every(size => size.width < direction.tailSize && size.core >= 4 && size.core <= 5),
       JSON.stringify(direction.crossingCompanions));
+    check('远景伴星的尾迹小于相邻中景伴星', direction.available
+      && direction.companionSizes[0].width < direction.companionSizes[1].width
+      && direction.companionSizes[2].width < direction.companionSizes[3].width, JSON.stringify(direction.companionSizes));
     check('星核与渐细长尾使用完整快照，桌面与手机尺寸合适', direction.available
       && Math.abs(direction.captureRatio - direction.sourceRatio) < .02 && direction.coreSize >= 6 && direction.coreSize <= 10
       && (direction.viewport.width <= 640 ? direction.tailSize >= 128 && direction.tailSize <= 180
@@ -491,20 +529,31 @@ async function main() {
       && direction.glow === (to === 'dark' ? '#b8e4f5' : '#f2d394'), JSON.stringify(direction));
     check('星核与渐隐余光沿同一航线同步加速', direction.available
       && direction.routes.every(distance => Number.isFinite(distance) && distance <= 1), JSON.stringify(direction.routes));
+    check('新景展开位置始终跟随主星经过的位置', direction.available
+      && direction.revealRoutes.every(distance => Number.isFinite(distance) && distance <= 1), JSON.stringify(direction.revealRoutes));
+    check(to === 'dark' ? '入夜保留集中的星核与细窄冷光' : '天明星核提前融入扩散的暖光', direction.available
+      && direction.crossingBloom && direction.lateBloom
+      && direction.crossingBloom.centerDistance <= 1 && direction.lateBloom.centerDistance <= 1
+      && (to === 'dark'
+        ? direction.opacity === 1 && direction.lateCore > .3 && direction.crossingBloom.scaleY < .5 && direction.lateBloom.opacity < .1
+        : direction.opacity < .8 && direction.lateCore === 0 && direction.crossingBloom.scaleY > .5 && direction.lateBloom.opacity > .1),
+      JSON.stringify({ core: direction.opacity, lateCore: direction.lateCore, bloom: direction.crossingBloom, late: direction.lateBloom }));
     check('自然滚动页面的光迹与流星使用同一视口坐标', direction.available
       && Math.abs(direction.viewport.overlayWidth - direction.viewport.trailWidth) < 1
       && Math.abs(direction.viewport.overlayWidth - direction.viewport.width) < 1
       && direction.viewport.scrollHeight > direction.viewport.clientHeight, JSON.stringify(direction));
-    check('主星、光迹、曝光与揭幕共用2秒、零延迟且同时起播', direction.available
-      && direction.durations.length === 4 && direction.durations.every(duration => duration === 2000) && direction.delays.every(delay => delay === 0)
+    check('航线、主星、光迹、柔光、曝光与揭幕共用2秒且同时起播', direction.available
+      && direction.durations.length === 6 && direction.durations.every(duration => duration === 2000) && direction.delays.every(delay => delay === 0)
       && direction.startTimes.every(Number.isFinite) && Math.max(...direction.startTimes) - Math.min(...direction.startTimes) < 1,
       JSON.stringify(direction));
-    check('新天色从右上渐变展开，换景前后无硬边', direction.available && direction.initial.opacity === 0
-      && direction.startSky.centerX > 80 && direction.startSky.centerY < 20
+    check('新天色在120ms开始显露，沿主星航线平滑扩展', direction.available && direction.initial.opacity === 0
+      && direction.firstLight.opacity >= .7
+      && direction.startSky.centerX > 60 && direction.startSky.centerY < 25
       && [direction.startSky, direction.crossing, direction.opening, direction.opened].every((sky, index, skies) =>
         sky.soft && (!index || (sky.radiusX > skies[index - 1].radiusX && sky.radiusY > skies[index - 1].radiusY
           && sky.centerX < skies[index - 1].centerX && sky.centerY > skies[index - 1].centerY)))
-      && !direction.opening.covers && direction.opened.covers && direction.opened.opacity === 1,
+      && (to === 'dark' ? !direction.opening.covers : direction.opening.radiusY > direction.opening.radiusX)
+      && direction.opened.covers && direction.opened.opacity === 1,
       JSON.stringify(direction));
     check('旧景曝光随昼夜变化，换景后余辉消散', direction.available
       && direction.initial.exposure === 'brightness(1)' && direction.startSky.exposure === (to === 'dark' ? 'brightness(0.82)' : 'brightness(1.12)')
@@ -566,7 +615,7 @@ async function main() {
   const resumed = await evalJs(`document.querySelector('.sg-front-type-text').textContent`);
   check('首页打字机在转场结束后继续', typing && paused !== resumed, JSON.stringify({ typing, paused, resumed }));
   await checkCenteredControl('dark');
-  await checkMeteor('light', sideToggle);
+  await checkMeteor('light', sideToggle, true);
   await setTheme(true);
   await evalJs(`document.querySelector('[data-sg-rightside-config]').click()`);
 

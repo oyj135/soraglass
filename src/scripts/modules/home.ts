@@ -163,7 +163,15 @@ function initTypewriter(): void {
     typed = Math.max(0, typed - 1);
     if (!character) return;
     character.classList.add('is-leaving');
-    pageTimeout(() => character.remove(), 190);
+    const remove = (): void => {
+      if (!character.isConnected) return;
+      if (document.documentElement.classList.contains('sg-theme-transition')) {
+        pageTimeout(remove, 100);
+        return;
+      }
+      character.remove();
+    };
+    pageTimeout(remove, 190);
   };
 
   const step = (): void => {
