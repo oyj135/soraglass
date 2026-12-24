@@ -15,7 +15,7 @@ $sgAvatar = sg_opt('sgAvatarUrl', sg_theme_url('dist/img/avatar.svg'));
 $sgBanner = sg_field($this, 'cover', sg_opt('sgDefaultCover', sg_placeholder(1015, 1600, 600)));
 $sgHome   = rtrim((string) $this->options->siteUrl, '/') . '/';
 
-/* About 页沿用现有字段和数据源，只把信息从隐藏 tab 重排为一条连续阅读路径。 */
+/* 关于页复用现有字段，将个人简介、近况与公开动态整理成连续阅读路径。 */
 $sgEyebrow = sg_field($this, 'subtitle', "Hello World, I'm {$sgAuthor}");
 $sgAboutSignature = trim(sg_field($this, 'aboutSignature', sg_opt('sgAboutSignature', '')));
 $sgAboutStatus = [];
@@ -50,10 +50,6 @@ $sgAboutTools = trim(sg_field($this, 'aboutTools', ''));
 $sgBento = array_values(array_filter([
     ['mod' => 'doing',     'icon' => 'code',      'label' => '正在做',   'text' => $sgAboutDoing,     'now' => true],
     ['mod' => 'likes',     'icon' => 'heart',     'label' => '喜欢的事', 'text' => $sgAboutLikes,     'now' => false],
-    ['mod' => 'reading',   'icon' => 'book-open', 'label' => '在读',     'text' => $sgAboutReading,   'now' => false],
-    ['mod' => 'listening', 'icon' => 'music',     'label' => '在听',     'text' => $sgAboutListening, 'now' => false],
-    ['mod' => 'place',     'icon' => 'map-pin',   'label' => '坐标',     'text' => $sgAboutPlace,     'now' => false],
-    ['mod' => 'tools',     'icon' => 'settings',  'label' => '工具箱',   'text' => $sgAboutTools,     'now' => false],
 ], static fn (array $sgCell): bool => $sgCell['text'] !== ''));
 
 $sgHeat = sg_post_heatmap();
@@ -82,14 +78,21 @@ $sgAboutStats = [
     ['number' => count($sgAboutProjects), 'label' => '精选项目'],
     ['number' => count($sgAboutSocial), 'label' => '公开链接'],
 ];
+
+$sgAboutFacts = array_values(array_filter([
+    ['label' => '当前坐标', 'value' => $sgAboutPlace],
+    ['label' => '在读', 'value' => $sgAboutReading],
+    ['label' => '在听', 'value' => $sgAboutListening],
+    ['label' => '工具箱', 'value' => $sgAboutTools],
+], static fn (array $sgFact): bool => trim($sgFact['value']) !== ''));
 ?>
-<main id="sg-main" tabindex="-1" class="sg-main sg-main--narrow" data-sg-page="about" data-sg-grid>
+<main id="sg-main" tabindex="-1" class="sg-main sg-main--wide sg-main--pad sg-about-page" data-sg-page="about" data-sg-grid>
   <article class="sg-glass sg-about">
     <div class="sg-about-banner">
       <img src="<?php echo sg_e($sgBanner); ?>" alt="<?php echo sg_e((string) $this->title); ?>">
       <div class="sg-about-veil"></div>
+      <div class="sg-about-map-grid" aria-hidden="true"></div>
       <div class="sg-about-banner-copy">
-        <span class="sg-about-banner-label">ABOUT / 自述</span>
         <a class="sg-about-back" href="<?php echo sg_e($sgHome); ?>"><?php echo sg_icon_color('arrow-left'); ?>返回首页</a>
       </div>
     </div>
@@ -98,7 +101,6 @@ $sgAboutStats = [
       <header class="sg-about-hero">
         <div class="sg-about-avatar">
           <img src="<?php echo sg_e($sgAvatar); ?>" alt="<?php echo sg_e($sgAuthor); ?>">
-          <span class="sg-about-avatar-dot" aria-hidden="true"></span>
         </div>
         <div class="sg-about-head">
           <div class="sg-about-title">
@@ -124,21 +126,29 @@ $sgAboutStats = [
         </div>
       </header>
 
-      <dl class="sg-about-stats" aria-label="关于页统计">
-        <?php foreach ($sgAboutStats as $sgAboutStat) : ?>
-        <div class="sg-about-stat">
-          <dt><?php echo sg_e($sgAboutStat['label']); ?></dt>
-          <dd><?php echo (int) $sgAboutStat['number']; ?></dd>
-        </div>
-        <?php endforeach; ?>
-      </dl>
+      <div class="sg-about-hero-rail">
+        <dl class="sg-about-stats" aria-label="关于页统计">
+          <?php foreach ($sgAboutStats as $sgAboutStat) : ?>
+          <div class="sg-about-stat">
+            <dt><?php echo sg_e($sgAboutStat['label']); ?></dt>
+            <dd><?php echo (int) $sgAboutStat['number']; ?></dd>
+          </div>
+          <?php endforeach; ?>
+        </dl>
+        <nav class="sg-about-anchor-nav" aria-label="关于页章节">
+          <a href="#about-profile">个人简介</a>
+          <?php if ($sgAboutFacts) : ?><a href="#about-facts">资料卡</a><?php endif; ?>
+          <?php if ($sgBento) : ?><a href="#about-now">现在的我</a><?php endif; ?>
+          <?php if ($sgAboutProjects) : ?><a href="#about-projects">精选项目</a><?php endif; ?>
+          <a href="#about-activity">创作轨迹</a>
+        </nav>
+      </div>
 
       <div class="sg-about-rule" aria-hidden="true"></div>
 
       <div class="sg-about-sections">
-        <section id="about-profile" class="sg-about-section sg-about-intro">
+        <section id="about-profile" class="sg-about-section sg-about-intro sg-about-card sg-about-card--profile">
           <div class="sg-about-section-heading">
-            <p class="sg-about-kicker">01 / PROFILE</p>
             <h2 class="sg-about-section-title">关于我</h2>
             <p class="sg-about-section-desc">这里记录正在学习的东西，也保留日常生活留下的光。</p>
           </div>
@@ -159,10 +169,26 @@ $sgAboutStats = [
           </div>
         </section>
 
-        <?php if ($sgBento) : ?>
-        <section id="about-now" class="sg-about-section">
+        <?php if ($sgAboutFacts) : ?>
+        <section id="about-facts" class="sg-about-section sg-about-card sg-about-card--facts">
           <div class="sg-about-section-heading">
-            <p class="sg-about-kicker">02 / NOW</p>
+            <h2 class="sg-about-section-title">资料卡</h2>
+            <p class="sg-about-section-desc">把主页上最常用的几条信息放在同一张卡片里。</p>
+          </div>
+          <dl class="sg-about-facts-grid">
+            <?php foreach ($sgAboutFacts as $sgAboutFact) : ?>
+            <div class="sg-about-fact">
+              <dt><?php echo sg_e($sgAboutFact['label']); ?></dt>
+              <dd><?php echo sg_e($sgAboutFact['value']); ?></dd>
+            </div>
+            <?php endforeach; ?>
+          </dl>
+        </section>
+        <?php endif; ?>
+
+        <?php if ($sgBento) : ?>
+        <section id="about-now" class="sg-about-section sg-about-card sg-about-card--now">
+          <div class="sg-about-section-heading">
             <h2 class="sg-about-section-title">现在的我</h2>
             <p class="sg-about-section-desc">一些正在发生的小事，组成了这段时间的生活。</p>
           </div>
@@ -179,9 +205,8 @@ $sgAboutStats = [
         <?php endif; ?>
 
         <?php if ($sgAboutHasContact) : ?>
-        <section id="about-contact" class="sg-about-contact" aria-label="联系方式">
+        <section id="about-contact" class="sg-about-contact sg-about-card" aria-label="联系方式">
           <div>
-            <p class="sg-about-kicker">LET'S CONNECT</p>
             <h2 class="sg-about-section-title">保持联系</h2>
             <?php if ($sgAboutContact !== '') : ?>
             <p class="sg-about-contact-copy"><?php echo nl2br(sg_e($sgAboutContact)); ?></p>
@@ -203,10 +228,9 @@ $sgAboutStats = [
         <?php endif; ?>
 
         <?php if ($sgAboutProjects) : ?>
-        <section id="about-projects" class="sg-about-section sg-about-projects">
+        <section id="about-projects" class="sg-about-section sg-about-projects sg-about-card">
           <div class="sg-about-section-heading sg-about-section-heading--row">
             <div>
-              <p class="sg-about-kicker">03 / SELECTED WORK</p>
               <h2 class="sg-about-section-title">精选项目</h2>
               <p class="sg-about-section-desc">把长期维护的东西放在这里，方便从一个入口继续往下看。</p>
             </div>
@@ -236,10 +260,9 @@ $sgAboutStats = [
         </section>
         <?php endif; ?>
 
-        <section id="about-activity" class="sg-about-section sg-about-activity">
+        <section id="about-activity" class="sg-about-section sg-about-activity sg-about-card">
           <div class="sg-about-section-heading sg-about-section-heading--row">
             <div>
-              <p class="sg-about-kicker">04 / ACTIVITY</p>
               <h2 class="sg-about-section-title">创作轨迹</h2>
               <p class="sg-about-section-desc">近一年发布的文章与碎语，按时间留下足迹。</p>
             </div>
