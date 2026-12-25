@@ -11,310 +11,191 @@ if (!defined('SG_ROOT')) {
 $this->need('header.php');
 
 $sgAuthor = sg_opt('sgAuthorName', '博主');
-$sgAvatar = sg_opt('sgAvatarUrl', sg_theme_url('dist/img/avatar.svg'));
-$sgBanner = sg_field($this, 'cover', sg_opt('sgDefaultCover', sg_placeholder(1015, 1600, 600)));
-$sgHome   = rtrim((string) $this->options->siteUrl, '/') . '/';
-
-/* 关于页复用现有字段，将个人简介、近况与公开动态整理成连续阅读路径。 */
-$sgEyebrow = sg_field($this, 'subtitle', "Hello World, I'm {$sgAuthor}");
+$sgAvatar = sg_media(sg_opt('sgAvatarUrl', ''), sg_theme_url('dist/img/avatar.svg'));
+$sgBanner = sg_media(sg_field($this, 'cover', sg_opt('sgDefaultCover', '')), sg_theme_url('dist/img/about-intro.jpg'));
+$sgWorkCover = sg_media(sg_field($this, 'aboutWorkCover', sg_opt('sgAboutWorkCover', '')), sg_theme_url('dist/img/about-work.jpg'));
+$sgLifeCover = sg_media(sg_field($this, 'aboutLifeCover', sg_opt('sgAboutLifeCover', '')), sg_theme_url('dist/img/about-life.jpg'));
+$sgHome = rtrim((string) $this->options->siteUrl, '/') . '/';
+$sgEyebrow = sg_field($this, 'subtitle', "你好，我是 {$sgAuthor}。");
 $sgAboutSignature = trim(sg_field($this, 'aboutSignature', sg_opt('sgAboutSignature', '')));
+$sgAboutMotto = trim(sg_field($this, 'aboutMotto', ''));
+$sgAboutBody = trim((string) $this->content);
 $sgAboutStatus = [];
 foreach (preg_split('/[\r\n,，|｜]+/u', sg_field($this, 'aboutStatus', sg_opt('sgAboutStatus', ''))) ?: [] as $sgStatusItem) {
     $sgStatusItem = trim($sgStatusItem);
-    if ($sgStatusItem !== '') {
-        $sgAboutStatus[] = $sgStatusItem;
-    }
-    if (count($sgAboutStatus) === 4) {
-        break;
-    }
+    if ($sgStatusItem !== '') $sgAboutStatus[] = $sgStatusItem;
+    if (count($sgAboutStatus) === 4) break;
 }
 
-$sgAboutSocial = sg_json('sgSocial', 'social', []);
-$sgAboutSocial = array_values(array_filter($sgAboutSocial, static function ($sgSocialItem): bool {
-    return is_array($sgSocialItem) && trim((string) sg_value($sgSocialItem, 'url', '')) !== '';
+$sgAboutSocial = array_values(array_filter(sg_json('sgSocial', 'social', []), static function ($sgItem): bool {
+    return is_array($sgItem) && trim((string) sg_value($sgItem, 'url', '')) !== '';
 }));
 $sgAboutContact = trim(sg_field($this, 'aboutContact', sg_opt('sgAboutContact', '')));
 $sgAboutHasContact = $sgAboutContact !== '' || $sgAboutSocial !== [];
-
 $sgProjectsUrl = sg_page_exists('projects') ? sg_page_url('projects') : '';
-$sgAboutProjects = $sgProjectsUrl !== ''
-    ? array_slice(sg_projects_for_page(null, sg_page_raw_text_by_slug('projects')), 0, 3)
-    : [];
-
+$sgAboutProjects = $sgProjectsUrl !== '' ? array_slice(array_values(array_filter(
+    sg_projects_for_page(null, sg_page_raw_text_by_slug('projects')),
+    static fn ($sgProject): bool => trim(sg_value($sgProject, 'name', '')) !== ''
+)), 0, 3) : [];
 $sgAboutDoing = trim(sg_field($this, 'aboutDoing', sg_opt('sgAboutDoing', '')));
-$sgAboutLikes = trim(sg_field($this, 'aboutLikes', sg_opt('sgAboutLikes', '')));
-$sgAboutReading = trim(sg_field($this, 'aboutReading', ''));
-$sgAboutListening = trim(sg_field($this, 'aboutListening', ''));
-$sgAboutPlace = trim(sg_field($this, 'aboutPlace', ''));
 $sgAboutTools = trim(sg_field($this, 'aboutTools', ''));
-$sgBento = array_values(array_filter([
-    ['mod' => 'doing',     'icon' => 'code',      'label' => '正在做',   'text' => $sgAboutDoing,     'now' => true],
-    ['mod' => 'likes',     'icon' => 'heart',     'label' => '喜欢的事', 'text' => $sgAboutLikes,     'now' => false],
-], static fn (array $sgCell): bool => $sgCell['text'] !== ''));
-
+$sgAboutLife = array_values(array_filter([
+    ['label' => '喜欢的事', 'text' => trim(sg_field($this, 'aboutLikes', sg_opt('sgAboutLikes', '')))],
+    ['label' => '当前坐标', 'text' => trim(sg_field($this, 'aboutPlace', ''))],
+    ['label' => '正在读', 'text' => trim(sg_field($this, 'aboutReading', ''))],
+    ['label' => '在听', 'text' => trim(sg_field($this, 'aboutListening', ''))],
+], static fn (array $sgFact): bool => $sgFact['text'] !== ''));
+$sgAboutPlace = trim(sg_field($this, 'aboutPlace', ''));
 $sgHeat = sg_post_heatmap();
 $sgFeed = sg_activity_feed(12);
 $sgContrib = array_sum($sgHeat);
-
-// 一年热力图按「周」切片：从 52 周前的周日开始，每 7 天一周，DOM 顺序即列顺序
 $sgToday = strtotime(date('Y-m-d'));
 $sgStart = strtotime('-' . (364 + (int) date('w')) . ' days', $sgToday);
 $sgWeeks = [];
 $sgWeek = [];
-for ($sgDay = $sgStart; $sgDay <= $sgToday; $sgDay += 86400) {
+for ($sgDay = $sgStart; $sgDay <= $sgToday; $sgDay = strtotime('+1 day', $sgDay)) {
     $sgWeek[] = $sgDay;
     if (count($sgWeek) === 7) {
         $sgWeeks[] = $sgWeek;
         $sgWeek = [];
     }
 }
-if ($sgWeek) {
-    $sgWeeks[] = array_pad($sgWeek, 7, null);
-}
-
-$sgAboutBody = trim((string) $this->content);
-$sgAboutStats = [
-    ['number' => $sgContrib, 'label' => '过去一年文章'],
-    ['number' => count($sgAboutProjects), 'label' => '精选项目'],
-    ['number' => count($sgAboutSocial), 'label' => '公开链接'],
-];
-
-$sgAboutFacts = array_values(array_filter([
-    ['label' => '当前坐标', 'value' => $sgAboutPlace],
-    ['label' => '在读', 'value' => $sgAboutReading],
-    ['label' => '在听', 'value' => $sgAboutListening],
-    ['label' => '工具箱', 'value' => $sgAboutTools],
-], static fn (array $sgFact): bool => trim($sgFact['value']) !== ''));
+if ($sgWeek) $sgWeeks[] = array_pad($sgWeek, 7, null);
 ?>
-<main id="sg-main" tabindex="-1" class="sg-main sg-main--wide sg-main--pad sg-about-page" data-sg-page="about" data-sg-grid>
-  <article class="sg-glass sg-about">
-    <div class="sg-about-banner">
-      <img src="<?php echo sg_e($sgBanner); ?>" alt="<?php echo sg_e((string) $this->title); ?>">
-      <div class="sg-about-veil"></div>
-      <div class="sg-about-map-grid" aria-hidden="true"></div>
-      <div class="sg-about-banner-copy">
-        <a class="sg-about-back" href="<?php echo sg_e($sgHome); ?>"><?php echo sg_icon_color('arrow-left'); ?>返回首页</a>
+<main id="sg-main" tabindex="-1" class="sg-main sg-about-room" data-sg-page="about" data-sg-about-room>
+  <div class="sg-about-room-width">
+    <header class="sg-about-room-masthead">
+      <a class="sg-about-room-author" href="<?php echo sg_e($sgHome); ?>">
+        <img src="<?php echo sg_e($sgAvatar); ?>" alt="" width="36" height="36">
+        <span><?php echo sg_e($sgAuthor); ?></span>
+      </a>
+      <div class="sg-about-room-toplinks">
+        <?php if ($sgAboutPlace !== '') : ?><span><?php echo sg_e($sgAboutPlace); ?></span><?php endif; ?>
+        <a href="<?php echo sg_e($sgHome); ?>">返回首页</a>
       </div>
-    </div>
+    </header>
 
-    <div class="sg-about-inner">
-      <header class="sg-about-hero">
-        <div class="sg-about-avatar">
-          <img src="<?php echo sg_e($sgAvatar); ?>" alt="<?php echo sg_e($sgAuthor); ?>">
-        </div>
-        <div class="sg-about-head">
-          <div class="sg-about-title">
-            <p class="sg-about-eyebrow"><?php echo sg_e($sgEyebrow); ?></p>
-            <h1><?php echo sg_e((string) $this->title); ?></h1>
-            <?php if ($sgAboutSignature !== '') : ?>
-            <p class="sg-about-signature"><?php echo sg_e($sgAboutSignature); ?></p>
-            <?php endif; ?>
-            <?php if ($sgAboutStatus) : ?>
-            <ul class="sg-about-status" aria-label="当前状态">
-              <?php foreach ($sgAboutStatus as $sgStatusItem) : ?>
-              <li><?php echo sg_e($sgStatusItem); ?></li>
-              <?php endforeach; ?>
-            </ul>
-            <?php endif; ?>
-          </div>
-          <nav class="sg-about-actions" aria-label="关于页快捷入口">
-            <a class="sg-about-action" href="<?php echo sg_e($sgHome); ?>">回到首页 <?php echo sg_icon_color('arrow-right'); ?></a>
-            <?php if ($sgProjectsUrl !== '') : ?>
-            <a class="sg-about-action sg-about-action--quiet" href="<?php echo sg_e($sgProjectsUrl); ?>">查看项目 <?php echo sg_icon_color('arrow-up-right'); ?></a>
-            <?php endif; ?>
-          </nav>
-        </div>
+    <section class="sg-about-room-scene" id="sg-about-panel-about" data-sg-about-panel="about" aria-labelledby="sg-about-heading-about">
+      <header class="sg-about-room-heading">
+        <p class="sg-about-room-eyebrow"><?php echo sg_e($sgEyebrow); ?></p>
+        <h1 id="sg-about-heading-about"><?php echo nl2br(sg_e($sgAboutSignature !== '' ? $sgAboutSignature : (string) $this->title)); ?></h1>
       </header>
-
-      <div class="sg-about-hero-rail">
-        <dl class="sg-about-stats" aria-label="关于页统计">
-          <?php foreach ($sgAboutStats as $sgAboutStat) : ?>
-          <div class="sg-about-stat">
-            <dt><?php echo sg_e($sgAboutStat['label']); ?></dt>
-            <dd><?php echo (int) $sgAboutStat['number']; ?></dd>
-          </div>
-          <?php endforeach; ?>
+      <figure class="sg-about-room-visual">
+        <img src="<?php echo sg_e($sgBanner); ?>" alt="<?php echo sg_e($sgAuthor); ?>的个人封面" width="1000" height="1250" decoding="async" fetchpriority="high">
+        <figcaption><span><?php echo sg_e((string) $this->title); ?></span><span>认识我</span></figcaption>
+      </figure>
+      <div class="sg-about-room-body">
+        <div class="sg-prose sg-about-room-prose" data-sg-article id="about-profile">
+          <?php $this->content(); ?>
+          <?php if ($sgAboutBody === '') : ?><p>欢迎来到我的个人空间。</p><?php endif; ?>
+        </div>
+        <?php if ($sgAboutMotto !== '') : ?><blockquote class="sg-about-room-motto"><?php echo nl2br(sg_e($sgAboutMotto)); ?></blockquote><?php endif; ?>
+        <?php if ($sgAboutStatus) : ?>
+        <ul class="sg-about-room-status" aria-label="当前状态"><?php foreach ($sgAboutStatus as $sgStatusItem) : ?><li><?php echo sg_e($sgStatusItem); ?></li><?php endforeach; ?></ul>
+        <?php endif; ?>
+        <dl class="sg-about-room-facts">
+          <div><dt>过去一年文章</dt><dd><?php echo (int) $sgContrib; ?> 篇</dd></div>
+          <?php if ($sgAboutProjects) : ?><div><dt>精选项目</dt><dd><?php echo count($sgAboutProjects); ?> 个</dd></div><?php endif; ?>
+          <?php if ($sgAboutSocial) : ?><div><dt>公开链接</dt><dd><?php echo count($sgAboutSocial); ?> 个</dd></div><?php endif; ?>
         </dl>
-        <nav class="sg-about-anchor-nav" aria-label="关于页章节">
-          <a href="#about-profile">个人简介</a>
-          <?php if ($sgAboutFacts) : ?><a href="#about-facts">资料卡</a><?php endif; ?>
-          <?php if ($sgBento) : ?><a href="#about-now">现在的我</a><?php endif; ?>
-          <?php if ($sgAboutProjects) : ?><a href="#about-projects">精选项目</a><?php endif; ?>
-          <a href="#about-activity">创作轨迹</a>
-        </nav>
+        <?php if ($sgAboutHasContact) : ?><button class="sg-about-room-link" type="button" data-sg-about-contact-open hidden>来打个招呼 <?php echo sg_icon_color('mail'); ?></button><?php endif; ?>
       </div>
+    </section>
 
-      <div class="sg-about-rule" aria-hidden="true"></div>
-
-      <div class="sg-about-sections">
-        <section id="about-profile" class="sg-about-section sg-about-intro sg-about-card sg-about-card--profile">
-          <div class="sg-about-section-heading">
-            <h2 class="sg-about-section-title">关于我</h2>
-            <p class="sg-about-section-desc">这里记录正在学习的东西，也保留日常生活留下的光。</p>
-          </div>
-          <div class="sg-about-intro-grid">
-            <div class="sg-prose sg-about-prose" data-sg-article>
-              <?php $this->content(); ?>
-              <?php if ($sgAboutBody === '') : ?>
-              <p class="sg-about-empty">这个页面还没有正文。到后台「管理 → 独立页面」编辑它，内容会原样显示在这里。</p>
-              <?php endif; ?>
-            </div>
-            <?php if ($sgAboutMotto = trim(sg_field($this, 'aboutMotto', ''))) : ?>
-            <aside class="sg-about-motto" aria-label="座右铭">
-              <span class="sg-about-motto-note">座右铭</span>
-              <p class="sg-about-motto-text"><?php echo sg_e($sgAboutMotto); ?></p>
-              <span class="sg-about-motto-seal" aria-hidden="true">印</span>
-            </aside>
-            <?php endif; ?>
-          </div>
-        </section>
-
-        <?php if ($sgAboutFacts) : ?>
-        <section id="about-facts" class="sg-about-section sg-about-card sg-about-card--facts">
-          <div class="sg-about-section-heading">
-            <h2 class="sg-about-section-title">资料卡</h2>
-            <p class="sg-about-section-desc">把主页上最常用的几条信息放在同一张卡片里。</p>
-          </div>
-          <dl class="sg-about-facts-grid">
-            <?php foreach ($sgAboutFacts as $sgAboutFact) : ?>
-            <div class="sg-about-fact">
-              <dt><?php echo sg_e($sgAboutFact['label']); ?></dt>
-              <dd><?php echo sg_e($sgAboutFact['value']); ?></dd>
-            </div>
-            <?php endforeach; ?>
-          </dl>
-        </section>
-        <?php endif; ?>
-
-        <?php if ($sgBento) : ?>
-        <section id="about-now" class="sg-about-section sg-about-card sg-about-card--now">
-          <div class="sg-about-section-heading">
-            <h2 class="sg-about-section-title">现在的我</h2>
-            <p class="sg-about-section-desc">一些正在发生的小事，组成了这段时间的生活。</p>
-          </div>
-          <div class="sg-about-bento">
-            <?php foreach ($sgBento as $sgCell) : ?>
-            <article class="sg-about-tile sg-about-tile--<?php echo sg_e($sgCell['mod']); ?>">
-              <span class="sg-about-tile-mark" aria-hidden="true"><?php echo sg_icon_color($sgCell['icon']); ?></span>
-              <h3 class="sg-about-tile-title"><span class="sg-about-tile-icon" aria-hidden="true"><?php echo sg_icon_color($sgCell['icon']); ?></span><?php echo sg_e($sgCell['label']); ?><?php if ($sgCell['now']) : ?><span class="sg-about-now" aria-hidden="true"></span><?php endif; ?></h3>
-              <p><?php echo nl2br(sg_e($sgCell['text'])); ?></p>
-            </article>
-            <?php endforeach; ?>
-          </div>
-        </section>
-        <?php endif; ?>
-
-        <?php if ($sgAboutHasContact) : ?>
-        <section id="about-contact" class="sg-about-contact sg-about-card" aria-label="联系方式">
-          <div>
-            <h2 class="sg-about-section-title">保持联系</h2>
-            <?php if ($sgAboutContact !== '') : ?>
-            <p class="sg-about-contact-copy"><?php echo nl2br(sg_e($sgAboutContact)); ?></p>
-            <?php else : ?>
-            <p class="sg-about-contact-copy">欢迎通过下面的公开链接找到我。</p>
-            <?php endif; ?>
-          </div>
-          <?php if ($sgAboutSocial) : ?>
-          <div class="sg-about-pills">
-            <?php foreach ($sgAboutSocial as $sgSocialItem) : ?>
-            <a class="sg-about-pill <?php echo sg_e(sg_social_brand_class($sgSocialItem)); ?>" href="<?php echo sg_e(sg_value($sgSocialItem, 'url', '')); ?>" target="_blank" rel="noopener noreferrer" title="<?php echo sg_e(sg_value($sgSocialItem, 'name', '链接')); ?>">
-              <?php echo sg_social_svg(sg_social_icon($sgSocialItem)); ?>
-              <span><?php echo sg_e(sg_value($sgSocialItem, 'name', '链接')); ?></span>
-            </a>
-            <?php endforeach; ?>
-          </div>
-          <?php endif; ?>
-        </section>
-        <?php endif; ?>
-
+    <section class="sg-about-room-scene" id="sg-about-panel-work" data-sg-about-panel="work" aria-labelledby="sg-about-heading-work">
+      <header class="sg-about-room-heading">
+        <p class="sg-about-room-eyebrow">正在做与想要做的事</p>
+        <h2 id="sg-about-heading-work">创作中</h2>
+      </header>
+      <figure class="sg-about-room-visual">
+        <img src="<?php echo sg_e($sgWorkCover); ?>" alt="创作中的一角" width="1000" height="1250" decoding="async" loading="lazy">
+        <figcaption><span><?php echo sg_e($sgAuthor); ?>的创作记录</span><span>创作中</span></figcaption>
+      </figure>
+      <div class="sg-about-room-body">
+        <?php if ($sgAboutDoing !== '') : ?><p class="sg-about-room-intro"><?php echo nl2br(sg_e($sgAboutDoing)); ?></p><?php endif; ?>
+        <?php if ($sgAboutTools !== '') : ?><p class="sg-about-room-tools"><span>常用工具</span><?php echo nl2br(sg_e($sgAboutTools)); ?></p><?php endif; ?>
         <?php if ($sgAboutProjects) : ?>
-        <section id="about-projects" class="sg-about-section sg-about-projects sg-about-card">
-          <div class="sg-about-section-heading sg-about-section-heading--row">
-            <div>
-              <h2 class="sg-about-section-title">精选项目</h2>
-              <p class="sg-about-section-desc">把长期维护的东西放在这里，方便从一个入口继续往下看。</p>
-            </div>
-            <a class="sg-about-projects-more" href="<?php echo sg_e($sgProjectsUrl); ?>">全部项目 <?php echo sg_icon_color('arrow-up-right'); ?></a>
-          </div>
-          <div class="sg-about-projects-grid">
-            <?php foreach ($sgAboutProjects as $sgAboutProjectIndex => $sgAboutProject) : ?>
-            <?php
-              if (!is_array($sgAboutProject)) { continue; }
-              $sgProjName = trim((string) sg_value($sgAboutProject, 'name', ''));
-              if ($sgProjName === '') { continue; }
-              $sgProjDesc = trim((string) sg_value($sgAboutProject, 'description', ''));
-              if ($sgProjDesc === '') { $sgProjDesc = trim((string) sg_value($sgAboutProject, 'note', '')); }
-              $sgProjHref = trim((string) sg_value($sgAboutProject, 'githubUrl', ''));
-              if ($sgProjHref === '') { $sgProjHref = trim((string) sg_value($sgAboutProject, 'url', '')); }
-              $sgProjBlank = preg_match('~^https?://~i', $sgProjHref) === 1;
-              if ($sgProjHref === '') { $sgProjHref = $sgProjectsUrl; }
-            ?>
-            <a class="sg-about-project" href="<?php echo sg_e($sgProjHref); ?>"<?php echo $sgProjBlank ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>>
-              <span class="sg-about-project-index"><?php echo str_pad((string) ($sgAboutProjectIndex + 1), 2, '0', STR_PAD_LEFT); ?></span>
-              <h3><?php echo sg_e($sgProjName); ?></h3>
-              <?php if ($sgProjDesc !== '') : ?><span><?php echo sg_e($sgProjDesc); ?></span><?php endif; ?>
-              <span class="sg-about-project-arrow" aria-hidden="true"><?php echo sg_icon_color('arrow-up-right'); ?></span>
-            </a>
-            <?php endforeach; ?>
-          </div>
-        </section>
+        <div class="sg-about-room-projects" id="about-projects">
+          <?php foreach ($sgAboutProjects as $sgProjectIndex => $sgProject) : ?>
+          <?php
+            $sgProjectName = trim(sg_value($sgProject, 'name', ''));
+            $sgProjectDesc = sg_value($sgProject, 'description', sg_value($sgProject, 'note', ''));
+            // sg_value already escapes text and attributes once.
+            $sgProjectHref = sg_value($sgProject, 'githubUrl', '');
+            if ($sgProjectHref === '') $sgProjectHref = sg_value($sgProject, 'url', '');
+            if ($sgProjectHref === '') $sgProjectHref = sg_e($sgProjectsUrl);
+            $sgProjectBlank = preg_match('~^https?://~i', $sgProjectHref) === 1;
+          ?>
+          <details class="sg-about-room-project"<?php echo $sgProjectIndex === 0 ? ' open' : ''; ?>>
+            <summary><?php echo $sgProjectName; ?></summary>
+            <?php if ($sgProjectDesc !== '') : ?><p><?php echo $sgProjectDesc; ?></p><?php endif; ?>
+            <a href="<?php echo $sgProjectHref; ?>"<?php echo $sgProjectBlank ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>>查看项目 <?php echo sg_icon_color('arrow-up-right'); ?></a>
+          </details>
+          <?php endforeach; ?>
+        </div>
         <?php endif; ?>
+        <?php if ($sgProjectsUrl !== '') : ?><a class="sg-about-room-link" href="<?php echo sg_e($sgProjectsUrl); ?>">全部项目 <?php echo sg_icon_color('arrow-up-right'); ?></a><?php endif; ?>
 
-        <section id="about-activity" class="sg-about-section sg-about-activity sg-about-card">
-          <div class="sg-about-section-heading sg-about-section-heading--row">
-            <div>
-              <h2 class="sg-about-section-title">创作轨迹</h2>
-              <p class="sg-about-section-desc">近一年发布的文章与碎语，按时间留下足迹。</p>
-            </div>
-            <?php if (sg_page_exists('archives')) : ?>
-            <a class="sg-about-projects-more" href="<?php echo sg_e(sg_page_url('archives')); ?>">查看全部动态 <?php echo sg_icon_color('arrow-up-right'); ?></a>
-            <?php endif; ?>
-          </div>
-
+        <section class="sg-about-room-activity" id="about-activity" aria-labelledby="sg-about-activity-title">
+          <div class="sg-about-room-sectionhead"><h3 id="sg-about-activity-title">创作轨迹</h3><?php if (sg_page_exists('archives')) : ?><a href="<?php echo sg_e(sg_page_url('archives')); ?>">查看归档</a><?php endif; ?></div>
           <section class="sg-heat" aria-label="近一年文章热力图">
-            <h3 class="sg-heat-title">
-              <?php echo sg_icon_color('chart'); ?>
-              <span class="sg-heat-count"><?php echo (int) $sgContrib; ?></span> 篇文章
-              <span class="sg-heat-caption">· 近一年</span>
-            </h3>
-            <?php $this->need('partials/components/heatmap-grid.php'); ?>
+            <h4 class="sg-heat-title"><span class="sg-heat-count"><?php echo (int) $sgContrib; ?></span> 篇文章 <span>近一年</span></h4>
+            <?php include __DIR__ . '/partials/components/heatmap-grid.php'; ?>
           </section>
-
           <?php if ($sgFeed) : ?>
-          <div class="sg-timeline" aria-label="最近更新">
+          <ol class="sg-about-room-feed" aria-label="最近更新">
             <?php foreach ($sgFeed as $sgItem) : ?>
-            <?php
-              $sgKind = (string) ($sgItem['kind'] ?? '文章');
-              $sgIsMoment = in_array($sgKind, ['碎语', '说说'], true);
-              $sgTone = $sgIsMoment ? 'is-pink' : 'is-indigo';
-            ?>
-            <a class="sg-timeline-node" href="<?php echo sg_e($sgItem['url']); ?>">
-              <span class="sg-timeline-dot" aria-hidden="true"></span>
-              <span class="sg-timeline-card">
-                <span class="sg-timeline-who">
-                  <img class="sg-timeline-avatar" src="<?php echo sg_e($sgAvatar); ?>" alt="">
-                  <span class="sg-timeline-names">
-                    <b><?php echo sg_e($sgAuthor); ?></b>
-                    <em class="<?php echo $sgTone; ?>"><?php echo sg_e(($sgItem['action'] ?? '更新了') . ' ' . $sgKind); ?></em>
-                  </span>
-                </span>
-                <?php if (!$sgIsMoment && ($sgItem['title'] ?? '') !== '') : ?>
-                <span class="sg-timeline-sep" aria-hidden="true"></span>
-                <span class="sg-timeline-title">《<?php echo sg_e($sgItem['title']); ?>》</span>
-                <?php else : ?>
-                <span class="sg-timeline-title is-empty"></span>
-                <?php endif; ?>
-                <time class="sg-timeline-time" datetime="<?php echo sg_e($sgItem['date']); ?>"><?php echo sg_e($sgItem['date']); ?></time>
-              </span>
-            </a>
+            <?php $sgKind = (string) ($sgItem['kind'] ?? '文章'); ?>
+            <li><a href="<?php echo sg_e($sgItem['url']); ?>"><time datetime="<?php echo sg_e($sgItem['date']); ?>"><?php echo sg_e($sgItem['date']); ?></time><span><small><?php echo sg_e(($sgItem['action'] ?? '更新了') . ' ' . $sgKind); ?></small><?php echo sg_e(($sgItem['title'] ?? '') !== '' ? $sgItem['title'] : '一则生活碎语'); ?></span></a></li>
             <?php endforeach; ?>
-          </div>
-          <?php else : ?>
-          <p class="sg-about-empty">还没有发布过文章，这里会显示最近的创作记录。</p>
-          <?php endif; ?>
+          </ol>
+          <?php else : ?><p class="sg-about-room-empty">这里会留下文章与碎语的更新记录。</p><?php endif; ?>
         </section>
       </div>
+    </section>
+
+    <section class="sg-about-room-scene" id="sg-about-panel-life" data-sg-about-panel="life" aria-labelledby="sg-about-heading-life">
+      <header class="sg-about-room-heading">
+        <p class="sg-about-room-eyebrow">屏幕之外的一些片刻</p>
+        <h2 id="sg-about-heading-life">生活里</h2>
+      </header>
+      <figure class="sg-about-room-visual">
+        <img src="<?php echo sg_e($sgLifeCover); ?>" alt="生活里的风景" width="1000" height="1250" decoding="async" loading="lazy">
+        <figcaption><span><?php echo sg_e($sgAuthor); ?>的日常片段</span><span>生活里</span></figcaption>
+      </figure>
+      <div class="sg-about-room-body">
+        <?php if ($sgAboutLife) : ?>
+        <dl class="sg-about-room-life" id="about-facts">
+          <?php foreach ($sgAboutLife as $sgFact) : ?><div><dt><?php echo sg_e($sgFact['label']); ?></dt><dd><?php echo nl2br(sg_e($sgFact['text'])); ?></dd></div><?php endforeach; ?>
+        </dl>
+        <?php else : ?><p class="sg-about-room-empty">生活里的片段，还在慢慢收集。</p><?php endif; ?>
+        <?php if ($sgAboutHasContact) : ?><button class="sg-about-room-link" type="button" data-sg-about-contact-open hidden>保持联系 <?php echo sg_icon_color('mail'); ?></button><?php endif; ?>
+      </div>
+    </section>
+
+    <?php if ($sgAboutHasContact) : ?>
+    <section class="sg-about-room-contact-content" data-sg-about-contact-content aria-labelledby="sg-about-contact-title">
+      <h2 id="sg-about-contact-title">保持联系</h2>
+      <?php if ($sgAboutContact !== '') : ?><p><?php echo nl2br(sg_e($sgAboutContact)); ?></p><?php endif; ?>
+      <?php if ($sgAboutSocial) : ?>
+      <div class="sg-about-room-social">
+        <?php foreach ($sgAboutSocial as $sgSocialItem) : ?>
+        <a href="<?php echo sg_value($sgSocialItem, 'url', ''); ?>" target="_blank" rel="noopener noreferrer"><?php echo sg_social_svg(sg_social_icon($sgSocialItem)); ?><span><?php echo sg_value($sgSocialItem, 'name', '链接'); ?></span></a>
+        <?php endforeach; ?>
+      </div>
+      <?php endif; ?>
+      <button class="sg-about-room-close" type="button" data-sg-about-contact-close hidden>关闭</button>
+    </section>
+    <dialog class="sg-about-room-dialog" id="sg-about-contact" data-sg-about-contact aria-labelledby="sg-about-contact-title"></dialog>
+    <?php endif; ?>
+    <footer class="sg-about-room-foot"><span><?php echo sg_e($sgAuthor); ?>的个人空间</span><a href="https://unsplash.com/" target="_blank" rel="noopener noreferrer">内置照片来自 Unsplash</a></footer>
+  </div>
+  <nav class="sg-about-room-nav" data-sg-about-tabs aria-label="关于页章节" hidden>
+    <div class="sg-about-room-width sg-about-room-tabs">
+      <button type="button" id="sg-about-tab-about" data-sg-about-tab="about" aria-controls="sg-about-panel-about"><span>认识我</span><small>在这里，先打个招呼</small></button>
+      <button type="button" id="sg-about-tab-work" data-sg-about-tab="work" aria-controls="sg-about-panel-work"><span>创作中</span><small>正在做与想要做的事</small></button>
+      <button type="button" id="sg-about-tab-life" data-sg-about-tab="life" aria-controls="sg-about-panel-life"><span>生活里</span><small>屏幕之外的一些片刻</small></button>
     </div>
-  </article>
+  </nav>
 </main>
 <?php $this->need('footer.php'); ?>

@@ -106,7 +106,9 @@ export const groups: Group[] = [
           { key: 'sgAboutStatus', label: '状态标签' },
           { key: 'sgAboutDoing', label: '正在做' },
           { key: 'sgAboutLikes', label: '喜欢的事' },
-          { key: 'sgAboutContact', label: '联系说明' }
+          { key: 'sgAboutContact', label: '联系说明' },
+          { key: 'sgAboutWorkCover', label: '创作配图' },
+          { key: 'sgAboutLifeCover', label: '生活配图' }
         ]
       }
     ]

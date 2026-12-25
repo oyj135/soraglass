@@ -13,7 +13,7 @@ const run = promisify(execFile);
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function browserFixture({ fixture, entry = '', styles, json }) {
+export async function browserFixture({ fixture, entry = '', styles, json, ignoreCss = false }) {
   const scratch = process.env.TMPDIR || os.tmpdir();
   const evidence = await fs.mkdtemp(path.join(scratch, 'sg-accessibility-'));
   const profile = path.join(evidence, 'profile');
@@ -21,7 +21,20 @@ export async function browserFixture({ fixture, entry = '', styles, json }) {
   const php = process.env.PHP_BINARY || (existsSync('D:/php82/php.exe') ? 'D:/php82/php.exe' : 'php');
   const chrome = [process.env.CHROME_BIN, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/chromium', '/usr/bin/google-chrome'].filter(Boolean).find(existsSync);
   assert.ok(chrome, 'Chrome/Edge required; no successful skip');
-  const bundle = entry ? (await build({ stdin: { contents: entry, resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', target: 'es2020' })).outputFiles[0].text : '';
+  const bundle = entry ? (await build({
+    stdin: { contents: entry, resolveDir: root, loader: 'ts' },
+    bundle: true,
+    write: false,
+    format: 'esm',
+    target: 'es2020',
+    ...(ignoreCss ? { plugins: [{
+      name: 'fixture-ignore-css',
+      setup(buildContext) {
+        buildContext.onResolve({ filter: /\.css$/ }, args => ({ path: args.path, namespace: 'fixture-css' }));
+        buildContext.onLoad({ filter: /.*/, namespace: 'fixture-css' }, () => ({ contents: '', loader: 'js' }));
+      },
+    }] } : {}),
+  })).outputFiles[0].text : '';
   // Compile the real stylesheet cascade in memory, without Vite/dist races.
   const css = styles === 'theme'
     ? (await (await import('@tailwindcss/node')).compile(await fs.readFile(path.join(root, 'src/styles/main.css'), 'utf8'), { base: path.join(root, 'src/styles'), onDependency() {} })).build([])

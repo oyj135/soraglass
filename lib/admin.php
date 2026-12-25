@@ -733,11 +733,13 @@ function themeConfig($form): void
     $form->addInput(new Text('sgAuthorName', null, '博主', _t('博主昵称'), _t('首页个人卡片昵称')));
     $form->addInput(new Text('sgAuthorStatus', null, '', _t('作者状态气泡'), _t('头像右下角气泡，可带 emoji；留空不显示')));
     $form->addInput(new Text('sgAvatarUrl', null, '', _t('头像地址'), _t('留空用内置 SVG 头像')));
-    $form->addInput(new Text('sgAboutSignature', null, '', _t('关于页 · 短签名'), _t('标题下一句话签名；留空不显示。可用自定义字段 aboutSignature 覆盖。')));
+    $form->addInput(new Text('sgAboutSignature', null, '', _t('关于页 · 短签名'), _t('「认识我」章节的大标题；留空使用页面标题。可用自定义字段 aboutSignature 覆盖。')));
     $form->addInput(new Text('sgAboutStatus', null, '', _t('关于页 · 状态标签'), _t('逗号分隔，最多 4 个，如：写代码, 调颜色；留空不显示。可用 aboutStatus 覆盖。')));
-    $form->addInput(new Textarea('sgAboutDoing', null, '', _t('关于页 · 正在做'), _t('「正在做」卡片内容；留空不显示。可用 aboutDoing 覆盖。')));
-    $form->addInput(new Textarea('sgAboutLikes', null, '', _t('关于页 · 喜欢的事'), _t('「喜欢的事」卡片内容；留空不显示。可用 aboutLikes 覆盖。')));
-    $form->addInput(new Textarea('sgAboutContact', null, '', _t('关于页 · 联系说明'), _t('「联系方式」卡片说明；留空只显示社交图标。可用 aboutContact 覆盖。')));
+    $form->addInput(new Textarea('sgAboutDoing', null, '', _t('关于页 · 正在做'), _t('「创作中」章节的近况；留空不显示。可用 aboutDoing 覆盖。')));
+    $form->addInput(new Textarea('sgAboutLikes', null, '', _t('关于页 · 喜欢的事'), _t('「生活里」章节的偏好；留空不显示。可用 aboutLikes 覆盖。')));
+    $form->addInput(new Textarea('sgAboutContact', null, '', _t('关于页 · 联系说明'), _t('联系弹窗中的说明；留空只显示社交链接。可用 aboutContact 覆盖。')));
+    $form->addInput(new Text('sgAboutWorkCover', null, '', _t('关于页 · 创作配图'), _t('「创作中」章节的大图，留空使用内置照片。支持外链或站内路径，可用 aboutWorkCover 覆盖。')));
+    $form->addInput(new Text('sgAboutLifeCover', null, '', _t('关于页 · 生活配图'), _t('「生活里」章节的大图，留空使用内置照片。支持外链或站内路径，可用 aboutLifeCover 覆盖。')));
     $form->addInput(new Text('sgFavicon', null, '', _t('网站图标'), _t(
         '支持 https 外链或 <code>usr/uploads/…</code> 站内路径；留空用内置 <code>dist/favicon.svg</code>。建议正方形 ≥64×64，PNG / SVG / ICO。'
     )));
