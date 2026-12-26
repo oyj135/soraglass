@@ -457,6 +457,19 @@ test('real navigation PHP preserves active pages and omits retired pages', async
   assert.equal(html.includes('<script>window.__navXss'), false, 'Custom titles must remain escaped text');
 });
 
+test('effects library keeps its main exhibition and categories reachable in both menus', async () => {
+  const exhibition = navRow(50, 'frontend-lab', 0, 'page-effects.php');
+  const category = navRow(51, 'buttons', 50, 'page-effects-category.php');
+  const text = navRow(52, 'text', 50, 'page-effects-category.php');
+  const notes = navRow(53, 'notes');
+  for (const active of [exhibition.slug, category.slug]) {
+    const { html, sequence } = await renderNav([exhibition, category, text, notes], active);
+    assertMenus(html, ['https://theme.test/', exhibition.url, category.url, text.url, notes.url]);
+    assert.deepEqual(sequence.find(item => item.name === exhibition.title).items.map(item => item.cid), [50, 51, 52]);
+    assert.equal((html.match(/aria-current="page"/g) || []).length, 2);
+  }
+});
+
 test('real navigation PHP keeps exactly one legacy notes fallback', async () => {
   const pages = [navRow(1, 'chatter'), navRow(2, 'moments'), navRow(3, 'about')];
   const { html } = await renderNav(pages, 'moments');

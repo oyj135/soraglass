@@ -130,7 +130,7 @@ try {
   assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 0 个效果');
   assert.equal(await page.evaluate("document.querySelectorAll('.sg-effects-lab__intro > .sg-effects-lab__feature').length"), 1, 'the introduction must keep its gradient preview when the body is empty');
   assert.equal(await page.evaluate("getComputedStyle(document.querySelector('.sg-effects-lab__feature .sg-effects-lab__conic')).animationName"), 'sg-effects-border-turn');
-  assert.equal(await page.evaluate("document.querySelector('.sg-effects-lab__intro-copy > p').textContent"), '把 CSS 动画与 JavaScript 交互写入页面正文，可在这里预览和筛选。');
+  assert.equal(await page.evaluate("document.querySelector('.sg-effects-lab__intro-copy > p').textContent"), '搜索、预览并复制喜欢的前端效果。');
   assert.equal(await page.evaluate("document.querySelector('[data-effect-block-message]')"), null);
   await page.screenshot('effects-lab-empty');
 
@@ -185,10 +185,69 @@ try {
     assert.equal(await page.evaluate("document.querySelectorAll('[data-effect-card]:not([hidden])').length"), count);
     assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 ' + count + ' 个效果');
   }
+  await page.navigate('/?library=1');
+  await page.wait("!document.querySelector('[data-effects-filters]').hidden");
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-search-wrap]').hidden"), false, 'search must be available to visitors');
+  assert.deepEqual(await page.evaluate("Array.from(document.querySelectorAll('[data-effect-category-filter]'), node => node.dataset.effectCategoryFilter)"), ['all', '100', '102', '101', '108', '110']);
+  await page.evaluate("document.querySelector('[data-effect-category-filter=\"101\"]').click()");
+  assert.equal(await page.evaluate("document.querySelectorAll('[data-effect-card]:not([hidden])').length"), 2);
+  await page.evaluate("const search = document.querySelector('[data-effect-search]'); search.value = '蓝色 CSS'; search.dispatchEvent(new Event('input', {bubbles:true}));");
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 1 个效果');
+  await page.evaluate("document.querySelector('[data-effect-filter=\"pointer\"]').click()");
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 0 个效果');
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-empty]').hidden"), false);
+  await page.evaluate("document.querySelector('[data-effect-filter=\"all\"]').click(); document.querySelector('[data-effect-search]').value = ''; document.querySelector('[data-effect-search]').dispatchEvent(new Event('input')); ");
+  assert.equal(await page.evaluate("document.querySelectorAll('[data-effect-card]:not([hidden])').length"), 2);
+  await page.evaluate("document.querySelector('[data-effect-category-filter=\"all\"]').click()");
+  assert.equal(await page.evaluate("document.querySelectorAll('[data-effect-card]:not([hidden])').length"), 5);
+  await page.evaluate("document.querySelector('[data-effect-category-filter=\"108\"]').click()");
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 0 个效果');
+  await page.evaluate("document.querySelector('[data-effect-category-filter=\"all\"]').click(); document.querySelector('details').open = true; Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{writeText:async text => {window.copiedEffectSource = text;}}}); document.querySelector('[data-effect-copy]').click()");
+  await page.wait("document.querySelector('[data-effect-copy-status]').textContent === '已复制'");
+  assert.equal(await page.evaluate("window.copiedEffectSource === document.querySelector('[data-effect-source]').textContent"), true, 'copy preserves source text and contains no effect wrapper');
+  assert.equal(await page.evaluate("window.copiedEffectSource.startsWith(':::effect')"), false);
+  await page.evaluate("Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{writeText:async () => {throw new Error('denied');}}}); document.execCommand = () => false; document.querySelector('[data-effect-copy]').click()");
+  await page.wait("document.querySelector('[data-effect-copy-status]').textContent.includes('手动复制')");
+  assert.equal(await page.evaluate("getSelection().toString() === document.querySelector('[data-effect-source]').textContent"), true, 'denied clipboard leaves source selected for manual copy');
+  await page.evaluate("getSelection().removeAllRanges(); window.scrollTo({top:0,behavior:'instant'})");
+  await page.screenshot('effects-library-desktop');
+  await page.navigate('/?category=101');
+  await page.wait("!document.querySelector('[data-effects-filters]').hidden");
+  assert.deepEqual(await page.evaluate("Array.from(document.querySelectorAll('[data-effect-card] h3'), node => node.textContent)"), ['蓝色按钮', '涟漪按钮']);
   await page.navigate('/?samples=1');
   await page.wait("!document.querySelector('[data-effects-filters]').hidden");
-  assert.deepEqual(await page.evaluate("Array.from(document.querySelectorAll('[data-effect-card] h3'), node => node.textContent)"), sampleTitles);
-  assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 ' + sampleTitles.length + ' 个效果');
+  await page.navigate('/?catalog=1');
+  await page.wait("!document.querySelector('[data-effects-filters]').hidden");
+  const catalogTitles = [
+    '点击涟漪', '未来感光束按钮', '像素边框按钮', '错峰线条按钮',
+    '笑脸开关', '咖啡烟雾开关', '立体单选按钮', '三角形复选框',
+    '玻璃卡片悬停', '科幻分片卡片', '蜂窝悬浮网格', '像素爆炸卡片',
+    '聚光灯文字', '焦点模糊文字', '随机字符解码',
+    '波浪文本加载', '动画圆形进度条', '3D 加载旋转器', '数字计数预加载',
+    '圆锥渐变边框', '火环光圈', '纯 CSS 水滴', '波浪边缘面板',
+    '墨迹光标', '指针发光粒子', '矩阵数字雨',
+    '3D 波浪圆', '等距立方体阵列', '无限楼梯', '等距文字立方体',
+    '滚动活动导航', '纵向滚动横向分屏', '模拟与数字时钟', '拟物计算器',
+  ];
+  assert.deepEqual(await page.evaluate("Array.from(document.querySelectorAll('[data-effect-card] h3'), node => node.textContent)"), catalogTitles);
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 ' + catalogTitles.length + ' 个效果');
+  assert.deepEqual(await page.evaluate("Array.from(document.querySelectorAll('[data-effect-category-filter] span'), node => Number(node.textContent))"), [4, 4, 4, 3, 4, 4, 3, 4, 2, 2]);
+  assert.deepEqual(await page.evaluate("Array.from(new Set(Array.from(document.querySelectorAll('[data-effect-card]'), card => card.dataset.effectCategory))).length"), 10);
+  assert.equal(await page.evaluate("Array.from(document.querySelectorAll('[data-effect-source]')).every(node => node.textContent.length > 0)"), true);
+  assert.equal(await page.evaluate("Array.from(document.querySelectorAll('[data-effect-copy]')).every(node => !node.hidden)"), true);
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-card] details').open"), false);
+  await page.evaluate("document.querySelector('[data-effect-search]').value='计算器'; document.querySelector('[data-effect-search]').dispatchEvent(new Event('input',{bubbles:true}))");
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 1 个效果');
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-card]:not([hidden]) h3').textContent"), '拟物计算器');
+  await page.navigate('/?category=201');
+  await page.wait("!document.querySelector('[data-effects-filters]').hidden");
+  assert.deepEqual(await page.evaluate("Array.from(document.querySelectorAll('[data-effect-card] h3'), node => node.textContent)"), ['点击涟漪', '未来感光束按钮', '像素边框按钮', '错峰线条按钮']);
+  assert.equal(await page.evaluate("document.querySelector('.sg-effects-lab__intro h1').textContent"), '按钮与链接');
+  await page.navigate('/?library=1');
+  await page.wait("!document.querySelector('[data-effects-filters]').hidden");
+  assert.deepEqual(await page.evaluate("Array.from(document.querySelectorAll('[data-effect-card] h3'), node => node.textContent)"), ['旧页面效果', '光线文字', '蓝色按钮', '涟漪按钮', '重名分类效果'], 'legacy root-body samples are included ahead of category pages while migrating');
+  await page.navigate('/?samples=1');
+  await page.wait("!document.querySelector('[data-effects-filters]').hidden");
   assert.deepEqual(await page.evaluate("(() => { const style = getComputedStyle(document.querySelector('[data-effect-card] .sg-effects-lab__card-head > span')); return { fontSize: style.fontSize, textAlign: style.textAlign, color: style.color, backgroundColor: style.backgroundColor, borderRadius: style.borderRadius }; })()"), { fontSize: '16px', textAlign: 'right', color: 'rgb(143, 242, 208)', backgroundColor: 'rgba(143, 242, 208, 0.12)', borderRadius: '999px' }, 'the category label must use the mint pill style at the upper right');
   assert.equal(await page.evaluate("document.querySelector('[data-effect-block-message]')"), null);
   assert.equal(await page.evaluate("document.querySelectorAll('iframe[sandbox=\"allow-scripts\"]').length"), sampleTitles.length);
@@ -257,7 +316,7 @@ try {
   await evaluateFrame(6, "document.querySelector('[data-smile-switch]').closest('label').click()");
   assert.equal(await evaluateFrame(6, "document.querySelector('[data-smile-switch]').checked"), true);
   await page.key('Tab');
-  await evaluateFrame(6, "document.querySelector('[data-smile-switch]').focus()");
+  await focusInFrame(6, '[data-smile-switch]');
   assert.equal(await evaluateFrame(6, "document.activeElement.matches('[data-smile-switch]:focus-visible')"), true);
   await page.command('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' });
   await page.command('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
@@ -526,7 +585,57 @@ try {
   })()`);
   assert.deepEqual(pageBackgrounds, { ordinaryBackground: 'rgba(0, 0, 0, 0)', effectsBackground: 'rgb(16, 18, 26)' }, 'page background must follow the current PJAX page root');
 
+  await page.navigate('/?catalog=1');
+  await page.wait("!document.querySelector('[data-effects-filters]').hidden");
+  await page.evaluate("Array.from(document.querySelectorAll('iframe')).slice(30).forEach(frame => { frame.loading = 'eager'; })");
+  for (const index of [30, 31, 32, 33]) {
+    await page.evaluate("document.querySelectorAll('iframe')[" + index + "].scrollIntoView({block:'center'})");
+    await waitInFrame(index, "document.readyState === 'complete'");
+  }
+  await page.evaluate("document.querySelectorAll('iframe')[30].scrollIntoView({block:'center'})");
+  await evaluateFrame(30, "document.querySelector('a[href=\"#contact\"]').click()");
+  await waitInFrame(30, "document.querySelector('a[aria-current]').getAttribute('href') === '#contact'");
+  assert.equal(await evaluateFrame(30, "document.querySelector('.viewport').scrollTop > 0"), true);
+  await page.evaluate("document.querySelectorAll('iframe')[31].scrollIntoView({block:'center'})");
+  await evaluateFrame(31, "document.querySelector('#next').click()");
+  await waitInFrame(31, "document.querySelector('#position').textContent === '2 / 5'");
+  const navigationSession = await focusInFrame(31, '.viewport');
+  await page.command('Input.dispatchKeyEvent', {type:'keyDown',key:'End',code:'End',windowsVirtualKeyCode:35}, navigationSession);
+  await page.command('Input.dispatchKeyEvent', {type:'keyUp',key:'End',code:'End',windowsVirtualKeyCode:35}, navigationSession);
+  await waitInFrame(31, "document.querySelector('#position').textContent === '5 / 5'");
+  await page.evaluate("document.querySelectorAll('iframe')[32].scrollIntoView({block:'center'})");
+  await waitInFrame(32, "!!document.querySelector('#time').dateTime");
+  const clockTime = await evaluateFrame(32, "document.querySelector('#time').dateTime");
+  await delay(1200);
+  assert.notEqual(await evaluateFrame(32, "document.querySelector('#time').dateTime"), clockTime, 'clock ticks once per second while visible');
+  assert.equal(await evaluateFrame(32, "getComputedStyle(document.querySelector('.blink')).animationName"), 'none');
+  for (const [keys, result] of [[['7','+','5','='],'12'], [['clear','1','/','0','='],'错误'], [['clear','0','.','1','+','0','.','2','='],'0.3']]) {
+    await evaluateFrame(33, JSON.stringify(keys) + ".forEach(key => Array.from(document.querySelectorAll('[data-key]')).find(button => button.dataset.key === key).click())");
+    assert.equal(await evaluateFrame(33, "document.querySelector('#display').textContent"), result);
+  }
+  const calculatorSession = await focusInFrame(33, '[data-key="clear"]');
+  await page.command('Input.dispatchKeyEvent', {type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'}, calculatorSession);
+  await page.command('Input.dispatchKeyEvent', {type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13}, calculatorSession);
+  assert.equal(await evaluateFrame(33, "document.querySelector('#display').textContent"), '0');
+  for (const width of [320, 390, 768, 1440, 1920]) {
+    await page.command('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:false});
+    await page.evaluate("document.querySelectorAll('details').forEach(details => { details.open = true; })");
+    assert.equal(await page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), true, 'classified source panels fit at ' + width);
+    for (const index of [30,31,32,33]) assert.equal(await evaluateFrame(index, "document.documentElement.scrollWidth <= innerWidth + 1"), true, 'new sample ' + index + ' fits at ' + width);
+  }
+  await page.command('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  await page.evaluate("document.querySelectorAll('details').forEach(details => { details.open = false; }); document.querySelector('#effects-gallery').scrollIntoView({block:'start'})");
+  await page.screenshot('effects-library-categories-desktop');
+  await page.command('Emulation.setDeviceMetricsOverride', {width:390,height:1000,deviceScaleFactor:1,mobile:false});
+  await page.evaluate("document.querySelector('#effects-gallery').scrollIntoView({block:'start'})");
+  await page.screenshot('effects-library-categories-mobile');
+
   await page.command('Emulation.setScriptExecutionDisabled', { value: true });
+  await page.navigate('/?category=210');
+  assert.equal(await page.evaluate("document.querySelectorAll('[data-effect-card]').length"), 2);
+  await page.evaluate("document.querySelector('details').open=true");
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-source]').textContent.includes('<!doctype html>')"), true, 'source can be read without JavaScript');
+  assert.equal(await page.evaluate("document.querySelector('[data-effect-copy]').hidden"), true);
   await page.navigate('/?samples=1&javascript=off');
   assert.equal(await page.evaluate("document.querySelector('[data-effects-filters]').hidden"), true);
   assert.equal(await page.evaluate("document.querySelectorAll('[data-effect-card]:not([hidden])').length"), sampleTitles.length);
@@ -538,7 +647,7 @@ try {
   assert.equal(await page.evaluate("document.querySelectorAll('[data-effect-card]').length"), 0);
   assert.equal(await page.evaluate("document.querySelector('[data-effect-count]').textContent"), '显示 0 个效果');
   assert.equal(page.problems.length, 0, 'browser must not report uncaught exceptions');
-  console.log('PASS responsive introduction gradient, empty-body exhibition, ' + sampleTitles.length + ' text-authored iframe samples, filters, native controls, keyboard activation, Canvas limits/pause, progress replay, pixel cards/buttons, character decoding, reduced motion, fresh-DOM remount, no-JavaScript fallback and 320–1920px full-width background/overflow checks. Screenshots: ' + page.evidence);
+  console.log('PASS ten-category library with 34 text-authored iframe samples, search and combined filters, source viewing/copy/fallback, direct category pages, navigation/clock/calculator interactions, responsive introduction gradient, legacy samples, native controls, keyboard activation, Canvas limits/pause, progress replay, pixel cards/buttons, character decoding, reduced motion, fresh-DOM remount, no-JavaScript fallback and 320–1920px full-width background/source-panel/overflow checks. Screenshots: ' + page.evidence);
 } finally {
   await page.close();
 }

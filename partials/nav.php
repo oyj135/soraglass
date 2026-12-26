@@ -152,7 +152,7 @@ foreach ($sgNavItems as $sgItem) {
     $cid = (int) ($sgItem['cid'] ?? 0);
     if (isset($sgChildrenOf[$cid]) && $sgNavGroupFor($sgItem) === ''
         && !isset($sgGrouped[$cid]) && !isset($sgByCid[(int) ($sgItem['parent'] ?? 0)])) {
-        $sgNavSeq[] = ['type' => 'group', 'name' => $sgItem['title'], 'items' => $sgCollectGroup($sgItem)];
+        $sgNavSeq[] = ['type' => 'group', 'name' => $sgItem['title'], 'items' => $sgCollectGroup($sgItem, $sgNavKey($sgItem) === 'effects')];
     }
 }
 foreach ($sgNavItems as $sgItem) {
