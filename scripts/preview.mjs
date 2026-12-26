@@ -832,61 +832,65 @@ const photowallPage = `${head('光影画廊 - Soraglass')}
 </main>
 ${foot()}`;
 
+const aboutContactIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 const aboutPage = `${head('关于 - Soraglass', 'about')}
 <main id="sg-main" tabindex="-1" class="sg-main sg-about-room" data-sg-page="about" data-sg-about-room>
-  <div class="sg-about-room-width">
-    <header class="sg-about-room-masthead">
-      <a class="sg-about-room-author" href="/preview-index.html">
-        <img src="${IMG.avatar}" alt="" width="36" height="36">
-        <span>Xinghuisama</span>
-      </a>
-      <div class="sg-about-room-toplinks">
-        <span>杭州</span>
-        <a href="/preview-index.html">返回首页</a>
-      </div>
-    </header>
-
-    <section class="sg-about-room-scene" id="sg-about-panel-about" data-sg-about-panel="about" aria-labelledby="sg-about-heading-about">
-      <header class="sg-about-room-heading">
-        <p class="sg-about-room-eyebrow">你好，我是 Xinghuisama。</p>
-        <h1 id="sg-about-heading-about">一个爱折腾界面的<br>普通人。</h1>
-      </header>
+  <section id="sg-about-panel-about" data-sg-about-panel="about" aria-labelledby="sg-about-heading-about">
+    <div class="sg-about-room-scene sg-about-room-portrait">
       <figure class="sg-about-room-visual">
-        <img src="/img/about-intro.jpg" alt="Xinghuisama的个人封面" width="1000" height="1250" decoding="async" fetchpriority="high">
-        <figcaption><span>关于我</span><span>认识我</span></figcaption>
+        <img src="/img/about-intro.jpg" alt="Xinghuisama的个人封面" width="1600" height="1066" decoding="async" fetchpriority="high">
       </figure>
-      <div class="sg-about-room-body">
-        <div class="sg-prose sg-about-room-prose" data-sg-article id="about-profile">
-          <p>住在杭州，写代码，也写一点生活。喜欢把一个模糊的念头慢慢做成看得见、摸得着的界面，给自己的数字角落添上一点温度。</p>
+      <div class="sg-about-room-width sg-about-room-profile">
+        <div class="sg-about-room-bio">
+          <header class="sg-about-room-heading">
+            <div class="sg-about-room-identity">
+              <a class="sg-about-room-author" href="/preview-index.html">
+                <img src="${IMG.avatar}" alt="" width="52" height="52">
+                <span>你好，我是 Xinghuisama</span>
+              </a>
+              <span class="sg-about-room-place">${icons.mapPin}杭州</span>
+            </div>
+            <h1 id="sg-about-heading-about">一个爱折腾界面的<br>普通人。</h1>
+          </header>
+          <div class="sg-prose sg-about-room-prose" data-sg-article id="about-profile">
+            <p>住在杭州，写代码，也写一点生活。喜欢把一个模糊的念头慢慢做成看得见、摸得着的界面，给自己的数字角落添上一点温度。</p>
+          </div>
+          <ul class="sg-about-room-status" aria-label="当前状态">
+            <li>边做边学</li>
+            <li>保持好奇</li>
+            <li>持续更新</li>
+          </ul>
+          <div class="sg-about-room-actions">
+            <button class="sg-about-room-contact" type="button" data-sg-about-contact-open hidden>${aboutContactIcon}来打个招呼</button>
+            <dl class="sg-about-room-facts">
+              <div><dt>近一年文章</dt><dd>42</dd></div>
+              <div><dt>精选项目</dt><dd>3</dd></div>
+              <div><dt>公开链接</dt><dd>2</dd></div>
+            </dl>
+          </div>
         </div>
         <blockquote class="sg-about-room-motto">记录生活，折腾技术，慢慢成为自己。</blockquote>
-        <ul class="sg-about-room-status" aria-label="当前状态">
-          <li>边做边学</li>
-          <li>保持好奇</li>
-          <li>持续更新</li>
-        </ul>
-        <dl class="sg-about-room-facts">
-          <div><dt>过去一年文章</dt><dd>42 篇</dd></div>
-          <div><dt>精选项目</dt><dd>3 个</dd></div>
-          <div><dt>公开链接</dt><dd>2 个</dd></div>
-        </dl>
-        <button class="sg-about-room-link" type="button" data-sg-about-contact-open hidden>来打个招呼 ${icons.mail}</button>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="sg-about-room-scene" id="sg-about-panel-work" data-sg-about-panel="work" aria-labelledby="sg-about-heading-work">
-      <header class="sg-about-room-heading">
-        <p class="sg-about-room-eyebrow">正在做与想要做的事</p>
-        <h2 id="sg-about-heading-work">创作中</h2>
-      </header>
+  <section id="sg-about-panel-work" data-sg-about-panel="work" aria-labelledby="sg-about-heading-work">
+    <div class="sg-about-room-scene sg-about-room-desk">
       <figure class="sg-about-room-visual">
-        <img src="/img/about-work.jpg" alt="创作中的一角" width="1000" height="1250" decoding="async" loading="lazy">
-        <figcaption><span>Xinghuisama的创作记录</span><span>创作中</span></figcaption>
+        <img src="/img/about-work.jpg" alt="创作中的一角" width="1200" height="800" decoding="async" loading="lazy">
       </figure>
-      <div class="sg-about-room-body">
+      <header class="sg-about-room-width sg-about-room-heading">
+        <h2 id="sg-about-heading-work">创作中</h2>
         <p class="sg-about-room-intro">最近的时间，大多交给了独立博客。用 Typecho、PHP、TypeScript 和 Vite，把阅读、收藏与表达整理成自己喜欢的样子。</p>
-        <p class="sg-about-room-tools"><span>常用工具</span>PHP / TypeScript / Vite / CSS</p>
-        <div class="sg-about-room-projects" id="about-projects">
+        <p class="sg-about-room-tools">${icons.code}<span>常用工具</span><span>PHP / TypeScript / Vite / CSS</span></p>
+      </header>
+    </div>
+    <div class="sg-about-room-width sg-about-room-journal">
+        <section class="sg-about-room-projects" id="about-projects" aria-labelledby="sg-about-project-title">
+          <div class="sg-about-room-sectionhead">
+            <h3 id="sg-about-project-title">精选项目</h3>
+            <a href="https://github.com/oyj135?tab=repositories">全部项目 ${icons.arrowUpRight}</a>
+          </div>
           <details class="sg-about-room-project" open>
             <summary>Soraglass</summary>
             <p>从文章阅读到独立页面，把交互的小细节、昼夜的变化和个人表达放进同一座博客里。每次更新，都源于真实使用中冒出的一个念头。</p>
@@ -902,13 +906,12 @@ const aboutPage = `${head('关于 - Soraglass', 'about')}
             <p>把看到的光影、纸张的层次、好玩的排版变成小页面。留一点时间给尝试，看看屏幕还可以呈现多少种可能。</p>
             <a href="https://github.com/oyj135" target="_blank" rel="noopener noreferrer">查看项目 ${icons.arrowUpRight}</a>
           </details>
-        </div>
-        <a class="sg-about-room-link" href="https://github.com/oyj135?tab=repositories">全部项目 ${icons.arrowUpRight}</a>
+        </section>
 
         <section class="sg-about-room-activity" id="about-activity" aria-labelledby="sg-about-activity-title">
           <div class="sg-about-room-sectionhead">
             <h3 id="sg-about-activity-title">创作轨迹</h3>
-            <a href="/preview-archive.html">查看归档</a>
+            <a href="/preview-archive.html">查看归档 ${icons.arrowUpRight}</a>
           </div>
           <section class="sg-heat" aria-label="近一年文章热力图">
             <h4 class="sg-heat-title"><span class="sg-heat-count">42</span> 篇文章 <span>近一年</span></h4>
@@ -941,29 +944,30 @@ const aboutPage = `${head('关于 - Soraglass', 'about')}
             <li><a href="/preview-notes.html"><time datetime="2026-12-23">2026-12-23</time><span><small>记录了 碎语</small>给生活留一点空白</span></a></li>
           </ol>
         </section>
-      </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="sg-about-room-scene" id="sg-about-panel-life" data-sg-about-panel="life" aria-labelledby="sg-about-heading-life">
-      <header class="sg-about-room-heading">
-        <p class="sg-about-room-eyebrow">屏幕之外的一些片刻</p>
-        <h2 id="sg-about-heading-life">生活里</h2>
-      </header>
+  <section id="sg-about-panel-life" data-sg-about-panel="life" aria-labelledby="sg-about-heading-life">
+    <div class="sg-about-room-scene sg-about-room-landscape">
       <figure class="sg-about-room-visual">
-        <img src="/img/about-life.jpg" alt="生活里的风景" width="1000" height="1250" decoding="async" loading="lazy">
-        <figcaption><span>Xinghuisama的日常片段</span><span>生活里</span></figcaption>
+        <img src="/img/about-life.jpg" alt="生活里的风景" width="1800" height="1200" decoding="async" loading="lazy">
       </figure>
-      <div class="sg-about-room-body">
-        <dl class="sg-about-room-life" id="about-facts">
-          <div><dt>喜欢的事</dt><dd>喜欢夜色降临后的城市，也喜欢下雨时待在窗边。摄影、阅读和散步，让忙碌的一天重新变得具体。</dd></div>
-          <div><dt>当前坐标</dt><dd>杭州</dd></div>
-          <div><dt>正在读</dt><dd>《设计中的设计》<br>慢慢翻，也慢慢观察，日常里还有多少习以为常的设计。</dd></div>
-          <div><dt>在听</dt><dd>窗外的雨声<br>一个很普通的夜晚，一杯水，一盏灯，就能让人安静下来。</dd></div>
+      <div class="sg-about-room-width sg-about-room-life" id="about-facts">
+        <header class="sg-about-room-heading">
+          <span class="sg-about-room-place">${icons.mapPin}杭州</span>
+          <h2 id="sg-about-heading-life">生活里</h2>
+          <p class="sg-about-room-intro">喜欢夜色降临后的城市，也喜欢下雨时待在窗边。摄影、阅读和散步，让忙碌的一天重新变得具体。</p>
+        </header>
+        <dl class="sg-about-room-notes">
+          <div><dt>${icons.bookOpen}正在读</dt><dd>《设计中的设计》<br>慢慢翻，也慢慢观察，日常里还有多少习以为常的设计。</dd></div>
+          <div><dt>${icons.music}在听</dt><dd>窗外的雨声<br>一个很普通的夜晚，一杯水，一盏灯，就能让人安静下来。</dd></div>
         </dl>
-        <button class="sg-about-room-link" type="button" data-sg-about-contact-open hidden>保持联系 ${icons.mail}</button>
+        <button class="sg-about-room-contact" type="button" data-sg-about-contact-open hidden>${aboutContactIcon}保持联系</button>
       </div>
-    </section>
+    </div>
+  </section>
 
+  <div class="sg-about-room-width">
     <section class="sg-about-room-contact-content" data-sg-about-contact-content aria-labelledby="sg-about-contact-title">
       <h2 id="sg-about-contact-title">保持联系</h2>
       <p>项目和代码，放在 GitHub。也可以通过 RSS 订阅这里的更新。</p>
@@ -974,13 +978,13 @@ const aboutPage = `${head('关于 - Soraglass', 'about')}
       <button class="sg-about-room-close" type="button" data-sg-about-contact-close hidden>关闭</button>
     </section>
     <dialog class="sg-about-room-dialog" id="sg-about-contact" data-sg-about-contact aria-labelledby="sg-about-contact-title"></dialog>
-    <footer class="sg-about-room-foot"><span>Xinghuisama的个人空间</span><a href="https://unsplash.com/" target="_blank" rel="noopener noreferrer">内置照片来自 Unsplash</a></footer>
+    <footer class="sg-about-room-foot"><a href="https://unsplash.com/" target="_blank" rel="noopener noreferrer">内置照片来自 Unsplash</a></footer>
   </div>
   <nav class="sg-about-room-nav" data-sg-about-tabs aria-label="关于页章节" hidden>
-    <div class="sg-about-room-width sg-about-room-tabs">
-      <button type="button" id="sg-about-tab-about" data-sg-about-tab="about" aria-controls="sg-about-panel-about"><span>认识我</span><small>在这里，先打个招呼</small></button>
-      <button type="button" id="sg-about-tab-work" data-sg-about-tab="work" aria-controls="sg-about-panel-work"><span>创作中</span><small>正在做与想要做的事</small></button>
-      <button type="button" id="sg-about-tab-life" data-sg-about-tab="life" aria-controls="sg-about-panel-life"><span>生活里</span><small>屏幕之外的一些片刻</small></button>
+    <div class="sg-about-room-tabs">
+      <button type="button" id="sg-about-tab-about" data-sg-about-tab="about" aria-controls="sg-about-panel-about"><img src="/img/about-intro.jpg" alt="" width="52" height="36"><span>认识我</span></button>
+      <button type="button" id="sg-about-tab-work" data-sg-about-tab="work" aria-controls="sg-about-panel-work"><img src="/img/about-work.jpg" alt="" width="52" height="36" fetchpriority="low"><span>创作中</span></button>
+      <button type="button" id="sg-about-tab-life" data-sg-about-tab="life" aria-controls="sg-about-panel-life"><img src="/img/about-life.jpg" alt="" width="52" height="36" fetchpriority="low"><span>生活里</span></button>
     </div>
   </nav>
 </main>
@@ -1297,6 +1301,9 @@ const sgExpect = {
     'data-sg-about-contact-close',
     'data-sg-about-contact',
     'sg-about-room-facts',
+    'sg-about-room-profile',
+    'sg-about-room-journal',
+    'sg-about-room-notes',
     'sg-about-room-project',
     'sg-about-room-feed',
     'about-intro.jpg',

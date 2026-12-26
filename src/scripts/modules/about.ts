@@ -35,16 +35,13 @@ export function initAbout(root: HTMLElement): void {
     saveAttributes(root, ['data-sg-about-enhanced', 'data-sg-about-chapter']),
     saveAttributes(tablist, ['hidden', 'role', 'aria-orientation']),
   ];
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const dialog = root.querySelector<HTMLDialogElement>('[data-sg-about-contact]');
   const contactContent = root.querySelector<HTMLElement>('[data-sg-about-contact-content]');
   let contactAnchor: Comment | null = null;
-  let opener: HTMLElement | null = null;
   let selectedIndex = 0;
   mounted.add(root);
 
   onPageDispose(() => {
-    opener = null;
     if (dialog?.open) dialog.close();
     if (contactAnchor && contactContent) contactAnchor.replaceWith(contactContent);
     restore.reverse().forEach(reset => reset());
@@ -90,13 +87,12 @@ export function initAbout(root: HTMLElement): void {
       url.hash = chapter.key;
       try { window.history.replaceState(window.history.state, '', url); } catch { /* History quotas must not block chapter selection. */ }
     }
-    pageFrame(() => {
-      if (changed && scroll) {
-        const top = Math.max(0, window.scrollY + root.getBoundingClientRect().top);
-        window.scrollTo({ top, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
-      }
-      window.dispatchEvent(new Event('resize'));
-    });
+    if (changed && scroll) {
+      // 章节可能从很长的动态列表切到一屏照片，先定位新章再淡入。
+      const top = Math.max(0, window.scrollY + root.getBoundingClientRect().top);
+      window.scrollTo({ top, behavior: 'instant' });
+    }
+    pageFrame(() => window.dispatchEvent(new Event('resize')));
   }
 
   tablist.setAttribute('role', 'tablist');
@@ -153,7 +149,8 @@ export function initAbout(root: HTMLElement): void {
     button.setAttribute('aria-haspopup', 'dialog');
     pageOn(button, 'click', () => {
       if (signal.aborted || !dialog.isConnected || dialog.open) return;
-      opener = button;
+      // 让原生 dialog 在关闭时立即还焦，避免异步 close 抢走刚切到的章节焦点。
+      button.focus({ preventScroll: true });
       dialog.showModal();
       body.classList.add('sg-about-contact-open');
     });
@@ -166,8 +163,6 @@ export function initAbout(root: HTMLElement): void {
   pageOn(dialog, 'close', () => {
     if (dialog.open) return;
     body.classList.toggle('sg-about-contact-open', hadContactClass);
-    if (!signal.aborted && opener?.isConnected && !opener.closest('[hidden]')) opener.focus({ preventScroll: true });
-    opener = null;
   });
   pageOn(dialog, 'click', event => {
     if (event.target !== dialog) return;

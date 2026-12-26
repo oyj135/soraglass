@@ -91,6 +91,14 @@ function aboutLayoutReport() {
   if (document.documentElement.scrollWidth > innerWidth + epsilon) addIssue('page overflows horizontally');
   const active = Array.from(root.querySelectorAll('[data-sg-about-panel]')).filter(visible);
   if (active.length !== 1) addIssue('enhanced page must show exactly one panel');
+  if (active[0]?.dataset.sgAboutPanel === 'work') {
+    const heat = active[0].querySelector('.sg-heat-scroll');
+    if (!heat?.clientWidth) addIssue('missing visible annual heatmap');
+    else if (heat.scrollWidth > heat.clientWidth + epsilon) {
+      if (innerWidth >= 1000) addIssue(`desktop heatmap requires horizontal scrolling: ${heat.scrollWidth} > ${heat.clientWidth}`);
+      else if (!['auto', 'scroll'].includes(getComputedStyle(heat).overflowX)) addIssue('narrow heatmap must allow horizontal scrolling');
+    }
+  }
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node;
@@ -121,6 +129,13 @@ function aboutLayoutReport() {
   }
   for (const tab of root.querySelectorAll('[data-sg-about-tab]')) {
     const rectangle = tab.getBoundingClientRect();
+    if (innerWidth >= 1000) {
+      const thumbnail = tab.querySelector('img');
+      const cover = document.getElementById(tab.getAttribute('aria-controls'))?.querySelector('figure img');
+      if (!visible(thumbnail) || thumbnail.getAttribute('alt') !== '' || thumbnail.src !== cover?.src) {
+        addIssue('expected a decorative thumbnail matching the chapter cover: ' + tab.dataset.sgAboutTab);
+      }
+    }
     if (rectangle.width < 44 - epsilon || rectangle.height < 44 - epsilon) addIssue('chapter target below 44px: ' + tab.dataset.sgAboutTab);
     if (rectangle.left < -epsilon || rectangle.right > innerWidth + epsilon) addIssue('chapter target outside viewport: ' + tab.dataset.sgAboutTab);
   }
@@ -228,6 +243,7 @@ async function assertNoJavaScript(page) {
   const result = await inspect(page, () => ({
     mounted: typeof window.mountAbout === 'function',
     tabsHidden: document.querySelector('[data-sg-about-tabs]').hidden,
+    coverFilters: Array.from(document.querySelectorAll('[data-sg-about-panel] figure img'), image => getComputedStyle(image).filter),
     panels: Array.from(document.querySelectorAll('[data-sg-about-panel]')).map(panel => ({ hidden: panel.hidden, visible: panel.getClientRects().length > 0, text: panel.textContent.trim().length })),
     contactVisible: (() => { const content = document.querySelector('[data-sg-about-contact-content]'); return !!content?.getClientRects().length && !content.closest('dialog'); })(),
     openersHidden: Array.from(document.querySelectorAll('[data-sg-about-contact-open]')).every(button => button.hidden),
@@ -235,6 +251,7 @@ async function assertNoJavaScript(page) {
   }));
   assert.equal(result.mounted, false, 'plain fixture must omit the About module');
   assert.equal(result.tabsHidden, true, 'chapter controls must begin hidden before enhancement');
+  assert.deepEqual(result.coverFilters, ['none', 'none', 'none'], 'chapter photos must be clear without the image loader');
   assert.equal(result.panels.length, 3);
   assert.ok(result.panels.every(panel => !panel.hidden && panel.visible && panel.text > 20), 'all three chapters must be readable before JavaScript enhancement');
   assert.equal(result.contactVisible, true, 'contact links must remain usable in the static page');
@@ -277,6 +294,15 @@ async function assertContactAndLifecycle(page) {
   await page.evaluate('document.querySelector("[data-sg-about-contact-close]").click()');
   assert.equal(await page.evaluate('document.querySelector("[data-sg-about-contact]").open'), false);
   assert.equal(await page.evaluate('document.activeElement === window.aboutFixtureOpener'), true, 'close button must restore the trigger focus');
+
+  // The dialog queues its close event. A tab focused in the meantime must keep focus.
+  await inspect(page, () => {
+    window.aboutFixtureOpener.click();
+    document.querySelector('[data-sg-about-contact]').close();
+    document.querySelector('[data-sg-about-tab=about]').focus();
+  });
+  await page.wait('!document.body.classList.contains("sg-about-contact-open")');
+  assert.equal(await page.evaluate('document.activeElement.dataset.sgAboutTab'), 'about', 'a delayed close event must not steal tab focus');
 
   for (let cycle = 0; cycle < 3; cycle++) {
     await page.evaluate('document.querySelector("[data-sg-about-contact-open]").click(); window.disposeAbout()');
@@ -322,6 +348,7 @@ async function assertLayouts(page) {
       await navigateAbout(page, '/about/' + state + '/');
       for (const chapter of chapters) {
         await selectChapter(page, chapter);
+        assert.equal(await page.evaluate('window.scrollY'), 0, width + 'px ' + state + ': chapter must open at its start');
         if (chapter === 'work') await page.evaluate('document.querySelectorAll("[data-sg-about-panel=work] details").forEach(project => { project.open = true; })');
         await assertLayout(page, width + 'px ' + state + ' ' + chapter);
         await assertFooterClearance(page);
@@ -403,7 +430,9 @@ try {
   await assertContactAndLifecycle(page);
   await navigateAbout(page, '/about/overrides/');
   await assertCoverFields(page, true);
+  await assertLayout(page, 'desktop custom covers');
   await assertGlobalCoverFallback(page);
+  await assertLayout(page, 'desktop global covers');
   await assertLayouts(page);
   await page.screenshot('about-room-long-mobile');
   await assertEmptyAndLegacyRoutes(page);
