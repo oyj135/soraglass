@@ -457,7 +457,7 @@ test('real navigation PHP preserves active pages and omits retired pages', async
   assert.equal(html.includes('<script>window.__navXss'), false, 'Custom titles must remain escaped text');
 });
 
-test('effects library keeps its main exhibition and categories reachable in both menus', async () => {
+test('effects library categories stay out of both navigation menus', async () => {
   const exhibition = navRow(50, 'frontend-lab', 0, 'page-effects.php');
   exhibition.slug = 'effects';
   const category = navRow(51, 'effects-buttons', 0, 'page-effects-category.php');
@@ -466,25 +466,28 @@ test('effects library keeps its main exhibition and categories reachable in both
   const overlappingExhibition = navRow(54, 'effects-ui', 0, 'page-effects.php');
   const overlappingCategory = navRow(55, 'effects-ui-buttons', 0, 'page-effects-category.php');
   const pages = [exhibition, category, text, notes, overlappingExhibition, overlappingCategory];
+  const expected = ['https://theme.test/', exhibition.url, notes.url, overlappingExhibition.url];
   for (const active of [exhibition.slug, category.slug, overlappingExhibition.slug, overlappingCategory.slug]) {
     const { html, sequence } = await renderNav(pages, active);
-    assertMenus(html, ['https://theme.test/', exhibition.url, category.url, text.url, notes.url, overlappingExhibition.url, overlappingCategory.url]);
-    assert.deepEqual(sequence.find(item => item.name === exhibition.title).items.map(item => item.cid), [50, 51, 52]);
-    assert.deepEqual(sequence.find(item => item.name === overlappingExhibition.title).items.map(item => item.cid), [54, 55]);
-    assert.equal((html.match(/aria-current="page"/g) || []).length, 2);
+    assertMenus(html, expected);
+    assert.ok(!html.includes(category.url) && !html.includes(text.url) && !html.includes(overlappingCategory.url));
+    assert.deepEqual(sequence.flatMap(item => item.type === 'group' ? item.items.map(page => page.cid) : []), [53]);
+    assert.equal((html.match(/aria-current="page"/g) || []).length, active === category.slug || active === overlappingCategory.slug ? 0 : 2);
   }
 });
 
-test('top-level effects categories follow a nested exhibition without becoming duplicate links', async () => {
+test('top-level and legacy child effect categories stay out of a nested exhibition group', async () => {
   const parent = navRow(49, 'toolbox');
   const exhibition = navRow(50, 'effects', 49, 'page-effects.php');
   const buttons = navRow(51, 'effects-buttons', 0, 'page-effects-category.php');
   const text = navRow(52, 'effects-text', 0, 'page-effects-category.php');
+  const legacyCategory = navRow(56, 'legacy-buttons', 50, 'page-effects-category.php');
   const notes = navRow(53, 'notes');
-  const { html, sequence } = await renderNav([parent, exhibition, buttons, text, notes], buttons.slug);
-  assertMenus(html, ['https://theme.test/', exhibition.url, buttons.url, text.url, notes.url]);
-  assert.deepEqual(sequence.find(item => item.name === parent.title).items.map(item => item.cid), [50, 51, 52]);
-  assert.equal(html.split(buttons.url).length - 1, 2, 'top-level categories stay available in desktop and mobile menus once each');
+  const { html, sequence } = await renderNav([parent, exhibition, buttons, text, legacyCategory, notes], buttons.slug);
+  assertMenus(html, ['https://theme.test/', exhibition.url, notes.url]);
+  assert.deepEqual(sequence.find(item => item.name === parent.title).items.map(item => item.cid), [50]);
+  assert.ok(!html.includes(buttons.url) && !html.includes(text.url) && !html.includes(legacyCategory.url));
+  assert.equal((html.match(/aria-current="page"/g) || []).length, 0, 'Hidden categories do not create current-page menu markers');
 });
 
 test('real navigation PHP keeps exactly one legacy notes fallback', async () => {
