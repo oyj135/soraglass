@@ -459,15 +459,32 @@ test('real navigation PHP preserves active pages and omits retired pages', async
 
 test('effects library keeps its main exhibition and categories reachable in both menus', async () => {
   const exhibition = navRow(50, 'frontend-lab', 0, 'page-effects.php');
-  const category = navRow(51, 'buttons', 50, 'page-effects-category.php');
-  const text = navRow(52, 'text', 50, 'page-effects-category.php');
+  exhibition.slug = 'effects';
+  const category = navRow(51, 'effects-buttons', 0, 'page-effects-category.php');
+  const text = navRow(52, 'effects-text', 0, 'page-effects-category.php');
   const notes = navRow(53, 'notes');
-  for (const active of [exhibition.slug, category.slug]) {
-    const { html, sequence } = await renderNav([exhibition, category, text, notes], active);
-    assertMenus(html, ['https://theme.test/', exhibition.url, category.url, text.url, notes.url]);
+  const overlappingExhibition = navRow(54, 'effects-ui', 0, 'page-effects.php');
+  const overlappingCategory = navRow(55, 'effects-ui-buttons', 0, 'page-effects-category.php');
+  const pages = [exhibition, category, text, notes, overlappingExhibition, overlappingCategory];
+  for (const active of [exhibition.slug, category.slug, overlappingExhibition.slug, overlappingCategory.slug]) {
+    const { html, sequence } = await renderNav(pages, active);
+    assertMenus(html, ['https://theme.test/', exhibition.url, category.url, text.url, notes.url, overlappingExhibition.url, overlappingCategory.url]);
     assert.deepEqual(sequence.find(item => item.name === exhibition.title).items.map(item => item.cid), [50, 51, 52]);
+    assert.deepEqual(sequence.find(item => item.name === overlappingExhibition.title).items.map(item => item.cid), [54, 55]);
     assert.equal((html.match(/aria-current="page"/g) || []).length, 2);
   }
+});
+
+test('top-level effects categories follow a nested exhibition without becoming duplicate links', async () => {
+  const parent = navRow(49, 'toolbox');
+  const exhibition = navRow(50, 'effects', 49, 'page-effects.php');
+  const buttons = navRow(51, 'effects-buttons', 0, 'page-effects-category.php');
+  const text = navRow(52, 'effects-text', 0, 'page-effects-category.php');
+  const notes = navRow(53, 'notes');
+  const { html, sequence } = await renderNav([parent, exhibition, buttons, text, notes], buttons.slug);
+  assertMenus(html, ['https://theme.test/', exhibition.url, buttons.url, text.url, notes.url]);
+  assert.deepEqual(sequence.find(item => item.name === parent.title).items.map(item => item.cid), [50, 51, 52]);
+  assert.equal(html.split(buttons.url).length - 1, 2, 'top-level categories stay available in desktop and mobile menus once each');
 });
 
 test('real navigation PHP keeps exactly one legacy notes fallback', async () => {

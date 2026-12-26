@@ -134,10 +134,33 @@ foreach ($sgNavItems as $sgPage) {
     $parent = (int) ($sgPage['parent'] ?? 0);
     if ($parent > 0 && isset($sgByCid[$parent])) $sgChildrenOf[$parent][] = $sgPage;
 }
+$sgTopLevelEffectsOf = [];
+$sgEffectExhibitions = [];
+foreach ($sgNavItems as $sgPage) {
+    if ($sgNavKey($sgPage) === 'effects') $sgEffectExhibitions[] = $sgPage;
+}
+foreach ($sgNavItems as $sgPage) {
+    if ($sgNavKey($sgPage) !== 'effects-category' || (int) ($sgPage['parent'] ?? 0) !== 0) continue;
+    $categorySlug = (string) ($sgPage['slug'] ?? '');
+    $match = null;
+    $longestSlug = 0;
+    foreach ($sgEffectExhibitions as $sgExhibition) {
+        $exhibitionSlug = trim((string) ($sgExhibition['slug'] ?? ''));
+        if (
+            $exhibitionSlug !== ''
+            && strlen($exhibitionSlug) > $longestSlug
+            && str_starts_with($categorySlug, $exhibitionSlug . '-')
+        ) {
+            $match = (int) ($sgExhibition['cid'] ?? 0);
+            $longestSlug = strlen($exhibitionSlug);
+        }
+    }
+    if ($match) $sgTopLevelEffectsOf[$match][] = $sgPage;
+}
 $sgNavSeq = [];
 $sgGrouped = [];
 $sgStandardPositions = [];
-$sgCollectGroup = static function (array $page, bool $includeSelf = false) use (&$sgCollectGroup, &$sgGrouped, $sgChildrenOf): array {
+$sgCollectGroup = static function (array $page, bool $includeSelf = false) use (&$sgCollectGroup, &$sgGrouped, $sgChildrenOf, $sgNavKey, $sgTopLevelEffectsOf): array {
     $cid = (int) ($page['cid'] ?? 0);
     if ($cid > 0 && isset($sgGrouped[$cid])) return [];
     if ($cid > 0) $sgGrouped[$cid] = true;
@@ -145,12 +168,17 @@ $sgCollectGroup = static function (array $page, bool $includeSelf = false) use (
     foreach ($sgChildrenOf[$cid] ?? [] as $child) {
         $items = array_merge($items, $sgCollectGroup($child, true));
     }
+    if ($sgNavKey($page) === 'effects') {
+        foreach ($sgTopLevelEffectsOf[$cid] ?? [] as $category) {
+            $items = array_merge($items, $sgCollectGroup($category, true));
+        }
+    }
     return $items;
 };
 /* 自定义父组优先归集，子页顺序不影响是否重复输出。 */
 foreach ($sgNavItems as $sgItem) {
     $cid = (int) ($sgItem['cid'] ?? 0);
-    if (isset($sgChildrenOf[$cid]) && $sgNavGroupFor($sgItem) === ''
+    if ((isset($sgChildrenOf[$cid]) || !empty($sgTopLevelEffectsOf[$cid])) && $sgNavGroupFor($sgItem) === ''
         && !isset($sgGrouped[$cid]) && !isset($sgByCid[(int) ($sgItem['parent'] ?? 0)])) {
         $sgNavSeq[] = ['type' => 'group', 'name' => $sgItem['title'], 'items' => $sgCollectGroup($sgItem, $sgNavKey($sgItem) === 'effects')];
     }

@@ -109,19 +109,46 @@ function sg_effects_library(object $page, bool $isCategory = false): array
             ->where("(password IS NULL OR password = '')");
         $current = $db->fetchRow((clone $publicPages)->where('cid = ?', (int) $page->cid));
         if (!$current) return $library;
+        $exhibitionTemplates = ['page-effects.php', 'page-effects'];
+        $categoryTemplates = ['page-effects-category.php', 'page-effects-category'];
+        $exhibitions = $db->fetchAll((clone $publicPages)->where('template IN ?', $exhibitionTemplates));
+        $findTopLevelCategoryExhibition = static function (array $category) use ($exhibitions): ?array {
+            $match = null;
+            $longestSlug = 0;
+            $categorySlug = (string) $category['slug'];
+            foreach ($exhibitions as $exhibition) {
+                $exhibitionSlug = trim((string) $exhibition['slug']);
+                if (
+                    $exhibitionSlug !== ''
+                    && strlen($exhibitionSlug) > $longestSlug
+                    && str_starts_with($categorySlug, $exhibitionSlug . '-')
+                ) {
+                    $match = $exhibition;
+                    $longestSlug = strlen($exhibitionSlug);
+                }
+            }
+            return $match;
+        };
 
         if ($isCategory) {
-            $parent = $db->fetchRow((clone $publicPages)->where('cid = ?', (int) $current['parent'])
-                ->where('template IN ?', ['page-effects.php', 'page-effects']));
+            $parentId = (int) $current['parent'];
+            $parent = $parentId > 0
+                ? $db->fetchRow((clone $publicPages)->where('cid = ?', $parentId)->where('template IN ?', $exhibitionTemplates))
+                : $findTopLevelCategoryExhibition($current);
             if (!$parent) {
                 $library['error'] = true;
                 return $library;
             }
             $rows = [$current];
         } else {
-            $rows = $db->fetchAll((clone $publicPages)->where('parent = ?', (int) $current['cid'])
-                ->where('template IN ?', ['page-effects-category.php', 'page-effects-category'])
+            $categoryPages = $db->fetchAll((clone $publicPages)->where('template IN ?', $categoryTemplates)
                 ->order('order', \Typecho\Db::SORT_ASC)->order('cid', \Typecho\Db::SORT_ASC));
+            $rows = array_values(array_filter($categoryPages, static function (array $category) use ($current, $findTopLevelCategoryExhibition): bool {
+                if ((int) $category['parent'] === (int) $current['cid']) return true;
+                if ((int) $category['parent'] !== 0) return false;
+                $exhibition = $findTopLevelCategoryExhibition($category);
+                return $exhibition !== null && (int) $exhibition['cid'] === (int) $current['cid'];
+            }));
             // Existing exhibitions can keep using their current body while migrating.
             $rows = array_merge([$current], $rows);
         }
